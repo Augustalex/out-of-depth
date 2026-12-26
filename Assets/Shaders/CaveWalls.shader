@@ -72,8 +72,8 @@ Shader "Light Snack/Cave Walls"
                 float depth = max(_LevelSize.z - position.y, 0);
 
                 // Open water, lighter towards the surface where daylight reaches.
-                half3 sea = _DeepColour.rgb * (0.004 + 0.16 * level.g * exp(-depth * 0.013) * saturate(_Sun.w));
-                half3 colour = sea + _DeepColour.rgb * light * 0.035;
+                half3 sea = _DeepColour.rgb * (0.012 + 0.16 * level.g * exp(-depth * 0.013) * saturate(_Sun.w));
+                half3 colour = sea + _DeepColour.rgb * light * 0.05;
                 AddWall(colour, position, eye, 1.9, 7, 0.61, light * 0.7 + sea * 2);
                 AddWall(colour, position, eye, 1.4, 3.4, 0.27, light + sea * 2);
                 AddWall(colour, position, eye, 1.14, 1.1, 0.0, light * 1.25 + sea * 2);

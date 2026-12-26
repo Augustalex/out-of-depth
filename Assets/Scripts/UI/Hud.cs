@@ -88,6 +88,7 @@ namespace LightSnack
             fearRing.type = Image.Type.Filled;
             fearRing.fillMethod = Image.FillMethod.Radial360;
             fearRing.fillOrigin = (int)Image.Origin360.Bottom;
+            fearRing.fillAmount = 0f;
             eye = AddImage(bar, "icon_eye", new Vector2(1f, 1f), new Vector2(-78f, -78f), 82f, Chalk);
             AddCount(Role.Tank, "icon_shield", 0);
             AddCount(Role.Fighter, "icon_bite", 1);
@@ -95,13 +96,13 @@ namespace LightSnack
 
             for (int i = 0; i < Stomach.Room; i++)
             {
-                float x = (i - (Stomach.Room - 1) * 0.5f) * 74f;
+                float x = 200f + (i - (Stomach.Room - 1) * 0.5f) * 74f;
                 slots.Add(AddImage(bar, "slot", new Vector2(0.5f, 0f), new Vector2(x, 62f), 70f, Chalk));
                 slotItems.Add(AddImage(bar, "slot", new Vector2(0.5f, 0f), new Vector2(x, 62f), 48f, Color.white));
             }
-            itemName = AddText(bar, 20f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 122f));
+            itemName = AddText(bar, 20f, Chalk, new Vector2(0.5f, 0f), new Vector2(200f, 122f));
             message = AddText(transform, 34f, Chalk, new Vector2(0.5f, 1f), new Vector2(0f, -190f));
-            hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 188f));
+            hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 206f));
             prompt = AddText(transform, 22f, Chalk, new Vector2(0f, 0f), Vector2.zero);
             bossBack = AddImage(transform, "dot", new Vector2(0.5f, 1f), new Vector2(0f, -72f), 10f, new Color(0.05f, 0.08f, 0.1f, 0.75f));
             bossBack.sprite = null;
@@ -129,7 +130,7 @@ namespace LightSnack
             colony.Lost += (fish, byItself) =>
             {
                 if (!byItself || fish.Species.Role == Role.Bait) return;
-                Say(fish.Species.Role == Role.Fighter ? "too hungry to be loyal!" : "someone left you", 2.4f, Coral);
+                Say(fish.Food > 0.02f ? "someone is afraid of you" : fish.Species.Role == Role.Fighter ? "too hungry to be loyal!" : "someone left, looking for food", 2.4f, Coral);
                 Sounds.Play("lost", 0.6f);
             };
             colony.Joined += fish => Sounds.Play("joined", 0.28f, fish.Species.Role switch { Role.Tank => 0.7f, Role.Fighter => 0.85f, Role.Bait => 1.35f, _ => 1.1f });
@@ -449,7 +450,9 @@ namespace LightSnack
             if (prompt.enabled)
             {
                 prompt.Text = promptText;
-                prompt.rectTransform.anchoredPosition = ToView(promptPlace);
+                Vector2 place = ToView(promptPlace);
+                // Clear of the hints and the hunger in the corner.
+                prompt.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(place.x, 260f, area.rect.width - 260f), Mathf.Max(place.y, 262f));
             }
             promptText = null;
         }
@@ -463,6 +466,7 @@ namespace LightSnack
             }
             bossName.Written = Mathf.MoveTowards(bossName.Written, 1f, Time.deltaTime * 1.2f);
             bossBar.rectTransform.sizeDelta = new Vector2(710f * Boss.Part, 13f);
+            bossBar.color = Color.Lerp(bossBar.color, Boss.IsOpening ? Gold : Coral, 10f * Time.deltaTime);
         }
 
         void OnDestroy()

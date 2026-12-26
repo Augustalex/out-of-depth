@@ -17,12 +17,27 @@ namespace LightSnack.Bosses
         const float ViewSize = 21f;
 
         Coroutine fight;
+        WaterLamp lairLight;
 
         public static Boss Current { get; private set; }
         public Vitals Vitals { get; private set; }
         public bool IsAwake => fight != null;
         /// <summary>Open to attacks. Otherwise it takes much less damage.</summary>
-        public bool IsExposed { get; protected set; }
+        public bool IsExposed
+        {
+            get => Vitals.IsOpening;
+            protected set
+            {
+                if (value && !IsExposed && !Vitals.IsDead)
+                {
+                    Splash.Ring(transform.position, Radius * 2.6f, new Color(1f, 0.84f, 0.5f, 0.9f), 0.55f, 0.5f);
+                    Sounds.Play("charm", transform.position, 0.7f, 1.7f);
+                    Hud.Current.Say("now!", 0.7f, new Color(1f, 0.84f, 0.5f));
+                }
+                Vitals.IsOpening = value;
+                Vitals.IsGuarded = !value;
+            }
+        }
 
         /// <summary>Nothing gets through at all.</summary>
         protected bool IsUntouchable
@@ -44,6 +59,7 @@ namespace LightSnack.Bosses
         protected virtual Side Side => Side.Monsters;
         protected virtual float Armour => 0.35f;
         protected virtual float WakeRange => 30f;
+        protected virtual Color LairColour => new(0.75f, 0.85f, 1f);
         protected virtual string Music => "boss";
 
         public static event Action<Boss> Defeated;
@@ -81,8 +97,21 @@ namespace LightSnack.Bosses
                 if (IsUntouchable) Sounds.Play("tick", transform.position, 0.5f, 0.5f);
                 return !IsAwake || IsUntouchable ? 0f : IsExposed ? damage : damage * Armour;
             };
+            Vitals.IsGuarded = true;
             Vitals.Died += _ => StartCoroutine(Fall());
+            LightLair(parent: transform.parent);
             Build();
+        }
+
+        /// <summary>So that something this big can be seen in the dark.</summary>
+        void LightLair(Transform parent)
+        {
+            lairLight = new GameObject("Lair Light").AddComponent<WaterLamp>();
+            lairLight.transform.SetParent(parent, false);
+            // Seeps in from a gap in the roof.
+            Vector2 middle = Map.NearestOpen(Lair + new Vector2(-5f, 6f), 3f);
+            lairLight.transform.position = Map.RoofAbove(middle) is { } roof ? roof + Vector2.down * 5f : middle + Vector2.up * 25f;
+            lairLight.Configure(LairColour, 26f, 6f, 95f);
         }
 
         void OnDestroy()
@@ -154,6 +183,14 @@ namespace LightSnack.Bosses
             Destroy(gameObject);
         }
 
+        /// <summary>Where a follower that would rather live waits, instead of the given place.</summary>
+        public virtual Vector2 KeepClear(Vector2 place)
+        {
+            Vector2 offset = place - Vitals.Position;
+            float room = Radius + 11f;
+            return offset.magnitude >= room ? place : Map.NearestOpen(Vitals.Position + offset.normalized * room, 1.5f);
+        }
+
         // ---- Tools for attacks ----
 
         /// <summary>Hurts everyone on the player's side near a place. The player loses a life, and others take the damage.</summary>
@@ -190,7 +227,8 @@ namespace LightSnack.Bosses
                     if (Mathf.Abs(Vector2.Distance(other.Position, centre) - radius) > 0.7f + other.Radius * 0.5f) continue;
                     if (!Map.CanSee(centre, other.Position, 0f)) continue;
                     alreadyHit.Add(other);
-                    other.TakeHit(damage, Vitals, centre);
+                    // Followers can't dodge, so it is weaker on them.
+                    other.TakeHit(damage * 0.5f, Vitals, centre);
                 }
                 yield return null;
             }

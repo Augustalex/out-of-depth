@@ -126,7 +126,7 @@ namespace LightSnack.Colonies
             foreach (ColonyFish raider in raiders)
                 if (raider != null && !raider.IsGone) raider.Vitals.TakeHit(raider.Vitals.MaxHealth * 0.55f, null, Middle);
             Crumb.Scatter(Middle, 8, transform.parent);
-            Nest.Create(transform.parent, Middle, "pot", 6);
+            Nest.Create(transform.parent, Middle, "pot", 6).IsConquered = true;
             Conquered?.Invoke(this);
             Destroy(gameObject);
         }

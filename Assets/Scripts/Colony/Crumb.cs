@@ -8,6 +8,7 @@ namespace LightSnack.Colonies
     public sealed class Crumb : MonoBehaviour
     {
         const float SinkSpeed = 0.5f;
+        const float Clearance = 1.1f;
         const float KeepsFor = 75f;
 
         static readonly List<Crumb> all = new();
@@ -66,10 +67,14 @@ namespace LightSnack.Colonies
             }
             velocity = Vector2.Lerp(velocity, Vector2.down * SinkSpeed, 1f - Mathf.Exp(-2.2f * Time.deltaTime));
             Vector2 next = Position + velocity * Time.deltaTime;
-            if (LevelMap.Current == null || LevelMap.Current.Distance(next) < 0.3f)
+            LevelMap map = LevelMap.Current;
+            if (map == null) return;
+            // Hovers a little above the ground, where a fish can get at it.
+            float room = map.Distance(next);
+            if (room < Clearance)
             {
-                velocity = Vector2.zero;
-                return;
+                next += map.AwayFromRock(next) * Mathf.Min(Clearance - room, 3f * Time.deltaTime);
+                velocity *= Mathf.Exp(-6f * Time.deltaTime);
             }
             transform.position = next;
             transform.Rotate(0f, 0f, spin * Time.deltaTime * velocity.magnitude);

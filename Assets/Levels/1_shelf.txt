@@ -25,7 +25,7 @@ tunnel 10 30 108 26 84 40 62
 room 58 52 30 15
 tunnel 8 84 48 104 38 118 40
 room 134 38 25 13
-tunnel 7 104 34 92 20 78 17
+tunnel 9 108 36 92 21 70 17
 room 64 17 17 8
 tunnel 8 152 46 168 60 178 62
 room 194 64 20 13
@@ -53,10 +53,10 @@ room 652 76 54 36
 box 612 46 690 80
 tunnel 13 676 50 698 34 698 8
 
-start 40 152
-hint 40 152 move
+start 44 128
+hint 44 128 move
 exit 698 22
-shoal 60 150 bait 12 16
+shoal 60 128 bait 12 14
 shoal 95 135 bait 10 14
 shoal 70 138 worker 5 18
 shoal 112 128 worker 3 10

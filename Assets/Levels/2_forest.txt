@@ -35,7 +35,7 @@ room 388 92 62 25
 rock 372 92 10 5
 rock 412 98 12 5
 tunnel 9 384 148 392 130 388 114
-tunnel 7 300 38 348 28 396 44 402 68
+tunnel 9 294 40 348 29 396 44 402 72
 # The well, where daylight comes down
 tunnel 10 420 188 440 214 452 226
 room 468 238 48 32

@@ -275,10 +275,11 @@ namespace LightSnack
             score.Play("", 1.5f);
             yield return new WaitForSeconds(0.8f);
             yield return Fade(0f, 1f, 1.4f);
-            foreach (ColonyFish fish in new List<ColonyFish>(colony.Followers)) fish.Disband();
-
             Vector2 place = NearestBed();
             Teleport(place);
+            // Those who are left come along. The dead stay dead.
+            foreach (ColonyFish fish in colony.Followers)
+                fish.BringTo(LevelMap.Current.NearestOpen(place + Random.insideUnitCircle * 5f, 1.5f));
             Player.GetComponent<PlayerHealth>().Revive();
             var hunger = Player.GetComponent<PlayerHunger>();
             hunger.Hunger = Mathf.Max(hunger.Hunger, HungerAfterDeath);
@@ -299,7 +300,7 @@ namespace LightSnack
             float bestDistance = float.MaxValue;
             foreach (Site site in Site.All)
             {
-                if (site is not Nest || !site.IsInUse) continue;
+                if (site is not Nest nest || !nest.IsInUse && !nest.IsConquered) continue;
                 float distance = Vector2.Distance(site.Middle, colony.LeaderPosition);
                 if (distance >= bestDistance) continue;
                 best = site.Middle;
@@ -335,6 +336,7 @@ namespace LightSnack
             }
             LevelPlan next = LevelPlan.Read(GameContent.Get<TextAsset>(Levels[Level + 1]).text);
             Unload();
+            bars.SetActive(false);
             yield return null;
             yield return Journey.Play(this, Level + 1, next.Name, next.Subtitle);
             yield return Load(Level + 1);

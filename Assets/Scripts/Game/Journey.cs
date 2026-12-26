@@ -104,6 +104,8 @@ namespace LightSnack
             SpriteRenderer drawn = Pictures.Add(under, picture, Vector2.zero, 1f, 0, "Silhouette", "Far");
             drawn.transform.localPosition = place;
             drawn.transform.localScale = size;
+            // Lighter than the water behind, as big things far away are.
+            shade *= 2.6f;
             drawn.color = new Color(dark.r * shade, dark.g * shade, dark.b * shade, 0.92f);
             return drawn;
         }

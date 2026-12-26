@@ -16,7 +16,8 @@ namespace LightSnack.Bosses
         const float LightRange = 27f;
         const float TurningTime = 1.7f;
         const float ShelterRange = 11f;
-        const int MostStolen = 7;
+        const int MostStolen = 4;
+        const int MostSwallowed = 2;
         static readonly Color Red = new(1f, 0.2f, 0.13f);
 
         readonly Dictionary<ColonyFish, float> spell = new();
@@ -29,6 +30,7 @@ namespace LightSnack.Bosses
         float shine;
         float gulp;
         int calls;
+        int swallowed;
 
         protected override string Title => "the warden";
         protected override float Health => 170f;
@@ -37,13 +39,14 @@ namespace LightSnack.Bosses
         protected override Side Side => Side.Raiders;
         protected override float Armour => 0.45f;
         protected override float WakeRange => 44f;
+        protected override Color LairColour => new(0.75f, 0.62f, 1f);
         protected override string Music => "warden";
 
         protected override void Build()
         {
             place = Map.NearestOpen(Lair, 7f);
             transform.position = place;
-            angler = AnglerPuppet.Create(transform, Size, new Color(0.5f, 0.42f, 0.62f), Red, 50);
+            angler = AnglerPuppet.Create(transform, Size, new Color(0.72f, 0.62f, 0.85f), Red, 50);
             angler.Lamp.Configure(Red, 3f, 1f, 36f);
             Pictures.Add(angler.Body, "warden_scars", place, 1f, 54).transform.localPosition = Vector3.zero;
             crown = Pictures.Add(angler.Body, "warden_crown", place, 0.5f, 60);
@@ -132,6 +135,7 @@ namespace LightSnack.Bosses
             Vector2 heading = aim.normalized;
             float distance = 0f;
             bool hasCrashed = false;
+            swallowed = 0;
             while (distance < Mathf.Clamp(aim.magnitude + 9f, 16f, 40f) && !hasCrashed)
             {
                 velocity = heading * Mathf.Lerp(34f, 44f, Rage);
@@ -148,7 +152,7 @@ namespace LightSnack.Bosses
                 Shake.Add(0.8f);
                 Sounds.Play("crumble", place);
                 Splash.Debris(place + heading * 6f, Stage.Current.Plan.Rock * 0.8f, 12, 10f, 1f);
-                yield return Pant(2.6f);
+                yield return Pant(3.2f);
             }
             else
             {
@@ -163,7 +167,7 @@ namespace LightSnack.Bosses
             const float reach = 3.4f;
             Vitals leader = Colony.LeaderVitals;
             if (Vector2.Distance(Leader, mouth) < reach + leader.Radius * 0.6f) leader.TakeHit(1f, Vitals, place);
-            if (Time.time < gulp) return;
+            if (Time.time < gulp || swallowed >= MostSwallowed) return;
             for (int i = ColonyFish.All.Count - 1; i >= 0; i--)
             {
                 ColonyFish fish = ColonyFish.All[i];
@@ -177,13 +181,14 @@ namespace LightSnack.Bosses
                 Splash.Blood(mouth, 3f);
                 Sounds.Play("Large_Gulp", mouth);
                 gulp = Time.time + 0.14f;
+                swallowed++;
                 fish.Vanish();
                 Destroy(fish.gameObject);
                 return;
             }
         }
 
-        IEnumerator Pant(float time = 1.4f)
+        IEnumerator Pant(float time = 2.3f)
         {
             IsExposed = true;
             for (float t = 0f; t < time; t += Time.deltaTime)

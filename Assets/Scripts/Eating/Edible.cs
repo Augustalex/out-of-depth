@@ -69,7 +69,7 @@ namespace LightSnack
         /// <summary>It is gone for good: swallowed, or broken.</summary>
         public void Finish()
         {
-            onEaten.Invoke();
+            onEaten?.Invoke();
             Destroy(gameObject);
         }
     }

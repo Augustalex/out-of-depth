@@ -50,6 +50,8 @@ namespace LightSnack.Bosses
         protected override float Radius => 6.2f;
         protected override float Armour => 0.5f;
         protected override float WakeRange => 34f;
+        /// <summary>It shines enough by itself.</summary>
+        protected override Color LairColour => new(0.2f, 0.26f, 0.32f);
 
         protected override void Build()
         {
@@ -86,6 +88,14 @@ namespace LightSnack.Bosses
             Vitals.Hurt += (_, _, _) => velocity += Random.insideUnitCircle * 0.8f;
         }
 
+        /// <summary>Out from under the tentacles.</summary>
+        public override Vector2 KeepClear(Vector2 at)
+        {
+            float across = at.x - place.x;
+            const float room = 14f;
+            return Mathf.Abs(across) >= room ? at : Map.NearestOpen(new Vector2(place.x + (across < 0f ? -room : room), at.y), 1.5f);
+        }
+
         protected override void Calm()
         {
             isLive = false;
@@ -111,7 +121,7 @@ namespace LightSnack.Bosses
                     yield return Brood();
                 }
                 yield return Hover(Mathf.Lerp(2.4f, 1.3f, Rage));
-                if (turn % 3 == 2) yield return Thunder();
+                if (turn % 2 == 1) yield return Thunder();
                 else yield return Shock();
             }
         }
@@ -176,14 +186,14 @@ namespace LightSnack.Bosses
                 Sounds.Play("zap", place, 0.8f, 0.7f);
                 Shake.Add(0.4f);
                 charge = 1.8f;
-                StartCoroutine(Shockwave(place, 36f, 19f, 2.5f, new Color(Storm.r, Storm.g, Storm.b, 0.95f)));
+                StartCoroutine(Shockwave(place, 36f, 19f, 1.6f, new Color(Storm.r, Storm.g, Storm.b, 0.95f)));
                 yield return new WaitForSeconds(0.95f);
             }
             // The storm has to gather again.
             charge = 0f;
             IsExposed = true;
             spent = 1f;
-            for (float t = 0f; t < 3f; t += Time.deltaTime)
+            for (float t = 0f; t < 4.2f; t += Time.deltaTime)
             {
                 SwimTo(Lair + Vector2.down * 6f, 2.5f);
                 yield return null;
@@ -279,7 +289,7 @@ namespace LightSnack.Bosses
                 if (other.IsDead || !Vitals.AreEnemies(Side.Monsters, other.Side)) continue;
                 if (!Touches(other)) continue;
                 // A steady current for the small, one jolt for the player.
-                other.TakeHit(other == Colony.LeaderVitals ? 1f : 6f * Time.fixedDeltaTime, Vitals, place);
+                other.TakeHit(other == Colony.LeaderVitals ? 1f : 3.5f * Time.fixedDeltaTime, Vitals, place);
             }
         }
 

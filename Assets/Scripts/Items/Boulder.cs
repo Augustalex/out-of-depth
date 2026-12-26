@@ -41,11 +41,11 @@ namespace LightSnack.Items
 
         void Build()
         {
-            SpriteRenderer stone = Pictures.Add(transform, "boulder", Place, radius / 2.6f, 97, "Rock");
+            SpriteRenderer stone = Pictures.Add(transform, "boulder", Place, radius / 2.6f, 97, "Rock", "Near");
             Color colour = Color.Lerp(Stage.Current.Plan.Rock, Color.white, 0.35f);
             colour.a = 1f;
             stone.color = colour;
-            cracks = Pictures.Add(transform, "cracks", Place, radius * 0.3f, 98, "Still Plant");
+            cracks = Pictures.Add(transform, "cracks", Place, radius * 0.3f, 98, "Still Plant", "Near");
             cracks.color = new Color(1f, 1f, 1f, 0f);
             gameObject.AddComponent<CircleCollider2D>().radius = radius;
             block = PathFinder.Current.AddBlock(Place, radius + 1.5f);

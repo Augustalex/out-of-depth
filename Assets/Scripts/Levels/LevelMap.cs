@@ -69,7 +69,8 @@ namespace LightSnack.Levels
             if (Current == this) Current = null;
             distance.Dispose();
             sky.Dispose();
-            UnityEngine.Object.Destroy(Texture);
+            if (Application.isPlaying) UnityEngine.Object.Destroy(Texture);
+            else UnityEngine.Object.DestroyImmediate(Texture);
         }
 
         /// <summary>Distance to the nearest rock. Negative inside it.</summary>
@@ -143,15 +144,18 @@ namespace LightSnack.Levels
         {
             int2 from = math.max((int2)math.floor((float2)centre - radius - 6f), 4);
             int2 to = math.min((int2)math.ceil((float2)centre + radius + 6f), Points - 5);
-            NativeArray<half2> pixels = Texture.GetPixelData<half2>(0);
+            using var carved = new NativeArray<float>(distance, Allocator.TempJob);
             for (int y = from.y; y <= to.y; y++)
             for (int x = from.x; x <= to.x; x++)
             {
                 int at = y * Points.x + x;
                 float ragged = noise.snoise(new float2(x, y) * 0.35f) * 0.8f;
-                distance[at] = math.max(distance[at], radius + ragged - math.distance(new float2(x, y), centre));
-                pixels[at] = new half2((half)distance[at], (half)sky[at]);
+                carved.AsSpan()[at] = math.max(distance[at], radius + ragged - math.distance(new float2(x, y), centre));
             }
+            // The hole and what it opens into are one now, so everything near them is further from the rock.
+            new DistanceJob { Points = Points, Carved = carved, Distance = distance }.Run();
+            NativeArray<half2> pixels = Texture.GetPixelData<half2>(0);
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new half2((half)distance[i], (half)sky[i]);
             Texture.Apply(false, false);
         }
 

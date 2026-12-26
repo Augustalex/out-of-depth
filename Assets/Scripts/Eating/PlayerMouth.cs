@@ -39,6 +39,9 @@ namespace LightSnack
         [SerializeField] float swallowTime = 0.38f;
         [SerializeField] float spitTime = 0.2f;
 
+        [Header("Biting")]
+        [SerializeField, Tooltip("Damage to an enemy that is too big to swallow")] float nipDamage = 1.5f;
+
         [Header("Chewing")]
         [SerializeField, Tooltip("Chews for each unit of the food's length")] float chewsPerLength = 0.9f;
         [SerializeField] int maxChews = 4;
@@ -163,8 +166,32 @@ namespace LightSnack
                     Mouthful = new Mouthful(food.transform, rig.Lips, PlayerMouthRig.SortingLayer, PlayerMouthRig.FoodOrder),
                 });
             }
-            if (bites.Count > 0) Enter(MouthState.Gulping);
-            else Snap(MouthState.Closed);
+            if (bites.Count > 0)
+            {
+                Enter(MouthState.Gulping);
+                return;
+            }
+            Nip();
+            Snap(MouthState.Closed);
+        }
+
+        /// <summary>Hurts an enemy that is too big to swallow.</summary>
+        void Nip()
+        {
+            if (Colony.Current == null || !TryGetComponent(out Vitals self)) return;
+            Vitals nearest = null;
+            float reach = MouthRadius + 0.6f;
+            foreach (Vitals other in Vitals.Active)
+            {
+                if (other.IsDead || !Vitals.AreEnemies(self.Side, other.Side)) continue;
+                float distance = Vector2.Distance(MouthPosition, other.Position) - other.Radius;
+                if (distance >= reach) continue;
+                nearest = other;
+                reach = distance;
+            }
+            if (nearest == null) return;
+            nearest.TakeHit(nipDamage, self, MouthPosition);
+            body.linearVelocity -= Forward * recoil;
         }
 
         void Snap(MouthState next)

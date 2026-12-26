@@ -55,6 +55,7 @@ namespace LightSnack.Bosses
         float hurtShake;
         int potsHidden;
 
+        protected override Color LairColour => new(1f, 0.86f, 0.62f);
         protected override string Title => "the pot crab";
         protected override float Health => 105f;
         protected override float Radius => 4.6f;
@@ -200,7 +201,7 @@ namespace LightSnack.Bosses
                 Vector2 next = Vector2.Lerp(from, target, t * t);
                 isStuck = Map.Distance(next) < 0.3f && t > 0.4f;
                 arm.Hand = arm.Goal = next;
-                if (!hasHit) hasHit = Strike(next, 2.3f, 5f) > 0;
+                if (!hasHit) hasHit = Strike(next, 2.3f, 4f) > 0;
                 yield return null;
             }
             arm.Gape = 0f;
@@ -212,7 +213,7 @@ namespace LightSnack.Bosses
             }
 
             // Stuck in the ground, or just out of breath.
-            float rest = !isLast ? 0.2f : isStuck ? 2.2f : 1.3f;
+            float rest = !isLast ? 0.2f : isStuck ? 2.8f : 2.1f;
             IsExposed = isLast;
             for (float t = 0f; t < rest; t += Time.deltaTime)
             {
@@ -256,7 +257,7 @@ namespace LightSnack.Bosses
             StartCoroutine(Shockwave(ground, 19f, 26f, 3f, new Color(0.95f, 0.8f, 0.6f, 0.8f)));
             IsExposed = true;
             crouch = 2.6f;
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(2f);
             crouch = 0f;
             IsExposed = false;
         }
@@ -293,7 +294,7 @@ namespace LightSnack.Bosses
             hide = 0f;
             // Dizzy.
             IsExposed = true;
-            for (float t = 0f; t < 2.4f; t += Time.deltaTime)
+            for (float t = 0f; t < 3.6f; t += Time.deltaTime)
             {
                 crouch = 1.8f + Mathf.Sin(t * 9f) * 0.3f;
                 yield return null;

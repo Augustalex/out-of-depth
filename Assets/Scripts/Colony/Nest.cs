@@ -28,6 +28,9 @@ namespace LightSnack.Colonies
         /// <summary>How close the player is to getting a life back, from 0 to 1.</summary>
         public float Rested => rested / RestTime;
 
+        /// <summary>Taken from the raiders. The player can wake up there even when nobody lives in it.</summary>
+        public bool IsConquered { get; set; }
+
         public static event System.Action<Nest> Born;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

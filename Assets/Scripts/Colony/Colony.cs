@@ -18,6 +18,11 @@ namespace LightSnack.Colonies
 
         public static Colony Current { get; private set; }
 
+        internal static int FollowerLayer { get; private set; }
+
+        readonly List<Collider2D> leaderColliders = new();
+        float collidersFresh;
+
         public IReadOnlyList<ColonyFish> Followers => followers;
         public PlayerController Player { get; private set; }
         public Vitals LeaderVitals { get; private set; }
@@ -42,6 +47,8 @@ namespace LightSnack.Colonies
         public void Begin(PlayerController player)
         {
             Current = this;
+            FollowerLayer = LayerMask.NameToLayer("Followers");
+            Physics2D.IgnoreLayerCollision(FollowerLayer, FollowerLayer);
             Player = player;
             leader = player.GetComponent<Rigidbody2D>();
             Reputation = new Reputation(this);
@@ -54,6 +61,19 @@ namespace LightSnack.Colonies
         {
             if (Current == this) Current = null;
             if (Player != null) Player.GetComponent<PlayerMouth>().Ate -= OnAte;
+        }
+
+        /// <summary>Everything solid on the leader, down to its fins.</summary>
+        internal IReadOnlyList<Collider2D> LeaderColliders
+        {
+            get
+            {
+                // Its outline is traced after it has spawned.
+                if (Time.time < collidersFresh && leaderColliders.Count > 0) return leaderColliders;
+                collidersFresh = Time.time + 1f;
+                Player.GetComponentsInChildren(false, leaderColliders);
+                return leaderColliders;
+            }
         }
 
         /// <summary>A new level: nobody came along.</summary>
@@ -108,16 +128,16 @@ namespace LightSnack.Colonies
             switch (fish.Species.Role)
             {
                 case Role.Tank:
-                    float angle = (row + 0.5f) * 0.6f * flank;
-                    offset = (Heading * Mathf.Cos(angle) + side * Mathf.Sin(angle)) * (5.6f + row * 0.6f);
+                    float angle = (row * 0.55f + 0.85f) * flank;
+                    offset = (Heading * Mathf.Cos(angle) + side * Mathf.Sin(angle)) * (6.2f + row * 0.9f);
                     break;
                 case Role.Fighter:
-                    offset = side * (flank * (3.8f + row * 0.7f)) - Heading * (row * 2.6f - 1f);
+                    offset = side * (flank * (4.3f + row * 1.1f)) - Heading * (row * 2.2f + 0.6f);
                     break;
                 default:
                     float radius = 1.25f * Mathf.Sqrt(slot + 0.5f);
                     Vector2 around = new(Mathf.Cos(slot * 2.4f) * 1.35f, Mathf.Sin(slot * 2.4f));
-                    offset = around * radius - Heading * (4f + radius * 0.7f);
+                    offset = around * radius - Heading * (4.8f + radius * 0.7f);
                     break;
             }
 

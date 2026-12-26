@@ -38,6 +38,10 @@ namespace LightSnack.Colonies
         /// <summary>Multiplies the distance that enemies think it is away. Low is tempting, and high is easily missed.</summary>
         public float Stealth { get; set; } = 1f;
         public bool CanBeSeen { get; set; } = true;
+        /// <summary>Bosses only: well protected for now, so that followers save their strength.</summary>
+        public bool IsGuarded { get; set; }
+        /// <summary>Bosses only: open to attacks, but not for long.</summary>
+        public bool IsOpening { get; set; }
         /// <summary>Changes the damage before it is taken, such as armour does.</summary>
         public Func<float, Vitals, float> Armour { get; set; }
 
@@ -92,6 +96,7 @@ namespace LightSnack.Colonies
             foreach (Vitals other in active)
             {
                 if (other.IsDead || !other.CanBeSeen || !AreEnemies(self.Side, other.Side)) continue;
+                if (other.IsGuarded && self.Side == Side.Colony) continue;
                 float distance = Vector2.Distance(from, other.Position) - other.Radius;
                 if (distance > range) continue;
                 distance *= other.Stealth;

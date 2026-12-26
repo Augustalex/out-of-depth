@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LightSnack.Bosses;
 using LightSnack.Levels;
 using LightSnack.Simulation;
 using UnityEngine;
@@ -31,6 +32,8 @@ namespace LightSnack.Colonies
         const float ThinkInterval = 0.2f;
         const float FarAway = 110f;
         const float Hungry = 0.35f;
+        /// <summary>When a boss is open to attacks.</summary>
+        const float RushSpeed = 13f;
         const float LungeTime = 0.2f;
         const float GrowTime = 50f;
         const float RaiderSight = 14f;
@@ -40,6 +43,7 @@ namespace LightSnack.Colonies
 
         FishAgent agent;
         Rigidbody2D body;
+        static readonly List<Collider2D> touching = new();
         Edible edible;
         FishSquisher squisher;
         BlowFishController puffer;
@@ -255,6 +259,16 @@ namespace LightSnack.Colonies
             Think("icon_shock", 2f);
         }
 
+        /// <summary>Moves it at once, for when nobody can see.</summary>
+        public void BringTo(Vector2 place)
+        {
+            gameObject.SetActive(false);
+            transform.position = place;
+            body.position = place;
+            body.linearVelocity = Vector2.zero;
+            gameObject.SetActive(true);
+        }
+
         public void SendToRaid(Site target)
         {
             RaidTarget = target;
@@ -362,6 +376,7 @@ namespace LightSnack.Colonies
 
             float passed = Time.time - lastThink;
             lastThink = Time.time;
+            SlipPastFriends(Vitals.Side == Side.Colony);
             bool isFar = Vector2.Distance(Position, Colony.LeaderPosition) > FarAway;
             nextThink = Time.time + (isFar && State == Life.Wild ? 1f : ThinkInterval);
             if (Time.time > shoneUntil) Charm = Mathf.Max(0f, Charm - passed * 0.35f);
@@ -375,6 +390,21 @@ namespace LightSnack.Colonies
                 case Life.Turned: Turn(); break;
                 case Life.Raiding: Raid(passed); break;
             }
+        }
+
+        /// <summary>
+        /// Followers don't bump into their leader or each other, or they would get stuck on their way to something.
+        /// Their steering keeps them apart.
+        /// </summary>
+        void SlipPastFriends(bool slips)
+        {
+            gameObject.layer = slips ? Colony.FollowerLayer : 0;
+            // Turning a collider off and on makes physics forget, so this asks each time.
+            body.GetAttachedColliders(touching);
+            foreach (Collider2D own in touching)
+            foreach (Collider2D other in Colony.LeaderColliders)
+                if (own.isActiveAndEnabled && other != null && other.isActiveAndEnabled && Physics2D.GetIgnoreCollision(own, other) != slips)
+                    Physics2D.IgnoreCollision(own, other, slips);
         }
 
         void LiveWild()
@@ -435,6 +465,12 @@ namespace LightSnack.Colonies
                     return;
                 }
                 if (Vector2.Distance(Position, leader) < 22f && Fight(leader, 12f, 17f)) return;
+                if (Boss.Current is { IsExposed: true } boss && Vector2.Distance(leader, boss.Vitals.Position) < 30f
+                    && LevelMap.Current.CanSee(Position, boss.Vitals.Position, 0f))
+                {
+                    Attack(boss.Vitals);
+                    return;
+                }
             }
             else if (colony.Target != null && Vector2.Distance(leader, colony.Target.Position) < 26f && Species.Role == Role.Worker)
             {
@@ -443,6 +479,7 @@ namespace LightSnack.Colonies
             }
 
             Vector2 place = colony.PlaceFor(this);
+            if (Species.Role != Role.Tank && Boss.Current is { IsAwake: true, IsExposed: false } threat) place = threat.KeepClear(place);
             float distance = Vector2.Distance(Position, place);
             float slow = Species.Role == Role.Tank && Food < Hungry ? Mathf.Lerp(0.4f, 1f, Food / Hungry) : 1f;
             float speed = Mathf.Clamp(distance * 1.7f, 0.8f, Mathf.Max(colony.LeaderVelocity.magnitude + 3f, Species.Speed * 1.3f)) * slow;
@@ -513,7 +550,7 @@ namespace LightSnack.Colonies
         /// <summary>Goes for the best enemy in sight. Returns false when there is none worth it.</summary>
         bool Fight(Vector2 around, float range, float leash)
         {
-            if (foe == null || foe.IsDead || !foe.CanBeSeen || !Vitals.AreEnemies(foe.Side, Vitals.Side) || Time.time > foeSeenUntil
+            if (foe == null || foe.IsDead || !foe.CanBeSeen || foe.IsGuarded && Vitals.Side == Side.Colony || !Vitals.AreEnemies(foe.Side, Vitals.Side) || Time.time > foeSeenUntil
                 || Vector2.Distance(foe.Position, around) > leash)
             {
                 bool wasFighting = foe != null;
@@ -560,7 +597,7 @@ namespace LightSnack.Colonies
             bool isTank = Species.Role == Role.Tank && State == Life.Following;
             Vector2 from = isTank ? (Colony.LeaderPosition - target.Position).normalized : -(towards - side * 0.55f).normalized;
             float keep = reach + (Time.time > nextBite - 0.25f ? 0.4f : 1.9f);
-            GoTo(target.Position + from * keep, Species.Speed * 1.15f, 0.2f);
+            GoTo(target.Position + from * keep, target.IsOpening ? RushSpeed : Species.Speed * 1.15f, 0.2f);
         }
 
         void LandBite()
@@ -635,9 +672,9 @@ namespace LightSnack.Colonies
 
         bool SeekFood()
         {
-            Crumb crumb = Crumb.Nearest(Position, 13f);
+            Crumb crumb = Crumb.Nearest(Position, 20f);
             if (crumb == null) return false;
-            if (Vector2.Distance(Position, crumb.Position) < Species.Radius + 0.7f)
+            if (Vector2.Distance(Position, crumb.Position) < Species.Radius + 0.9f)
             {
                 crumb.Eat();
                 Feed(Species.Role == Role.Bait ? 0.8f : 0.5f);

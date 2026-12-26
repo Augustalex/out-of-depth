@@ -193,7 +193,7 @@ def enemy_things():
             x, y = x + np.cos(angle) * length / 6, y + np.sin(angle) * length / 6
             line.append((x, y, 1))
         c.line(curve(line), "0c1416", thick, taper=True)
-        c.line(curve([(a[0] + 3, a[1] + 4, 1) for a in line]), "8fb3a4", thick * 0.25, taper=True)
+        c.line(curve([(a[0] + 3, a[1] + 4, 1) for a in line]), "ffd49a", thick * 0.4, taper=True)
         if thick > 6:
             for i in (2, 4):
                 crack(line[i][0], line[i][1], angle + r.choice([-1, 1]) * r.uniform(0.6, 1.2), length * 0.55, thick * 0.55)
