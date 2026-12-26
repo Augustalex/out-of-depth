@@ -15,7 +15,8 @@ namespace LightSnack
         SortingGroup sorting;
 
         public bool IsCaught { get; private set; }
-        public bool TakesLastLife => health.Lives <= 1;
+        /// <summary>Whether being swallowed kills it.</summary>
+        public bool WouldDie => health.WouldDieOf(PlayerHealth.DeepWound);
 
         void Awake()
         {
@@ -45,7 +46,7 @@ namespace LightSnack
             sorting.sortingOrder = sortingOrder;
         }
 
-        public void TakeLife() => health.TryHurt();
+        public void Wound() => health.TryHurt(PlayerHealth.DeepWound);
 
         public void Release(Vector2 velocity)
         {

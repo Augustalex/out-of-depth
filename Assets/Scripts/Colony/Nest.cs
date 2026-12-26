@@ -4,37 +4,36 @@ using UnityEngine;
 
 namespace LightSnack.Colonies
 {
-    /// <summary>A shell, a boot or a pot to live in. Two or more fish raise young there, and the player can rest.</summary>
+    /// <summary>
+    /// A shell, a boot or a pot to live in. Followers that are told to stay here move in, and two or more raise young,
+    /// who follow the player on the next visit.
+    /// </summary>
     public sealed class Nest : Site
     {
         const float BirthTime = 34f;
-        const float RestTime = 7f;
-        const float VisitRange = 9f;
+        const float RansackTime = 9f;
 
+        readonly List<ColonyFish> crew = new();
         readonly List<ColonyFish> young = new();
         Transform house;
         float houseSize;
         Vector2 door;
-        float expecting;
-        float rested;
         float bounce;
+        float ransacked;
 
         public override string Icon => "icon_home";
-        public override string Offer => "settle here";
-        protected override Life CrewLife => Life.Nesting;
 
+        /// <summary>Those who live here.</summary>
+        public IReadOnlyList<ColonyFish> Crew => crew;
+        public int Places { get; private set; }
+        public bool IsInUse => crew.Count > 0;
+        public bool IsFull => crew.Count >= Places;
+        /// <summary>Raiders are at it, or were just now.</summary>
+        public bool IsUnderAttack => ransacked > 0f;
         /// <summary>How close the next birth is, from 0 to 1.</summary>
-        public float Expecting => expecting;
-        /// <summary>How close the player is to getting a life back, from 0 to 1.</summary>
-        public float Rested => rested / RestTime;
-
+        public float Expecting { get; private set; }
         /// <summary>Taken from the raiders. The player can wake up there even when nobody lives in it.</summary>
         public bool IsConquered { get; set; }
-
-        public static event System.Action<Nest> Born;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ForgetListeners() => Born = null;
 
         public static Nest Create(Transform parent, Vector2 place, string kind, int places)
         {
@@ -63,66 +62,61 @@ namespace LightSnack.Colonies
             door = Ground + Vector2.up * height + opening;
         }
 
-        protected override bool Suits(ColonyFish fish) => !fish.IsBaby;
-
-        protected override void Ruin()
+        /// <summary>Lets a fish live here, if there is room for it.</summary>
+        public bool TakeIn(ColonyFish fish)
         {
-            expecting = 0f;
-            bounce = 1f;
+            if (IsFull || fish.IsBaby) return false;
+            fish.MoveInto(this);
+            crew.Add(fish);
+            return true;
         }
 
-        protected override void Update()
+        internal void Forget(ColonyFish fish) => crew.Remove(fish);
+
+        /// <summary>Raiders tear it apart. When they are done, whoever lived here is hurt and has to start over.</summary>
+        public void Ransack(float seconds)
         {
-            base.Update();
+            ransacked += seconds + Time.deltaTime;
+            if (ransacked < RansackTime) return;
+            ransacked = 0f;
+            Expecting = 0f;
+            bounce = 1f;
+            Sounds.Play("debris", Middle);
+            foreach (ColonyFish fish in new List<ColonyFish>(crew)) fish.Vitals.TakeHit(2f, null, Ground);
+        }
+
+        void Update()
+        {
+            ransacked = Mathf.Max(0f, ransacked - Time.deltaTime * 0.5f);
             bounce = Mathf.MoveTowards(bounce, 0f, Time.deltaTime * 2f);
             house.localScale = new Vector3(1f + 0.09f * Mathf.Sin(bounce * 12f) * bounce, 1f - 0.09f * Mathf.Sin(bounce * 12f) * bounce, 1f)
                 * houseSize;
             young.RemoveAll(fish => fish == null || fish.State != Life.Nesting);
 
             Breed();
-            Colony colony = Colony.Current;
-            bool isVisited = Vector2.Distance(colony.LeaderPosition, Middle) < VisitRange;
-            if (isVisited) WelcomeYoung();
-            Rest(isVisited && IsInUse && !IsUnderAttack);
+            if (Vector2.Distance(Colony.Current.LeaderPosition, Middle) < Reach) WelcomeYoung();
         }
 
         void Breed()
         {
-            if (Crew.Count < 2 || young.Count >= Places || IsUnderAttack) return;
-            expecting += Time.deltaTime / BirthTime * (1f + 0.35f * (Crew.Count - 2));
-            if (expecting < 1f) return;
-            expecting = 0f;
+            if (crew.Count < 2 || young.Count >= Places || IsUnderAttack) return;
+            Expecting += Time.deltaTime / BirthTime * (1f + 0.35f * (crew.Count - 2));
+            if (Expecting < 1f) return;
+            Expecting = 0f;
 
-            ColonyFish parent = Crew[Random.Range(0, Crew.Count)];
+            ColonyFish parent = crew[Random.Range(0, crew.Count)];
             ColonyFish child = ColonyFish.Spawn(parent.Species.Name, door, Life.Nesting, Middle, 3.5f, transform.parent);
             child.BeBorn();
             child.Think("icon_heart");
             young.Add(child);
             bounce = 1f;
             Sounds.Play("pop", door, 0.7f, 1.3f);
-            Born?.Invoke(this);
         }
 
         void WelcomeYoung()
         {
             foreach (ColonyFish child in new List<ColonyFish>(young))
                 if (Colony.Current.Followers.Count < Colony.MostFollowers) child.Follow();
-        }
-
-        void Rest(bool isResting)
-        {
-            var health = Colony.Current.Player.GetComponent<PlayerHealth>();
-            if (!isResting || !health.CanHeal)
-            {
-                rested = 0f;
-                return;
-            }
-            rested += Time.deltaTime;
-            if (rested < RestTime) return;
-            rested = 0f;
-            health.Heal();
-            Splash.Ring(Colony.Current.LeaderPosition, 4f, new Color(1f, 0.8f, 0.5f, 0.6f));
-            Sounds.Play("charm", 0.5f);
         }
     }
 }

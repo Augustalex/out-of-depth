@@ -9,13 +9,14 @@ using LightSnack.Levels;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace LightSnack.Tests
 {
-    /// <summary>Plays the deep: followers, hunger, farms, homes, raiders, bosses and the way through the levels.</summary>
+    /// <summary>Plays the deep: followers, hunger, feasts, homes, raiders, bosses and the way through the levels.</summary>
     public sealed class ColonyTests : GameTest
     {
         const string SavedLevel = "deep.level";
@@ -86,7 +87,7 @@ namespace LightSnack.Tests
             ClearFish();
             ColonyFish fish = Spawn("worker", Vector2.right * 6f, false);
             Hold(Key.F);
-            yield return WaitUntil(() => fish.State == Life.Following, 8f, "should follow the light");
+            yield return WaitUntil(() => fish.State == Life.Following, 4f, "should follow the light");
             Assert.AreEqual(1, colony.Followers.Count);
             Hold(Key.A);
             yield return new WaitForSeconds(3f);
@@ -131,11 +132,11 @@ namespace LightSnack.Tests
         {
             yield return Begin();
             ClearFish();
-            Farm farm = Visit<Farm>();
+            Pasture pasture = Visit<Pasture>();
             yield return new WaitForSeconds(0.5f);
             var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("striker", Vector2.right * 3f, true) };
             foreach (ColonyFish one in fish) one.Feed(0.3f - one.Food);
-            Crumb.Scatter(farm.Ground + Vector2.up, 6, Content);
+            Crumb.Scatter(pasture.Ground + Vector2.up, 6, Content);
             float end = Time.time + 12f;
             while (Time.time < end && !fish.All(one => one.Food > 0.65f)) yield return null;
             foreach (ColonyFish one in fish)
@@ -144,26 +145,145 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
-        public IEnumerator WorkersGrowFoodAndHomesRaiseYoung()
+        public IEnumerator ATapOfTheLightCallsOnlyTheClosest()
         {
             yield return Begin();
             ClearFish();
-            Farm farm = Visit<Farm>();
-            for (int i = 0; i < 5; i++) Spawn("worker", Random.insideUnitCircle * 4f, true);
-            yield return new WaitForSeconds(0.5f);
-            for (int i = 0; i < 3; i++) yield return Tap(Key.E);
-            Assert.AreEqual(3, farm.Crew.Count);
-            Nest nest = Visit<Nest>();
-            yield return WaitUntil(() => nest.NextWorker() != null, 20f, "the others should come along");
-            yield return Tap(Key.E);
-            yield return WaitUntil(() => nest.NextWorker() != null, 20f, "the last one should come along");
-            yield return Tap(Key.E);
-            Assert.AreEqual(2, nest.Crew.Count);
+            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 9f));
+            ColonyFish near = Spawn("worker", Vector2.right * 5f, false), far = Spawn("worker", Vector2.left * 8.5f, false);
+            yield return Tap(Key.F);
+            yield return new WaitForSeconds(1.6f);
+            Assert.AreEqual(Life.Following, near.State, "a tap should be enough for the closest");
+            Assert.AreEqual(Life.Wild, far.State, "should not notice a tap");
+            Hold(Key.F);
+            yield return WaitUntil(() => far.State == Life.Following, 3f, "should be reached when it is held");
+        }
 
+        [UnityTest]
+        public IEnumerator TheLightRunsOnABatteryThatChargesByItself()
+        {
+            yield return Begin();
+            ClearFish();
+            float fed = Hunger.Hunger;
+            Hold(Key.F);
+            yield return WaitUntil(() => !colony.Light.IsShining && colony.Light.Battery <= 0f, 14f, "should run out");
+            yield return new WaitForSeconds(2.5f);
+            Assert.IsFalse(colony.Light.IsShining, "should not flicker while the key is still held");
+            Assert.Greater(colony.Light.Battery, 0.05f, "should charge");
+            Assert.AreEqual(fed, Hunger.Hunger, 0.04f, "should not make it hungry");
+            Hold();
+            yield return null;
+            yield return null;
+            Hold(Key.F);
+            yield return WaitUntil(() => colony.Light.IsShining, 0.5f, "should work again");
+        }
+
+        [UnityTest]
+        public IEnumerator FollowersStayUntilTheyAreCalled()
+        {
+            yield return Begin();
+            ClearFish();
+            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 9f));
+            for (int i = 0; i < 4; i++) Spawn("worker", Random.insideUnitCircle * 4f, true);
+            yield return new WaitForSeconds(1.5f);
+            yield return Tap(Key.R);
+            Assert.AreEqual(3, colony.Followers.Count, "a tap leaves one behind");
+            Hold(Key.R);
+            yield return WaitUntil(() => colony.Followers.Count == 0, 3f, "everyone should stay when it is held");
+            Hold();
+            ColonyFish[] left = ColonyFish.All.ToArray();
+            Vector2[] places = left.Select(fish => fish.Position).ToArray();
+            Hold(Key.A);
+            yield return new WaitForSeconds(3f);
+            for (int i = 0; i < left.Length; i++) Assert.Less(Vector2.Distance(places[i], left[i].Position), 5f, "should stay put");
+            Hold(Key.D);
+            yield return new WaitForSeconds(2.6f);
+            Hold(Key.F);
+            yield return WaitUntil(() => colony.Followers.Count == 4, 5f, "should come back to the light");
+        }
+
+        [UnityTest]
+        public IEnumerator TriggersReachFurtherTheDeeperTheyArePressed()
+        {
+            yield return Begin();
+            ClearFish();
+            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 9f));
+            ColonyFish far = Spawn("worker", Vector2.left * 11f, false);
+            far.enabled = false;
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                InputSystem.QueueStateEvent(gamepad, new GamepadState { leftTrigger = 0.3f });
+                yield return new WaitForSeconds(1.5f);
+                Assert.IsTrue(colony.Light.IsShining);
+                Assert.IsFalse(colony.Light.Covers(far.Position), "half pressed should not reach, however long it is held");
+                InputSystem.QueueStateEvent(gamepad, new GamepadState { leftTrigger = 1f });
+                yield return new WaitForSeconds(0.6f);
+                Assert.IsTrue(colony.Light.Covers(far.Position), "all the way should reach");
+                InputSystem.QueueStateEvent(gamepad, new GamepadState());
+                Spawn("worker", Vector2.right * 3f, true);
+                yield return null;
+                InputSystem.QueueStateEvent(gamepad, new GamepadState { rightTrigger = 1f });
+                yield return WaitUntil(() => colony.Followers.Count == 0, 2f, "the other trigger should make them stay");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(gamepad);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FeastsFillAndHeal()
+        {
+            yield return Begin();
+            ClearFish();
+            Pasture pasture = Visit<Pasture>();
+            var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("striker", Vector2.right * 3f, true), Spawn("stonehead", Vector2.up * 2f, true) };
+            foreach (ColonyFish one in fish)
+            {
+                one.Feed(0.3f - one.Food);
+                one.Vitals.TakeHit(one.Vitals.MaxHealth * 0.6f, null, one.Position);
+            }
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(fish.All(one => one.Food < 0.35f), "should not eat before it may");
+            yield return Tap(Key.E);
+            Assert.AreEqual(pasture, Pasture.Open);
+            yield return WaitUntil(() => fish.All(one => one.Food > 0.9f && one.Vitals.Part > 0.9f), 15f, "everyone should get full and well");
+            yield return WaitUntil(() => Pasture.Open == null, 6f, "should be over when everyone is full");
+            Assert.Less(pasture.Food, 0.95f, "should be eaten from");
+        }
+
+        [UnityTest]
+        public IEnumerator HomesRaiseYoung()
+        {
+            yield return Begin();
+            ClearFish();
+            Nest nest = Visit<Nest>();
+            Spawn("worker", Vector2.left * 3f, true);
+            Spawn("worker", Vector2.right * 3f, true);
+            yield return new WaitForSeconds(0.5f);
+            Hold(Key.R);
+            yield return WaitUntil(() => nest.Crew.Count == 2, 3f, "should move in when told to stay");
+            Hold();
             Health.Protect(200f);
             Time.timeScale = 6f;
-            yield return WaitUntil(() => farm.Ripe == farm.Places, 90f, "everything should be ripe");
             yield return WaitUntil(() => colony.Followers.Count > 0, 60f, "young fish should follow whoever visits");
+        }
+
+        [UnityTest]
+        public IEnumerator WoundsTakeFromWhatItHasEaten()
+        {
+            yield return Begin();
+            ClearFish();
+            Hunger.Hunger = 0.7f;
+            yield return new WaitForSeconds(2.2f);
+            ColonyFish raider = Spawn("raider", Vector2.right * 6f, false);
+            colony.LeaderVitals.TakeHit(1f, raider.Vitals, raider.Position);
+            Assert.AreEqual(0.5f, Hunger.Hunger, 0.02f);
+            Assert.IsFalse(Health.IsDead);
+            Health.Protect(0f);
+            Hunger.Hunger = 0f;
+            yield return WaitUntil(() => Health.IsDead, 1f, "an empty stomach is the end");
         }
 
         [UnityTest]
@@ -240,7 +360,7 @@ namespace LightSnack.Tests
             Hold(Key.D, Key.C);
             yield return WaitUntil(() => Player.IsDodging, 1f, "should dodge");
             Assert.AreEqual(0f, colony.LeaderVitals.TakeHit(1f, null, PlayerBody.position));
-            Assert.AreEqual(3, Health.Lives);
+            Assert.IsTrue(IsUnhurt);
         }
 
         [UnityTest]

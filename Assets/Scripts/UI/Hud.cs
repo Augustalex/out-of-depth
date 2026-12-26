@@ -16,6 +16,7 @@ namespace LightSnack
         static readonly Color Chalk = new(0.914f, 0.847f, 0.827f);
         static readonly Color Coral = new(0.86f, 0.42f, 0.34f);
         static readonly Color Gold = new(1f, 0.84f, 0.5f);
+        static readonly Color Cool = new(0.55f, 0.85f, 1f);
 
         readonly List<Image> marks = new();
         readonly List<Image> slots = new();
@@ -353,6 +354,10 @@ namespace LightSnack
                     Mark("icon_thought", above, 62f * scale, Color.white, new Vector2(10f, 14f + bob) * scale);
                     Mark(thought, above, 34f * scale, colour, new Vector2(10f, 19f + bob) * scale);
                 }
+                else if (fish.State == Life.Staying)
+                {
+                    Mark("icon_sleep", above, 26f * scale, Cool, new Vector2(0f, Mathf.Sin(Time.time * 1.5f + fish.Position.x) * 3f));
+                }
                 if (fish.Vitals.Part < 0.99f && fish.Vitals.Side is Side.Raiders or Side.Monsters or Side.Colony && fish.State != Life.Wild) ShowHealth(fish.Vitals, scale);
             }
             foreach (Camp camp in Camp.All)
@@ -378,27 +383,29 @@ namespace LightSnack
         void MarkSite(Site site, float scale)
         {
             if (!CameraView.Contains(site.Middle, 6f)) return;
-            for (int i = 0; i < site.Places; i++)
+            if (site is Pasture pasture)
             {
-                Vector2 place = site.Ground + Vector2.down * 0.9f;
-                var offset = new Vector2((i - (site.Places - 1) * 0.5f) * 26f, 0f) * scale;
-                bool isTaken = i < site.Crew.Count;
-                Mark(isTaken ? site.Icon : "dot", place, (isTaken ? 26f : 8f) * scale, new Color(Chalk.r, Chalk.g, Chalk.b, isTaken ? 0.95f : 0.4f), offset);
+                if (pasture.Food < 0.97f) Ring(pasture.Food, site.Icon, 5f);
+                return;
             }
-            for (int i = 0; i < site.Guards.Count; i++)
-                Mark("icon_shield", site.Ground + Vector2.down * 0.9f, 24f * scale, Gold, new Vector2((i - (site.Guards.Count - 1) * 0.5f) * 26f, -28f) * scale);
             if (site is not Nest nest) return;
-            if (nest.Rested > 0f) Ring(nest.Rested, "icon_heart");
-            else if (nest.Expecting > 0f) Ring(nest.Expecting, "icon_star");
-
-            void Ring(float part, string icon)
+            for (int i = 0; i < nest.Places; i++)
             {
-                Vector2 place = site.Ground + Vector2.up * 6f;
+                Vector2 place = nest.Ground + Vector2.down * 0.9f;
+                var offset = new Vector2((i - (nest.Places - 1) * 0.5f) * 26f, 0f) * scale;
+                bool isTaken = i < nest.Crew.Count;
+                Mark(isTaken ? nest.Icon : "dot", place, (isTaken ? 26f : 8f) * scale, new Color(Chalk.r, Chalk.g, Chalk.b, isTaken ? 0.95f : 0.4f), offset);
+            }
+            if (nest.Expecting > 0f) Ring(nest.Expecting, "icon_star", 6f);
+
+            void Ring(float part, string icon, float height)
+            {
+                Vector2 place = site.Ground + Vector2.up * height;
                 Image ring = Mark("slot", place, 54f * scale, Gold);
                 ring.type = Image.Type.Filled;
                 ring.fillMethod = Image.FillMethod.Radial360;
                 ring.fillAmount = part;
-                Mark(icon, place, 28f * scale, icon == "icon_heart" ? Color.white : Gold);
+                Mark(icon, place, 28f * scale, Gold);
             }
         }
 
@@ -408,7 +415,13 @@ namespace LightSnack
             foreach (Site site in Site.All)
             {
                 if (!map.HasSeen(site.Middle)) continue;
-                Color colour = site.IsUnderAttack && Mathf.Repeat(Time.time, 0.6f) < 0.3f ? Coral : site.IsInUse ? Gold : Chalk;
+                Color colour = site switch
+                {
+                    Nest { IsUnderAttack: true } when Mathf.Repeat(Time.time, 0.6f) < 0.3f => Coral,
+                    Nest { IsInUse: true } => Gold,
+                    Pasture { HasFood: false } => new Color(Chalk.r, Chalk.g, Chalk.b, 0.35f),
+                    _ => Chalk,
+                };
                 Mark(site.Icon, site.Middle, 40f, colour);
             }
             foreach (Camp camp in Camp.All)
@@ -418,7 +431,10 @@ namespace LightSnack
             foreach (CrackedWall wall in CrackedWall.All)
                 if (map.HasSeen(wall.Place)) Mark("icon_star", wall.Place, 32f, Chalk);
             foreach (ColonyFish fish in ColonyFish.All)
+            {
                 if (fish.State == Life.Raiding && fish.RaidTarget != null) Mark("icon_angry", fish.Position, 30f, Coral);
+                else if (fish.State == Life.Staying) Mark("dot", fish.Position, 9f, Cool);
+            }
             if (DeepGame.Current != null && DeepGame.Current.IsExitKnown) Mark("icon_exit", DeepGame.Current.Exit, 48f, Gold);
             foreach (ColonyFish fish in colony.Followers) Mark("dot", fish.Position, 7f, Chalk);
             float pulse = 1f + 0.15f * Mathf.Sin(Time.time * 4f);

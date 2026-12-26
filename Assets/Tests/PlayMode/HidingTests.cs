@@ -89,7 +89,7 @@ namespace LightSnack.Tests
                 yield return null;
             }
             Assert.Less(Vector2.Distance(lostAt, fish.transform.position), 5f, "should drift, not chase");
-            Assert.AreEqual(3, Health.Lives);
+            Assert.IsTrue(IsUnhurt);
 
             // It may have wandered either way. This is about its sight, so it starts out facing the player.
             fish.GetComponent<Rigidbody2D>().position = den + (fish.GetComponentInChildren<BigFishRig>().FacesRight ? Vector2.left : Vector2.right) * 14f;
@@ -107,7 +107,7 @@ namespace LightSnack.Tests
             Spawn("BadFish", den + Vector2.right * 14f);
             for (float end = Time.time + 1.5f; Time.time < end;)
             {
-                Assert.AreEqual(3, Health.Lives, "only the head should hurt");
+                Assert.IsTrue(IsUnhurt, "only the head should hurt");
                 Assert.IsTrue(hiding.IsHidden, "the tail should not push the player out of hiding");
                 yield return null;
             }
@@ -124,7 +124,7 @@ namespace LightSnack.Tests
             {
                 yield return new WaitForFixedUpdate();
                 if (hiding.IsHidden) fish.linearVelocity = Vector2.right * 2f;
-                Assert.IsTrue(!hiding.IsHidden || Health.Lives == 3, "should not bite what it can't see");
+                Assert.IsTrue(!hiding.IsHidden || IsUnhurt, "should not bite what it can't see");
             }
         }
 

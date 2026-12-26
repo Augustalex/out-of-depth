@@ -21,6 +21,10 @@ namespace LightSnack.Tests
         protected PlayerHealth Health { get; private set; }
         protected PlayerHunger Hunger { get; private set; }
 
+        /// <summary>Hunger alone takes far longer than a test to make it look like a wound.</summary>
+        protected bool IsUnhurt => Hunger.Hunger > 0.7f;
+        protected bool IsHurtOnce => Hunger.Hunger is < 0.6f and > 0.35f;
+
         [SetUp]
         public void AddKeyboard()
         {

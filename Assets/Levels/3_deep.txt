@@ -48,14 +48,14 @@ start 32 208
 exit 757 124
 shoal 60 210 bait 10 14
 shoal 60 200 worker 3 12
-farm 58 186 glowcap 3
+pasture 58 186 glowcap 3
 home 34 190 shell 4
 food 72 188 can
 shoal 200 186 bait 14 26
 shoal 186 172 worker 6 22
 shoal 222 192 striker 3 14
 shoal 170 184 puffer 2 10
-farm 188 154 glowcap 4
+pasture 188 154 glowcap 4
 home 218 156 pot 5
 food 168 164 can
 food 236 164 jar
@@ -83,8 +83,8 @@ shoal 390 72 worker 7 26
 shoal 410 62 striker 3 14
 shoal 370 66 stonehead 2 12
 shoal 396 84 puffer 1 8
-farm 380 46 tubes 4
-farm 408 46 glowcap 4
+pasture 380 46 tubes 4
+pasture 408 46 glowcap 4
 home 394 44 boot 5
 food 360 54 can
 food 424 54 snus

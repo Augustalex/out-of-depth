@@ -4,34 +4,37 @@ using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>Lives, invulnerability after a hit, and death.</summary>
-    [RequireComponent(typeof(PlayerController))]
+    /// <summary>
+    /// Wounds, invulnerability after a hit, and death. A wound takes from what the player has eaten, so that eating is
+    /// the way to heal.
+    /// </summary>
+    [RequireComponent(typeof(PlayerController), typeof(PlayerHunger))]
     public sealed class PlayerHealth : MonoBehaviour
     {
-        [SerializeField, Min(1)] int maxLives = 3;
+        /// <summary>What the worst wounds take: about a third of a full stomach.</summary>
+        public const float DeepWound = 0.34f;
+
         [SerializeField] float knockbackForce = 10f;
         [SerializeField, Tooltip("How long the light goes out after a hit (seconds)")] float disableDuration = 1f;
         [SerializeField, Tooltip("Extra invulnerability once the light is back (seconds)")] float hurtCooldown = 2f;
+        [SerializeField, Range(0f, 1f), Tooltip("How well fed it at least is when it comes back to life")] float fedWhenRevived = 0.8f;
 
         [Header("References")]
         [SerializeField, Tooltip("The bulb")] GameObject objectToDisable;
-        [SerializeField] UiLifeController uiLifeController;
         [SerializeField] GameObject endScreen;
         [SerializeField] MusicController musicController;
 
+        PlayerHunger hunger;
         float invulnerableUntil;
 
-        public int Lives { get; private set; }
-        public bool IsDead => Lives <= 0;
+        public bool IsDead { get; private set; }
         public bool CanBeHurt => !IsDead && Time.time >= invulnerableUntil;
-        public bool CanHeal => !IsDead && Lives < maxLives;
         /// <summary>Whether death shows the end screen. The deep has its own way of going on.</summary>
         public bool EndsGame { get; set; } = true;
 
         public event Action Died;
 
-        void Awake() => Lives = maxLives;
-        void Start() => uiLifeController.ShowLives(Lives);
+        void Awake() => hunger = GetComponent<PlayerHunger>();
 
         void OnCollisionEnter2D(Collision2D collision) => OnTouch(collision);
         void OnCollisionStay2D(Collision2D collision) => OnTouch(collision);
@@ -39,41 +42,42 @@ namespace LightSnack
         void OnTouch(Collision2D collision)
         {
             var fish = collision.collider.GetComponentInParent<FishAgent>();
-            if (fish == null || !fish.HurtsToTouch || !TryHurt()) return;
+            if (fish == null || !fish.HurtsToTouch || !TryHurt(DeepWound)) return;
 
             Vector2 away = transform.position - collision.collider.bounds.center;
             GetComponent<PlayerController>().Knockback(away.normalized * knockbackForce);
         }
 
-        /// <summary>Takes a life, unless the player is dead or was just hurt.</summary>
-        public bool TryHurt()
+        public bool WouldDieOf(float wound) => hunger.Hunger <= wound;
+
+        /// <summary>Takes a part of the health, from 0 to 1, unless the player is dead or was just hurt.</summary>
+        public bool TryHurt(float wound)
         {
             if (!CanBeHurt) return false;
 
-            Lives--;
+            hunger.Hunger -= wound;
             invulnerableUntil = Time.time + disableDuration + hurtCooldown;
-            uiLifeController.ShowLives(Lives);
             GetComponent<PlayerSoundController>().PlayHurtSound();
-            if (IsDead) Die();
+            if (hunger.Hunger <= 0f) Die();
             else StartCoroutine(BlinkLight());
             return true;
         }
 
-        public void Heal()
+        public void Starve()
         {
-            if (!CanHeal) return;
-            Lives++;
-            uiLifeController.ShowLives(Lives);
+            if (IsDead) return;
+            GetComponent<PlayerSoundController>().PlayHurtSound();
+            Die();
         }
 
-        /// <summary>Back to life, with all its lives.</summary>
+        /// <summary>Back to life, and fed.</summary>
         public void Revive()
         {
-            Lives = maxLives;
+            IsDead = false;
+            hunger.Hunger = Mathf.Max(hunger.Hunger, fedWhenRevived);
             invulnerableUntil = Time.time + hurtCooldown;
             objectToDisable.SetActive(true);
             GetComponent<PlayerInputManager>().enabled = true;
-            uiLifeController.ShowLives(Lives);
         }
 
         /// <summary>Nothing hurts for this long.</summary>
@@ -88,6 +92,7 @@ namespace LightSnack
 
         void Die()
         {
+            IsDead = true;
             StopAllCoroutines();
             objectToDisable.SetActive(false);
             GetComponent<PlayerInputManager>().enabled = false;

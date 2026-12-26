@@ -119,7 +119,7 @@ namespace LightSnack.Tests
             GameObject fish = Spawn("BadFish", PlayerBody.position + Vector2.left * 12f);
             var rig = fish.GetComponent<BigFishRig>();
             yield return WaitUntil(() => Player.IsCaught, 8f, "should catch the player");
-            Assert.AreEqual(3, Health.Lives, "should be swallowed before it hurts");
+            Assert.IsTrue(IsUnhurt, "should be swallowed before it hurts");
 
             float deepest = 0f;
             Vector3 previous = Player.transform.position;
@@ -131,7 +131,7 @@ namespace LightSnack.Tests
                 previous = Player.transform.position;
             }
             Assert.Greater(deepest, 0.2f, "a lump should go down its throat");
-            Assert.AreEqual(2, Health.Lives);
+            Assert.IsTrue(IsHurtOnce);
             Assert.IsFalse(bulb.activeSelf, "the light should go out");
             Assert.AreEqual(Vector3.one, Player.transform.localScale);
             yield return new WaitForFixedUpdate();
@@ -139,7 +139,7 @@ namespace LightSnack.Tests
             Assert.Greater(PlayerBody.linearVelocity.x * forwards, 8f, "should be spat out forwards");
 
             yield return new WaitForSeconds(1.2f);
-            Assert.AreEqual(2, Health.Lives, "should be invulnerable for a while");
+            Assert.IsTrue(IsHurtOnce, "should be invulnerable for a while");
             Assert.IsTrue(bulb.activeSelf, "the light should come back");
             Assert.IsTrue(PlayerBody.simulated);
             Hold(Key.D);
@@ -148,15 +148,10 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
-        public IEnumerator BigFishKeepsThePlayerDownOnTheLastLife()
+        public IEnumerator BigFishKeepsThePlayerDownWhenItIsWeak()
         {
             yield return StartInOpenWater();
-            while (Health.Lives > 1)
-            {
-                Hunger.Hunger = 0f;
-                yield return new WaitForSeconds(0.2f);
-            }
-            yield return new WaitForSeconds(3f);
+            Hunger.Hunger = 0.3f;
             GameObject fish = Spawn("BadFish", PlayerBody.position + Vector2.left * 12f);
             yield return WaitUntil(() => Player.IsCaught, 8f, "should catch the player");
             Assert.IsNull(GameObject.Find("Canvas/EndScreen"), "should not end before it is swallowed");

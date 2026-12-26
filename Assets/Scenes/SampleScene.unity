@@ -1797,9 +1797,8 @@ GameObject:
   - component: {fileID: 477445514}
   - component: {fileID: 477445517}
   - component: {fileID: 477445516}
-  - component: {fileID: 477445515}
   m_Layer: 5
-  m_Name: Lamp (1)
+  m_Name: Charge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1815,30 +1814,16 @@ RectTransform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 701449091}
+  m_Father: {fileID: 1722548931}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 124.99999, y: -100}
-  m_SizeDelta: {x: 30.2, y: 57.4}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &477445515
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 477445513}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0f21cc12fa4014bce84770be42badded, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  onSprite: {fileID: 9159311195590677013, guid: be4d537b6fbdb43968fd6e9181a6b84c, type: 3}
-  offSprite: {fileID: -6072422127385605427, guid: aca874da5efc24dd086c8be36e8009a6, type: 3}
 --- !u!114 &477445516
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1860,10 +1845,10 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 9159311195590677013, guid: be4d537b6fbdb43968fd6e9181a6b84c, type: 3}
-  m_Type: 0
+  m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
-  m_FillMethod: 4
+  m_FillMethod: 1
   m_FillAmount: 1
   m_FillClockwise: 1
   m_FillOrigin: 0
@@ -3170,14 +3155,12 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1722548931}
-  - {fileID: 477445514}
-  - {fileID: 1553359760}
   m_Father: {fileID: 1143824969}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: -200}
-  m_SizeDelta: {x: 250, y: 200}
+  m_SizeDelta: {x: 170, y: 200}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &701449092
 MonoBehaviour:
@@ -3191,10 +3174,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d47019687121b469f84802c2ccef70ad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lightBulbs:
-  - {fileID: 1722548932}
-  - {fileID: 477445515}
-  - {fileID: 1553359761}
+  lit: {fileID: 477445516}
 --- !u!114 &701449093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8486,97 +8466,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!1 &1553359759
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1553359760}
-  - component: {fileID: 1553359763}
-  - component: {fileID: 1553359762}
-  - component: {fileID: 1553359761}
-  m_Layer: 5
-  m_Name: Lamp (2)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &1553359760
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1553359759}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2, y: 2, z: 2}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 701449091}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 208.33333, y: -100}
-  m_SizeDelta: {x: 30.2, y: 57.4}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1553359761
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1553359759}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0f21cc12fa4014bce84770be42badded, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  onSprite: {fileID: 9159311195590677013, guid: be4d537b6fbdb43968fd6e9181a6b84c, type: 3}
-  offSprite: {fileID: -6072422127385605427, guid: aca874da5efc24dd086c8be36e8009a6, type: 3}
---- !u!114 &1553359762
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1553359759}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 9159311195590677013, guid: be4d537b6fbdb43968fd6e9181a6b84c, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
---- !u!222 &1553359763
-CanvasRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1553359759}
-  m_CullTransparentMesh: 1
 --- !u!1 &1554114932
 GameObject:
   m_ObjectHideFlags: 0
@@ -9134,7 +9023,6 @@ GameObject:
   - component: {fileID: 1722548931}
   - component: {fileID: 1722548934}
   - component: {fileID: 1722548933}
-  - component: {fileID: 1722548932}
   m_Layer: 5
   m_Name: Lamp
   m_TagString: Untagged
@@ -9152,30 +9040,17 @@ RectTransform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_LocalScale: {x: 2.3, y: 2.3, z: 2.3}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 477445514}
   m_Father: {fileID: 701449091}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 41.666664, y: -100}
+  m_AnchoredPosition: {x: 85, y: -100}
   m_SizeDelta: {x: 30.2, y: 57.4}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1722548932
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1722548930}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0f21cc12fa4014bce84770be42badded, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  onSprite: {fileID: 9159311195590677013, guid: be4d537b6fbdb43968fd6e9181a6b84c, type: 3}
-  offSprite: {fileID: -6072422127385605427, guid: aca874da5efc24dd086c8be36e8009a6, type: 3}
 --- !u!114 &1722548933
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9196,7 +9071,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 9159311195590677013, guid: be4d537b6fbdb43968fd6e9181a6b84c, type: 3}
+  m_Sprite: {fileID: -6072422127385605427, guid: aca874da5efc24dd086c8be36e8009a6, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -9523,7 +9398,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 500, y: -100}
+  m_AnchoredPosition: {x: 340, y: -100}
   m_SizeDelta: {x: 500, y: 200}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1780086134
@@ -11160,10 +11035,6 @@ PrefabInstance:
       propertyPath: musicController
       value: 
       objectReference: {fileID: 966367225}
-    - target: {fileID: 8988182115612088317, guid: 58bcb14056c82494ebc6190321b0717b, type: 3}
-      propertyPath: uiLifeController
-      value: 
-      objectReference: {fileID: 701449092}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

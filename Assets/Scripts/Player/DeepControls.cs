@@ -6,8 +6,9 @@ using UnityEngine.InputSystem;
 
 namespace LightSnack
 {
-    /// <summary>The buttons that only the deep has: the light, dodging, the stomach and orders to followers.</summary>
-    [RequireComponent(typeof(PlayerController), typeof(PlayerInputManager))]
+    /// <summary>The buttons that only the deep has: the light, dodging, the stomach and what to tell followers.</summary>
+    [RequireComponent(typeof(PlayerController), typeof(PlayerInputManager), typeof(LeaderLight))]
+    [RequireComponent(typeof(StayCall))]
     public sealed class DeepControls : MonoBehaviour
     {
         InputAction shine;
@@ -15,25 +16,23 @@ namespace LightSnack
         InputAction spit;
         InputAction next;
         InputAction previous;
-        InputAction work;
-        InputAction guard;
-        InputAction recall;
+        InputAction act;
+        InputAction stay;
         InputAction map;
         InputAction zoom;
         InputAction happy;
+        LeaderLight light;
+        StayCall stayCall;
 
         /// <summary>Whether the last thing touched was a gamepad.</summary>
         public static bool UsesGamepad { get; private set; }
 
-        public event Action Work;
-        public event Action Guard;
-        public event Action Recall;
+        /// <summary>Do what can be done here: feast, or ram a boulder.</summary>
+        public event Action Act;
         public event Action Map;
 
         /// <summary>From -1 to 1: how fast to zoom out.</summary>
         public float ZoomOut { get; private set; }
-        /// <summary>Set while there is a place here to give orders at.</summary>
-        public bool HasOrders { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() => UsesGamepad = false;
@@ -45,39 +44,36 @@ namespace LightSnack
             ("dodge", false) => "C", ("dodge", true) => "B",
             ("spit", false) => "V", ("spit", true) => "X",
             ("browse", false) => "Q", ("browse", true) => "LB",
-            ("work", false) => "E", ("work", true) => "Y",
-            ("guard", false) => "G", ("guard", true) => "LEFT",
-            ("recall", false) => "R", ("recall", true) => "RIGHT",
+            ("act", false) => "E", ("act", true) => "Y",
+            ("stay", false) => "R", ("stay", true) => "RT",
             ("map", false) => "M", ("map", true) => "SELECT",
             ("mouth", false) => "SPACE", ("mouth", true) => "A",
-            ("sprint", false) => "SHIFT", ("sprint", true) => "RT",
+            ("sprint", false) => "SHIFT", ("sprint", true) => "RB",
             ("move", false) => "WASD", ("move", true) => "STICK",
             _ => "?",
         };
 
         void Awake()
         {
-            var light = GetComponent<LeaderLight>();
+            light = GetComponent<LeaderLight>();
+            stayCall = GetComponent<StayCall>();
             var player = GetComponent<PlayerController>();
             var stomach = GetComponent<Stomach>();
             var basics = GetComponent<PlayerInputManager>();
             basics.HasHappyButton = false;
 
-            shine = Button("<Keyboard>/f", "<Keyboard>/l", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
+            shine = Pressure("<Keyboard>/f", "<Keyboard>/l", "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
             dodge = Button("<Keyboard>/c", "<Keyboard>/k", "<Keyboard>/leftCtrl", "<Gamepad>/buttonEast");
             spit = Button("<Keyboard>/v", "<Keyboard>/j", "<Mouse>/leftButton", "<Gamepad>/buttonWest");
-            next = Button("<Keyboard>/tab", "<Keyboard>/q", "<Gamepad>/rightShoulder");
-            previous = Button("<Gamepad>/leftShoulder");
-            work = Button("<Keyboard>/e", "<Gamepad>/buttonNorth");
-            guard = Button("<Keyboard>/g", "<Gamepad>/dpad/left");
-            recall = Button("<Keyboard>/r", "<Gamepad>/dpad/right");
+            next = Button("<Keyboard>/tab", "<Keyboard>/q", "<Gamepad>/leftShoulder", "<Gamepad>/dpad/right");
+            previous = Button("<Gamepad>/dpad/left");
+            act = Button("<Keyboard>/e", "<Gamepad>/buttonNorth");
+            stay = Pressure("<Keyboard>/r", "<Mouse>/middleButton", "<Gamepad>/rightTrigger");
             map = Button("<Keyboard>/m", "<Gamepad>/select");
             happy = Button("<Keyboard>/h", "<Gamepad>/dpad/down");
             zoom = new InputAction(type: InputActionType.Value, expectedControlType: "Axis");
             zoom.AddBinding("<Gamepad>/rightStick/y");
 
-            shine.started += _ => light.SetHeld(true);
-            shine.canceled += _ => light.SetHeld(false);
             dodge.performed += _ =>
             {
                 if (player.TryDodge()) Sounds.Play("dodge", 0.6f, UnityEngine.Random.Range(0.95f, 1.1f));
@@ -85,21 +81,25 @@ namespace LightSnack
             spit.performed += _ => stomach.Spit();
             next.performed += _ => stomach.Browse(1);
             previous.performed += _ => stomach.Browse(-1);
-            work.performed += _ => Work?.Invoke();
-            guard.performed += _ => Guard?.Invoke();
-            recall.performed += _ => Recall?.Invoke();
+            act.performed += _ => Act?.Invoke();
             map.performed += _ => Map?.Invoke();
             happy.performed += _ => basics.PlayHappy();
         }
 
-        static InputAction Button(params string[] keys)
+        static InputAction Button(params string[] keys) => Bind(new InputAction(type: InputActionType.Button), keys);
+
+        /// <summary>For triggers, where it matters how deep they are pressed.</summary>
+        static InputAction Pressure(params string[] keys) => Bind(new InputAction(type: InputActionType.Value, expectedControlType: "Axis"), keys);
+
+        static InputAction Bind(InputAction action, string[] keys)
         {
-            var action = new InputAction(type: InputActionType.Button);
             foreach (string key in keys) action.AddBinding(key);
             return action;
         }
 
-        InputAction[] All => new[] { shine, dodge, spit, next, previous, work, guard, recall, map, zoom, happy };
+        InputAction[] All => new[] { shine, dodge, spit, next, previous, act, stay, map, zoom, happy };
+
+        static bool HasDepth(InputAction action) => action.activeControl?.device is Gamepad;
 
         void OnEnable()
         {
@@ -110,6 +110,8 @@ namespace LightSnack
         {
             foreach (InputAction action in All) action.Disable();
             ZoomOut = 0f;
+            light.Press(0f, false);
+            stayCall.Press(0f, false);
         }
 
         void OnDestroy()
@@ -119,6 +121,8 @@ namespace LightSnack
 
         void Update()
         {
+            light.Press(shine.ReadValue<float>(), HasDepth(shine));
+            stayCall.Press(stay.ReadValue<float>(), HasDepth(stay));
             float stick = zoom.ReadValue<float>();
             ZoomOut = Mathf.Abs(stick) < 0.25f ? 0f : -stick;
             if (Gamepad.current is { } pad && pad.lastUpdateTime > (Keyboard.current?.lastUpdateTime ?? 0.0) && pad.wasUpdatedThisFrame) UsesGamepad = true;

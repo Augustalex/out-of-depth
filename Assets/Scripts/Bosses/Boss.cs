@@ -206,7 +206,7 @@ namespace LightSnack.Bosses
         }
 
         /// <summary>
-        /// Hurts everyone on the player's side near a place. The player loses a life, and others take the damage.
+        /// Hurts everyone on the player's side near a place. The player gets a wound, and others take the damage.
         /// Tanks take the hit for those behind them.
         /// </summary>
         protected int Strike(Vector2 place, float radius, float damage)

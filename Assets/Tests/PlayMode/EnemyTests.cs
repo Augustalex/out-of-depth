@@ -11,21 +11,21 @@ namespace LightSnack.Tests
     public class EnemyTests : GameTest
     {
         [UnityTest]
-        public IEnumerator TouchingABlowFishCostsOneLifeAndKnocksBack()
+        public IEnumerator TouchingABlowFishWoundsAndKnocksBack()
         {
             yield return StartGame();
             yield return ClearScenery();
             GameObject bulb = Player.transform.Find("BulbContainer").gameObject;
             GameObject fish = Spawn("BlowFish", PlayerBody.position + Vector2.left * 4.5f);
 
-            yield return WaitUntil(() => Health.Lives < 3, 8f, "never reached or hurt the player");
-            Assert.AreEqual(2, Health.Lives);
+            yield return WaitUntil(() => !IsUnhurt, 8f, "never reached or hurt the player");
+            Assert.IsTrue(IsHurtOnce);
             Assert.IsFalse(bulb.activeSelf, "the light should go out");
             yield return new WaitForFixedUpdate();
             Assert.Greater(PlayerBody.linearVelocity.x, 3f, "should be knocked away and not stop at once");
 
             yield return new WaitForSeconds(1.2f);
-            Assert.AreEqual(2, Health.Lives, "should be invulnerable for a while");
+            Assert.IsTrue(IsHurtOnce, "should be invulnerable for a while");
             Assert.IsTrue(bulb.activeSelf, "the light should come back");
             Object.Destroy(fish);
         }
@@ -38,7 +38,7 @@ namespace LightSnack.Tests
             var shoe = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Images/Fx/Shoe.prefab");
             Object.Instantiate(shoe, PlayerBody.position + new Vector2(-2.2f, 0.4f), Quaternion.identity);
             Spawn(enemy, PlayerBody.position + Vector2.left * (enemy == "BadFish" ? 8f : 4.5f));
-            yield return WaitUntil(() => Health.Lives < 3, 8f, $"{enemy} got stuck behind a shoe");
+            yield return WaitUntil(() => !IsUnhurt, 8f, $"{enemy} got stuck behind a shoe");
         }
 
         [UnityTest]
@@ -108,7 +108,7 @@ namespace LightSnack.Tests
             Spawn("BadFish", start + new Vector2(15f, -0.6f));
             yield return new WaitForSeconds(0.7f);
             Assert.Greater(Vector2.Distance(start, PlayerBody.position), 0.5f, "should be shoved aside");
-            Assert.AreEqual(3, Health.Lives, "only the head should hurt");
+            Assert.IsTrue(IsUnhurt, "only the head should hurt");
         }
 
         [UnityTest]

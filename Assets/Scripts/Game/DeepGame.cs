@@ -14,9 +14,7 @@ namespace LightSnack
     {
         const string SavedLevel = "deep.level";
         const float ExitRange = 7f;
-        const float DeepAppetite = 0.34f;
         const float MapSize = 84f;
-        const float HungerAfterDeath = 0.6f;
         static readonly string[] Levels = { "1_shelf", "2_forest", "3_deep" };
         static readonly Vector3 CameraDamping = new(0.9f, 0.9f, 0f);
         /// <summary>Where the fish is on the title screen, to the left of its name.</summary>
@@ -69,13 +67,13 @@ namespace LightSnack
             GameObject body = Player.gameObject;
             body.AddComponent<PlayerVitals>();
             body.AddComponent<LeaderLight>();
+            body.AddComponent<StayCall>();
             body.AddComponent<Stomach>();
             body.AddComponent<DeepControls>();
             body.AddComponent<Orders>();
             var health = body.GetComponent<PlayerHealth>();
             health.EndsGame = false;
             health.Died += () => StartCoroutine(DieAndReturn());
-            body.GetComponent<PlayerHunger>().Appetite = DeepAppetite;
             View = body.GetComponent<PlayerInputManager>().Camera;
             View.MaxSize = 110f;
             var controls = body.GetComponent<DeepControls>();
@@ -103,8 +101,7 @@ namespace LightSnack
 
             Boss.Defeated += OnBossDefeated;
             Camp.Conquered += _ => hud.Say("this place is yours now", 3.5f, new Color(1f, 0.84f, 0.5f));
-            Camp.RaidStarted += (_, site) => hud.Say(site is Farm ? "raiders are going for a farm!" : "raiders are going for a home!", 3.5f, new Color(0.86f, 0.42f, 0.34f));
-            Nest.Born += _ => { };
+            Camp.RaidStarted += (_, _) => hud.Say("raiders are going for a home!", 3.5f, new Color(0.86f, 0.42f, 0.34f));
         }
 
         void OnDestroy()
@@ -226,7 +223,6 @@ namespace LightSnack
         {
             Player.GetComponent<PlayerInputManager>().enabled = isOn;
             Player.GetComponent<DeepControls>().enabled = isOn;
-            Player.GetComponent<LeaderLight>().SetHeld(false);
         }
 
         /// <summary>Moves the player with everything that hangs from it, and the view.</summary>
@@ -292,8 +288,7 @@ namespace LightSnack
             foreach (ColonyFish fish in colony.Followers)
                 fish.BringTo(LevelMap.Current.NearestOpen(place + Random.insideUnitCircle * 5f, 1.5f));
             Player.GetComponent<PlayerHealth>().Revive();
-            var hunger = Player.GetComponent<PlayerHunger>();
-            hunger.Hunger = Mathf.Max(hunger.Hunger, HungerAfterDeath);
+            Player.GetComponent<LeaderLight>().Recharge();
             colony.Reputation.Forget();
             yield return new WaitForSecondsRealtime(0.5f);
             SetControl(true);

@@ -174,12 +174,12 @@ namespace LightSnack
             HoldInThroat(chokeDepth * Mathf.SmoothStep(0f, 1f, progress), 1f);
             if (progress < 1f) return;
 
-            if (prey.TakesLastLife)
+            if (prey.WouldDie)
             {
                 Enter(Step.Digest);
                 return;
             }
-            prey.TakeLife();
+            prey.Wound();
             Enter(Step.ComeUp);
         }
 
@@ -218,7 +218,7 @@ namespace LightSnack
 
             rig.Lump = default;
             prey.Vanish();
-            prey.TakeLife();
+            prey.Wound();
             prey = null;
             Enter(Step.Empty);
         }

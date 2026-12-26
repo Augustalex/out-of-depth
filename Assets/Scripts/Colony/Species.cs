@@ -6,7 +6,7 @@ namespace LightSnack.Colonies
     {
         /// <summary>Tiny, and mostly food.</summary>
         Bait,
-        /// <summary>Works the fields and fills the homes.</summary>
+        /// <summary>Ordinary fish. They fill the homes and follow in numbers.</summary>
         Worker,
         /// <summary>Bites whatever bites you. When it starves, that is you.</summary>
         Fighter,
@@ -28,7 +28,7 @@ namespace LightSnack.Colonies
         public float Speed { get; private set; } = 5f;
         /// <summary>Half its length.</summary>
         public float Radius { get; private set; } = 1f;
-        /// <summary>Seconds in the light before it follows.</summary>
+        /// <summary>Seconds under the light's spell before it follows.</summary>
         public float CharmTime { get; private set; } = 1f;
         /// <summary>How much of the player's hunger it stills.</summary>
         public float Nutrition { get; private set; }
@@ -48,11 +48,11 @@ namespace LightSnack.Colonies
 
         static Species()
         {
-            Add(new Species { Name = "bait", Prefab = "TinyFish", Role = Role.Bait, Health = 1f, Speed = 5.5f, Radius = 0.5f, CharmTime = 0.7f, Nutrition = 0.1f, Stamina = 260f, Standing = 0.25f });
-            Add(new Species { Name = "worker", Prefab = "Fish", Role = Role.Worker, Health = 3f, Speed = 5f, Radius = 1f, CharmTime = 1.2f, Nutrition = 0.24f, Stamina = 210f });
-            Add(new Species { Name = "striker", Prefab = "Striker", Role = Role.Fighter, Health = 6f, Damage = 1.5f, BiteTime = 0.9f, Speed = 6.5f, Radius = 1.6f, CharmTime = 2.1f, Nutrition = 0.34f, Stamina = 170f });
-            Add(new Species { Name = "puffer", Prefab = "BlowFish", Role = Role.Tank, Health = 11f, Damage = 0.7f, BiteTime = 1.4f, Speed = 4.6f, Radius = 1.5f, CharmTime = 1.7f, Nutrition = 0.3f, Stamina = 230f, SwallowBelow = 0.4f });
-            Add(new Species { Name = "stonehead", Prefab = "Stonehead", Role = Role.Tank, Health = 20f, Damage = 0.6f, BiteTime = 1.6f, Speed = 4.2f, Radius = 1.8f, CharmTime = 2.4f, Nutrition = 0.4f, Stamina = 240f, SwallowBelow = 0.3f });
+            Add(new Species { Name = "bait", Prefab = "TinyFish", Role = Role.Bait, Health = 1f, Speed = 5.5f, Radius = 0.5f, CharmTime = 0.3f, Nutrition = 0.1f, Stamina = 400f, Standing = 0.25f });
+            Add(new Species { Name = "worker", Prefab = "Fish", Role = Role.Worker, Health = 3f, Speed = 5f, Radius = 1f, CharmTime = 0.5f, Nutrition = 0.24f, Stamina = 330f });
+            Add(new Species { Name = "striker", Prefab = "Striker", Role = Role.Fighter, Health = 6f, Damage = 1.5f, BiteTime = 0.9f, Speed = 6.5f, Radius = 1.6f, CharmTime = 1.0f, Nutrition = 0.34f, Stamina = 270f });
+            Add(new Species { Name = "puffer", Prefab = "BlowFish", Role = Role.Tank, Health = 11f, Damage = 0.7f, BiteTime = 1.4f, Speed = 4.6f, Radius = 1.5f, CharmTime = 0.8f, Nutrition = 0.3f, Stamina = 350f, SwallowBelow = 0.4f });
+            Add(new Species { Name = "stonehead", Prefab = "Stonehead", Role = Role.Tank, Health = 20f, Damage = 0.6f, BiteTime = 1.6f, Speed = 4.2f, Radius = 1.8f, CharmTime = 1.2f, Nutrition = 0.4f, Stamina = 360f, SwallowBelow = 0.3f });
 
             Add(new Species { Name = "raider", Prefab = "Raider", Role = Role.Fighter, Side = Side.Raiders, Health = 5f, Damage = 1f, BiteTime = 1.1f, Speed = 5.6f, Radius = 1.4f, Nutrition = 0.3f, SwallowBelow = 0.45f });
             Add(new Species { Name = "lancer", Prefab = "Lancer", Role = Role.Fighter, Side = Side.Raiders, Health = 8f, Damage = 2f, BiteTime = 1.7f, Speed = 7f, Radius = 1.8f, Nutrition = 0.36f, SwallowBelow = 0.35f });

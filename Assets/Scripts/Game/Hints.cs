@@ -15,6 +15,10 @@ namespace LightSnack
     {
         const string SavedAs = "deep.learnt.";
         const float Pause = 1.2f;
+        static readonly string[] names =
+        {
+            "swim", "call", "eat", "bones", "witness", "sprint", "feast", "stay", "home", "hungry", "battery", "item", "dodge", "map", "crack",
+        };
 
         sealed class Lesson
         {
@@ -37,11 +41,11 @@ namespace LightSnack
         float nextAt;
         float swum;
         float sprinted;
-        bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasSettled, hasThrown;
+        bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasFeasted, hasThrown;
 
         public static void Forget()
         {
-            foreach (string name in new[] { "swim", "light", "eat", "bones", "sprint", "dodge", "farm", "home", "hungry", "item", "map", "witness", "guard", "crack", "hide" })
+            foreach (string name in names)
                 PlayerPrefs.DeleteKey(SavedAs + name);
         }
 
@@ -60,23 +64,23 @@ namespace LightSnack
             };
             var controls = player.GetComponent<DeepControls>();
             controls.Map += () => hasUsedMap = true;
-            controls.Work += () => hasSettled |= SiteInUse();
             nextAt = Time.time + 2f;
 
             Add("swim", () => true, () => $"{Key("move")}: swim", () => swum > 12f);
-            Add("light", () => WildNearby(17f), () => $"hold {Key("shine")}: they follow the light", () => colony.Followers.Count > 0);
-            Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"hold {Key("mouth")} to open wide. let go to bite", () => hasEaten);
+            Add("call", () => WildNearby(17f), () => Growing("shine", "the closest fish follows", "all around"), () => colony.Followers.Count > 2);
+            Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"only fish keep you alive and well. hold {Key("mouth")}, then let go to bite", () => hasEaten);
             Add("bones", () => mouth.HoldsBones, () => $"{Key("mouth")}: spit out the bones", () => hasSpat);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
             Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster", () => sprinted > 0.8f);
-            Add("farm", () => Near<Farm>() && colony.Count(Role.Worker) > 0, () => "followers can grow food here. bite open what is ripe", () => hasSettled, 9f);
-            Add("home", () => Near<Nest>(), () => "two fish in a home will raise more. you can rest there too", () => false, 7f);
-            Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. give them plants or canned food", () => false, 7f);
+            Add("feast", () => Near<Pasture>() && colony.Followers.Count > 0, () => $"{Key("act")}: let everyone feast. it heals them too", () => hasFeasted);
+            Add("home", () => Near<Nest>() && colony.Followers.Count > 1, () => $"two fish that stay at a home will raise more. {Key("stay")}: stay", () => SomeoneIs(Life.Nesting), 14f);
+            Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f);
+            Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. find plants for them", () => hasFeasted, 7f);
+            Add("battery", () => colony.Light.Battery < 0.25f, () => "the light charges by itself while it is off", () => false, 6f);
             Add("item", () => stomach.Items.Count > 0, () => $"{Key("spit")}: spit it at someone. {Key("browse")}: pick another", () => hasThrown, 14f);
             Add("dodge", () => EnemyNearby(20f), () => $"{Key("dodge")}: dodge", () => hasDodged, 14f);
             Add("map", () => swum > 160f, () => $"{Key("map")}, or zoom out: the map", () => hasUsedMap, 14f);
             Add("crack", () => CrackNearby(), () => "this wall is cracked. something explosive would do", () => false, 6f);
-            Add("guard", () => Near<Site>() && colony.Count(Role.Fighter) + colony.Count(Role.Tank) > 1 && SiteInUse(), () => "raiders will come here. leave some guards", () => false, 7f);
         }
 
         void Add(string name, Func<bool> isUseful, Func<string> text, Func<bool> isDone, float lasts = 60f) => lessons.Add(new Lesson
@@ -98,17 +102,20 @@ namespace LightSnack
 
         bool Near<T>() where T : Site
         {
-            foreach (Site site in Site.All)
-                if (site is T && Vector2.Distance(site.Middle, colony.LeaderPosition) < Site.Reach) return true;
+            return Site.Nearest<T>(colony.LeaderPosition, Site.Reach) != null;
+        }
+
+        static bool SomeoneIs(Life life)
+        {
+            foreach (ColonyFish fish in ColonyFish.All)
+                if (fish.State == life) return true;
             return false;
         }
 
-        static bool SiteInUse()
-        {
-            foreach (Site site in Site.All)
-                if (site.IsInUse) return true;
-            return false;
-        }
+        /// <summary>For the calls that reach further the longer or deeper they are pressed.</summary>
+        static string Growing(string action, string little, string much) => DeepControls.UsesGamepad
+            ? $"squeeze {Key(action)} a little: {little}. all the way: {much}"
+            : $"tap {Key(action)}: {little}. hold: {much}";
 
         bool CrackNearby()
         {
@@ -136,6 +143,7 @@ namespace LightSnack
             swum += colony.LeaderVelocity.magnitude * Time.deltaTime;
             if (player.IsSprinting) sprinted += Time.deltaTime;
             hasDodged |= player.IsDodging;
+            hasFeasted |= Pasture.Open != null;
             hasSpat |= heldBones && !mouth.HoldsBones;
             heldBones = mouth.HoldsBones;
 

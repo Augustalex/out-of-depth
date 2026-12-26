@@ -5,94 +5,154 @@ using UnityEngine;
 namespace LightSnack
 {
     /// <summary>
-    /// The light that mesmerises. While it is held up, fish that see it stare, and after a while they follow. It makes
-    /// the player hungry, and enemies see it from far away.
+    /// The light that mesmerises. Fish that it reaches stare, and soon they follow. It runs on a battery that charges by
+    /// itself while the light is off, and enemies see it from far away.
     /// </summary>
     public sealed class LeaderLight : MonoBehaviour
     {
-        public const float Range = 16f;
         const float Brightness = 2.3f;
-        const float HungerPerSecond = 0.011f;
-        const int Rings = 3;
+        const int Ripples = 3;
+        /// <summary>Battery per second, for the shortest and the longest reach.</summary>
+        const float LeastUse = 0.05f, MostUse = 0.14f;
+        /// <summary>In a boss fight it is a shield, and has to last.</summary>
+        const float UseInBossFight = 0.25f;
+        const float ChargeTime = 20f;
+        const float ChargeDelay = 0.7f;
+        /// <summary>An empty battery needs this much before the light can be turned on again.</summary>
+        const float LeastCharge = 0.06f;
         static readonly Color Glow = new(1f, 0.86f, 0.5f, 0.5f);
 
-        readonly LineRenderer[] rings = new LineRenderer[Rings];
+        readonly LineRenderer[] ripples = new LineRenderer[Ripples];
+        Call call;
         WaterLamp lamp;
-        PlayerHunger hunger;
         PlayerController player;
         PlayerHealth health;
-        bool isHeld;
+        UiBattery picture;
         float power;
+        float chargesAt;
+        bool isSpent;
 
-        public bool IsShining => power > 0.5f;
-        /// <summary>From 0 to 1, for looks.</summary>
-        public float Power => power;
+        public bool IsShining => call.IsOut;
+        /// <summary>From 0 to 1.</summary>
+        public float Battery { get; private set; } = 1f;
         public Vector2 Place => lamp.Position;
 
         void Awake()
         {
             lamp = GetComponentInChildren<WaterLamp>(true);
-            hunger = GetComponent<PlayerHunger>();
             player = GetComponent<PlayerController>();
             health = GetComponent<PlayerHealth>();
-            for (int i = 0; i < Rings; i++) rings[i] = Splash.Ring(null, 56, Glow, 0.12f);
+            picture = FindAnyObjectByType<UiBattery>(FindObjectsInactive.Include);
+            call = new Call(new Color(Glow.r, Glow.g, Glow.b, 0.8f));
+            for (int i = 0; i < Ripples; i++) ripples[i] = Splash.Ring(null, 56, Glow, 0.12f);
         }
 
         void OnDestroy()
         {
-            foreach (LineRenderer ring in rings)
-                if (ring != null) Destroy(ring.gameObject);
+            call.Discard();
+            foreach (LineRenderer ripple in ripples)
+                if (ripple != null) Destroy(ripple.gameObject);
         }
 
         void OnDisable()
         {
-            isHeld = false;
+            call.Press(0f, false);
+            call.End();
             power = 0f;
             Show();
         }
 
-        public void SetHeld(bool held)
-        {
-            if (held && !isHeld && CanShine) Sounds.Play("charm", 0.4f, 0.8f);
-            isHeld = held;
-        }
+        /// <summary>See <see cref="Call.Press"/>.</summary>
+        public void Press(float amount, bool hasDepth) => call.Press(amount, hasDepth);
 
-        bool CanShine => !health.IsDead && !player.IsCaught && lamp.isActiveAndEnabled;
+        public void Recharge() => Battery = 1f;
+
+        /// <summary>Whether the light falls on a place now.</summary>
+        public bool Covers(Vector2 place) => IsShining && Vector2.Distance(place, Place) <= call.Reach;
+
+        bool CanShine => !isSpent && !health.IsDead && !player.IsCaught && lamp.isActiveAndEnabled;
 
         void Update()
         {
-            bool shines = isHeld && CanShine;
-            power = Mathf.MoveTowards(power, shines ? 1f : 0f, Time.deltaTime / (shines ? 0.25f : 0.4f));
-            Show();
-            if (!IsShining || LevelMap.Current == null) return;
+            if (!call.IsPressed && Battery > LeastCharge) isSpent = false;
+            bool shines = call.IsPressed && CanShine;
+            if (shines && !call.IsOut)
+            {
+                call.Begin(ClosestDistance());
+                // Even a tap can be seen.
+                power = 0.8f;
+                Sounds.Play("charm", 0.4f, 0.8f);
+            }
+            else if (!shines && call.IsOut)
+            {
+                call.End();
+            }
 
-            // Free in a boss fight, where it is a shield.
-            if (Bosses.Boss.Current is not { IsAwake: true }) hunger.Hunger -= HungerPerSecond * Time.deltaTime;
-            Vector2 place = Place;
+            if (shines) call.Grow(Time.deltaTime);
+            UseBattery(shines);
+            power = Mathf.MoveTowards(power, shines ? 1f : 0f, Time.deltaTime / (shines ? 0.15f : 0.4f));
+            Show();
+            if (shines && LevelMap.Current != null) Charm();
+        }
+
+        void UseBattery(bool shines)
+        {
+            if (shines)
+            {
+                bool isShield = Bosses.Boss.Current is { IsAwake: true };
+                Battery -= Mathf.Lerp(LeastUse, MostUse, call.Part) * (isShield ? UseInBossFight : 1f) * Time.deltaTime;
+                chargesAt = Time.time + ChargeDelay;
+                if (Battery <= 0f)
+                {
+                    isSpent = true;
+                    Sounds.Play("refuse", 0.4f);
+                }
+            }
+            else if (Time.time > chargesAt)
+            {
+                Battery += Time.deltaTime / ChargeTime;
+            }
+            Battery = Mathf.Clamp01(Battery);
+            if (picture != null) picture.Show(Battery);
+        }
+
+        void Charm()
+        {
             // Those that are won over leave their shoal, but stay in the list.
             for (int i = 0; i < ColonyFish.All.Count; i++)
             {
                 ColonyFish fish = ColonyFish.All[i];
-                float distance = Vector2.Distance(fish.Position, place);
-                if (distance > Range || !LevelMap.Current.CanSee(place, fish.Position, 0f)) continue;
-                // Strongest close by.
-                fish.Shine(Time.deltaTime * Mathf.Lerp(1.25f, 0.6f, distance / Range));
+                if (fish.CanBeCalled && Covers(fish.Position) && LevelMap.Current.CanSee(Place, fish.Position, 0f)) fish.Shine();
             }
+        }
+
+        float ClosestDistance()
+        {
+            float closest = float.MaxValue;
+            if (LevelMap.Current == null) return closest;
+            foreach (ColonyFish fish in ColonyFish.All)
+            {
+                if (!fish.CanBeCalled) continue;
+                float distance = Vector2.Distance(fish.Position, Place);
+                if (distance < closest && LevelMap.Current.CanSee(Place, fish.Position, 0f)) closest = distance;
+            }
+            return closest;
         }
 
         void Show()
         {
             lamp.Boost = Mathf.Lerp(1f, Brightness, power) * (1f + 0.08f * power * Mathf.Sin(Time.time * 13f));
-            for (int i = 0; i < Rings; i++)
+            call.Show(Place, power);
+            for (int i = 0; i < Ripples; i++)
             {
-                if (rings[i] == null) continue;
-                rings[i].enabled = power > 0.01f;
-                if (!rings[i].enabled) continue;
-                float t = Mathf.Repeat(Time.time * 0.45f + i / (float)Rings, 1f);
-                Splash.SetRing(rings[i], Place, Mathf.Lerp(0.6f, Range * 0.8f, t), 0.05f, Time.time * 3f + i * 2f);
+                if (ripples[i] == null) continue;
+                ripples[i].enabled = power > 0.01f;
+                if (!ripples[i].enabled) continue;
+                float t = Mathf.Repeat(Time.time * 0.45f + i / (float)Ripples, 1f);
+                Splash.SetRing(ripples[i], Place, Mathf.Lerp(0.6f, call.Reach, t), 0.05f, Time.time * 3f + i * 2f);
                 Color colour = Glow;
                 colour.a *= power * Mathf.Sin(t * Mathf.PI) * (1f - t * 0.6f);
-                rings[i].startColor = rings[i].endColor = colour;
+                ripples[i].startColor = ripples[i].endColor = colour;
             }
         }
     }

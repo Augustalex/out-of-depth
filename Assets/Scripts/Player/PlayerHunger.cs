@@ -4,16 +4,17 @@ using UnityEngine.Serialization;
 
 namespace LightSnack
 {
-    /// <summary>Gets hungrier over time. Starving costs a life.</summary>
+    /// <summary>How well fed the player is, which is also its health. It sinks slowly, and faster when something bites.</summary>
     public sealed class PlayerHunger : MonoBehaviour
     {
-        [SerializeField, Range(0f, 1f), Tooltip("0 is starving and 1 is full")] float hunger = 0.8f;
-        [SerializeField, Tooltip("Lost per second")] float drainRate = 0.01f;
+        [SerializeField, Range(0f, 1f), Tooltip("0 is dead and 1 is full")] float hunger = 0.8f;
+        [SerializeField, Tooltip("Lost per second")] float drainRate = 0.0016f;
         [SerializeField] float fishNutrition = 0.1f;
-        [SerializeField, Tooltip("Where hunger restarts after losing a life")] float hungerAfterStarving = 0.2f;
         [SerializeField, FormerlySerializedAs("eater")] PlayerMouth mouth;
         [SerializeField] UiHungerController uiHungerController;
         [SerializeField, FormerlySerializedAs("playerHurt")] PlayerHealth playerHealth;
+
+        PlayerCapture capture;
 
         public float Hunger
         {
@@ -25,11 +26,6 @@ namespace LightSnack
             }
         }
 
-        /// <summary>Changes how fast it gets hungry. The deep is a longer journey than the arena.</summary>
-        public float Appetite { get; set; } = 1f;
-
-        PlayerCapture capture;
-
         void Awake() => capture = GetComponent<PlayerCapture>();
 
         void OnEnable() => mouth.Ate += OnAte;
@@ -38,8 +34,8 @@ namespace LightSnack
         void Update()
         {
             if (playerHealth.IsDead || capture.IsCaught) return;
-            Hunger -= drainRate * Appetite * Time.deltaTime;
-            if (Hunger <= 0f && playerHealth.TryHurt()) Hunger = hungerAfterStarving;
+            Hunger -= drainRate * Time.deltaTime;
+            if (Hunger <= 0f) playerHealth.Starve();
         }
 
         void OnAte(Edible food)

@@ -60,11 +60,11 @@ shoal 60 128 bait 12 14
 shoal 95 135 bait 10 14
 shoal 70 138 worker 5 18
 shoal 112 128 worker 3 10
-farm 74 110 kelp 3
+pasture 74 110 kelp 3
 home 112 108 shell 4
 food 52 112 can
 food 24 126 snus
-hint 74 118 farm
+hint 74 118 pasture
 hint 112 116 home
 shoal 58 52 bait 10 14
 shoal 134 40 worker 3 12
@@ -83,7 +83,7 @@ shoal 270 112 worker 5 24
 shoal 240 124 striker 2 12
 shoal 296 118 striker 2 12
 shoal 262 140 puffer 2 14
-farm 246 92 lettuce 4
+pasture 246 92 lettuce 4
 home 298 94 boot 4
 food 272 92 can
 food 316 100 snus
@@ -101,7 +101,7 @@ shoal 524 150 bait 16 18
 shoal 510 90 worker 5 20
 shoal 540 100 stonehead 2 14
 shoal 500 110 striker 2 12
-farm 512 66 kelp 4
+pasture 512 66 kelp 4
 home 544 70 pot 5
 food 494 74 can
 food 530 68 snus

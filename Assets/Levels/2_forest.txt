@@ -56,7 +56,7 @@ start 36 256
 exit 669 22
 shoal 60 258 bait 12 16
 shoal 66 246 worker 4 14
-farm 60 230 glowcap 3
+pasture 60 230 glowcap 3
 home 34 236 shell 4
 food 74 236 can
 shoal 48 180 bait 10 10
@@ -66,12 +66,12 @@ shoal 60 70 worker 3 14
 item 52 58 needle 4
 item 88 58 pebble 4
 food 74 56 jar
-farm 94 58 glowcap 3
+pasture 94 58 glowcap 3
 shoal 190 150 bait 18 30
 shoal 170 130 worker 6 24
 shoal 226 146 puffer 2 14
 shoal 206 122 stonehead 2 14
-farm 178 114 glowcap 4
+pasture 178 114 glowcap 4
 home 214 114 pot 5
 food 150 124 can
 food 236 124 snus
@@ -90,14 +90,14 @@ food 402 146 can
 shoal 388 94 worker 5 24
 shoal 412 86 striker 3 14
 shoal 366 84 stonehead 1 10
-farm 384 70 tubes 4
+pasture 384 70 tubes 4
 home 418 72 boot 5
 food 356 76 can
 item 430 76 bomb 2
 shoal 466 240 bait 16 20
 shoal 470 230 worker 4 16
 shoal 450 236 puffer 1 8
-farm 466 208 kelp 4
+pasture 466 208 kelp 4
 home 490 212 shell 5
 food 446 214 snus
 food 480 208 jar

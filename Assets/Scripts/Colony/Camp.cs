@@ -33,7 +33,7 @@ namespace LightSnack.Colonies
         public bool IsKnown => wasSeen;
 
         public static event System.Action<Camp> Conquered;
-        public static event System.Action<Camp, Site> RaidStarted;
+        public static event System.Action<Camp, Nest> RaidStarted;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState()
@@ -103,12 +103,12 @@ namespace LightSnack.Colonies
         void Raid()
         {
             nextRaid = Time.time + RaidTime * Random.Range(0.8f, 1.3f);
-            var targets = new List<Site>();
+            var targets = new List<Nest>();
             foreach (Site site in Site.All)
-                if (site.IsInUse && PathFinder.Current.DistanceTo(site.Goal, Middle) < PathFinder.Unreachable) targets.Add(site);
+                if (site is Nest { IsInUse: true } nest && PathFinder.Current.DistanceTo(site.Goal, Middle) < PathFinder.Unreachable) targets.Add(nest);
             if (targets.Count == 0) return;
 
-            Site target = targets[Random.Range(0, targets.Count)];
+            Nest target = targets[Random.Range(0, targets.Count)];
             int party = Mathf.Min(raiders.Count, Random.Range(2, 4));
             for (int i = 0; i < party; i++) raiders[i].SendToRaid(target);
             if (party > 0) RaidStarted?.Invoke(this, target);

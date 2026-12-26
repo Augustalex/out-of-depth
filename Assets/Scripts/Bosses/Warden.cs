@@ -15,7 +15,6 @@ namespace LightSnack.Bosses
         const float Size = 3.3f;
         const float LightRange = 27f;
         const float TurningTime = 1.7f;
-        const float ShelterRange = 11f;
         const float PathWidth = 9f;
         const int MostStolen = 3;
         const int MostSwallowed = 1;
@@ -238,7 +237,7 @@ namespace LightSnack.Bosses
                     ColonyFish fish = Colony.Followers[i];
                     float distance = Vector2.Distance(fish.Position, place);
                     if (distance > LightRange * shine || !Map.CanSee(place, fish.Position, 0f)) continue;
-                    if (Colony.Light.IsShining && Vector2.Distance(fish.Position, Leader) < ShelterRange)
+                    if (Colony.Light.Covers(fish.Position))
                     {
                         spell[fish] = 0f;
                         continue;

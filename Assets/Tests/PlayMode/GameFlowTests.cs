@@ -24,7 +24,7 @@ namespace LightSnack.Tests
                 .Single(source => source.isPlaying && source.clip == null);
             Assert.Greater(startSound.volume, 0.5f, "the start sound should be audible");
             yield return WaitUntil(FindPlayer, 3f, "the player never appeared");
-            Assert.AreEqual(3, Health.Lives);
+            Assert.IsTrue(IsUnhurt);
         }
 
         [UnityTest]
@@ -32,17 +32,12 @@ namespace LightSnack.Tests
         {
             yield return StartGame();
             GameObject bulb = Player.transform.Find("BulbContainer").gameObject;
-            for (int lives = 2; lives >= 0; lives--)
-            {
-                Hunger.Hunger = 0f;
-                int expected = lives;
-                yield return WaitUntil(() => Health.Lives == expected, 4f, $"should go down to {lives} lives");
-            }
-            Assert.IsNotNull(GameObject.Find("Canvas/EndScreen"));
             Hunger.Hunger = 0f;
+            yield return WaitUntil(() => Health.IsDead, 1f, "should starve");
+            Assert.IsNotNull(GameObject.Find("Canvas/EndScreen"));
             Hold(Key.D);
             yield return new WaitForSeconds(1.3f);
-            Assert.AreEqual(0, Health.Lives, "should not lose more lives after death");
+            Assert.IsTrue(Health.IsDead);
             Assert.IsFalse(bulb.activeSelf, "the light should stay out");
             Assert.Less(PlayerBody.linearVelocity.magnitude, 0.5f, "should not swim after death");
             Assert.IsNotNull(GameObject.Find("Canvas/Prompt"), "should show 'press any key'");
@@ -52,7 +47,7 @@ namespace LightSnack.Tests
             yield return null;
             yield return Tap(Key.Space);
             yield return null;
-            yield return WaitUntil(() => FindPlayer() && Health.Lives == 3, 4f, "the game should restart");
+            yield return WaitUntil(() => FindPlayer() && IsUnhurt, 4f, "the game should restart");
             Assert.IsNull(GameObject.Find("Canvas/Intro"), "should skip the title");
         }
 
