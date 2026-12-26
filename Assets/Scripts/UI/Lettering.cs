@@ -176,14 +176,14 @@ namespace LightSnack
                 float mitre = i > 0 && i < stroke.Count - 1 ? 1f / Mathf.Max(0.55f, Vector2.Dot(along, after)) : 1f;
                 lastSide = side * mitre;
                 if (i == 0) Cap(mesh, point, half);
-                if (i == 0) Start(mesh, point, lastSide, half);
+                if (i == 0) BeginLine(mesh, point, lastSide, half);
                 else Join(mesh, point, lastSide, half);
                 if (i == stroke.Count - 1) Cap(mesh, point, half);
             }
             return drawn;
         }
 
-        void Start(VertexHelper mesh, Vector2 point, Vector2 side, float half)
+        void BeginLine(VertexHelper mesh, Vector2 point, Vector2 side, float half)
         {
             mesh.AddVert(point + side * half, color, Vector2.zero);
             mesh.AddVert(point - side * half, color, Vector2.zero);
@@ -191,7 +191,7 @@ namespace LightSnack
 
         void Join(VertexHelper mesh, Vector2 point, Vector2 side, float half)
         {
-            Start(mesh, point, side, half);
+            BeginLine(mesh, point, side, half);
             int n = mesh.currentVertCount;
             mesh.AddTriangle(n - 4, n - 2, n - 3);
             mesh.AddTriangle(n - 3, n - 2, n - 1);

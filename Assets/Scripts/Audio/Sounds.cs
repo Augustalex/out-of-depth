@@ -18,14 +18,14 @@ namespace LightSnack
         static void ResetState() => instance = null;
 
         /// <summary>Plays it the same everywhere, for the interface and big moments.</summary>
-        public static void Play(string name, float volume = 1f, float pitch = 1f) => Voice().Start(name, volume, pitch, 0f);
+        public static void Play(string name, float volume = 1f, float pitch = 1f) => Voice().Begin(name, volume, pitch, 0f);
 
         public static void Play(string name, Vector2 place, float volume = 1f, float pitch = 1f)
         {
             Vector2 offset = place - CameraView.Area.center;
             float loudness = Mathf.Clamp01(1f - (offset.magnitude - FullVolumeRange) / FadeRange);
             if (loudness <= 0.01f) return;
-            Voice().Start(name, volume * loudness * loudness, pitch, Mathf.Clamp(offset.x / 40f, -0.7f, 0.7f));
+            Voice().Begin(name, volume * loudness * loudness, pitch, Mathf.Clamp(offset.x / 40f, -0.7f, 0.7f));
         }
 
         static Sounds Voice()
@@ -42,7 +42,7 @@ namespace LightSnack
             return instance;
         }
 
-        void Start(string name, float volume, float pitch, float pan)
+        void Begin(string name, float volume, float pitch, float pan)
         {
             var clip = GameContent.Find<AudioClip>(name);
             if (clip == null)
