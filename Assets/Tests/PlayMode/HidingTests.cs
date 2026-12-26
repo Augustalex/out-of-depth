@@ -91,7 +91,8 @@ namespace LightSnack.Tests
             Assert.Less(Vector2.Distance(lostAt, fish.transform.position), 5f, "should drift, not chase");
             Assert.AreEqual(3, Health.Lives);
 
-            fish.GetComponent<Rigidbody2D>().position = den + Vector2.left * 14f;
+            // It may have wandered either way. This is about its sight, so it starts out facing the player.
+            fish.GetComponent<Rigidbody2D>().position = den + (fish.GetComponentInChildren<BigFishRig>().FacesRight ? Vector2.left : Vector2.right) * 14f;
             foreach (GameObject plant in clump) Object.Destroy(plant);
             yield return WaitUntil(() => mouth.IsMouthOpen, 1.5f, "should notice the player once the seaweed is gone");
         }
