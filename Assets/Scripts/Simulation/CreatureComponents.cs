@@ -64,6 +64,8 @@ namespace LightSnack.Simulation
         public float Deceleration;
         public float ArriveDistance;
         public float WanderInterval;
+        /// <summary>How steeply it wanders: 1 goes anywhere, 0 only sideways.</summary>
+        public float WanderRise;
         public float UprightStrength;
         public float MaxUprightSpeed;
     }
@@ -79,6 +81,10 @@ namespace LightSnack.Simulation
         public double NextWanderTime;
         public double DashEndTime;
         public double DashReadyTime;
+        /// <summary>What the fish is trying to do right now, before its body has caught up.</summary>
+        public float2 Wanted;
+        /// <summary>How much it holds back: 0 swims at full speed, 1 stands still.</summary>
+        public float Restraint;
         public Random Random;
 
         public readonly bool IsDecisionDue(double now) => now >= NextDecisionTime;

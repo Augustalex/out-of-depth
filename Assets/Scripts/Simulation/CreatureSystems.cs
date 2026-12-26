@@ -71,6 +71,8 @@ namespace LightSnack.Simulation
                 .ScheduleParallel(state.Dependency);
             state.Dependency = new DetectTargetsJob { Grid = grid, Now = now }
                 .ScheduleParallel(state.Dependency);
+            state.Dependency = new HuntJob { Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
+                .ScheduleParallel(state.Dependency);
             state.Dependency = new SwimJob { Grid = grid, Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
                 .ScheduleParallel(state.Dependency);
         }
@@ -112,6 +114,19 @@ namespace LightSnack.Simulation
                         closestSq = math.min(closestSq, math.distancesq(body.Position, other.Position));
                     }
                 detector.InSight = FishLogic.IsInSight(closestSq, detector.SightRange, detector.InSight);
+            }
+        }
+
+        [BurstCompile]
+        partial struct HuntJob : IJobEntity
+        {
+            public double Now;
+            public float DeltaTime;
+
+            void Execute(in HunterTraits traits, ref Hunter hunter, ref FishBrain brain, in CreatureBody body)
+            {
+                HuntLogic.Think(traits, body.Position, Now, ref hunter, ref brain);
+                HuntLogic.Turn(traits, brain.Wanted, DeltaTime, ref hunter);
             }
         }
 
@@ -168,6 +183,14 @@ namespace LightSnack.Simulation
 
             foreach (var (detector, link) in SystemAPI.Query<RefRO<TargetDetector>, RefRO<FishLink>>())
                 link.ValueRO.Agent.Value.SeesTarget = detector.ValueRO.InSight;
+
+            foreach (var (hunter, brain, link) in SystemAPI.Query<RefRO<Hunter>, RefRO<FishBrain>, RefRO<FishLink>>())
+            {
+                FishAgent agent = link.ValueRO.Agent.Value;
+                agent.Phase = hunter.ValueRO.Phase;
+                agent.Yaw = hunter.ValueRO.Yaw;
+                agent.Wanted = brain.ValueRO.Wanted;
+            }
         }
     }
 }

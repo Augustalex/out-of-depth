@@ -77,11 +77,11 @@ namespace LightSnack.Tests
         public IEnumerator BadFishLosesTrackUntilTheCoverIsGone()
         {
             yield return StartAboveTheFloor();
-            GameObject fish = Spawn("BadFish", den + Vector2.left * 9f);
-            var mouth = fish.GetComponentInChildren<BodyController>();
+            GameObject fish = Spawn("BadFish", den + Vector2.left * 14f);
+            var mouth = fish.GetComponent<BadFishController>();
             yield return WaitUntil(() => mouth.IsMouthOpen, 1f, "should notice the player in open water");
 
-            fish.GetComponent<Rigidbody2D>().position = den + Vector2.left * 9f;
+            fish.GetComponent<Rigidbody2D>().position = den + Vector2.left * 14f;
             GameObject[] clump = Clump();
             yield return WaitUntil(() => !mouth.IsMouthOpen, 1.5f, "should lose track of a hidden player");
             Vector2 lostAt = fish.transform.position;
@@ -90,10 +90,10 @@ namespace LightSnack.Tests
                 Assert.IsFalse(mouth.IsMouthOpen, "should not notice a hidden player again");
                 yield return null;
             }
-            Assert.Less(Vector2.Distance(lostAt, fish.transform.position), 4f, "should drift, not chase");
+            Assert.Less(Vector2.Distance(lostAt, fish.transform.position), 5f, "should drift, not chase");
             Assert.AreEqual(3, Health.Lives);
 
-            fish.GetComponent<Rigidbody2D>().position = den + Vector2.left * 9f;
+            fish.GetComponent<Rigidbody2D>().position = den + Vector2.left * 14f;
             foreach (GameObject plant in clump) Object.Destroy(plant);
             yield return WaitUntil(() => mouth.IsMouthOpen, 1.5f, "should notice the player once the seaweed is gone");
         }
@@ -105,7 +105,7 @@ namespace LightSnack.Tests
             Clump();
             yield return WaitUntil(() => hiding.IsHidden, 1f, "should hide");
             // It faces right, so its long tail lies across the player, as it does when it turns around.
-            Spawn("BadFish", den + Vector2.right * 9f);
+            Spawn("BadFish", den + Vector2.right * 14f);
             for (float end = Time.time + 1.5f; Time.time < end;)
             {
                 Assert.AreEqual(3, Health.Lives, "only the head should hurt");

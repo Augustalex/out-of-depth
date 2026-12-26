@@ -1,18 +1,26 @@
+using LightSnack.Simulation;
 using UnityEngine;
 
 namespace LightSnack
 {
+    /// <summary>Works the big fish's jaw: it hangs open at the sight of prey and gapes before a lunge.</summary>
     public sealed class BadFishController : MonoBehaviour
     {
-        [SerializeField] BodyController bodyController;
-        [SerializeField] FishSquisher fishSquisher;
+        const float AjarJaw = 0.45f;
 
-        public void SetMouthOpen(bool isOpen) => bodyController.SetMouthState(isOpen);
+        [SerializeField] BigFishRig rig;
 
-        public void PlayBite()
+        FishAgent agent;
+
+        public bool IsMouthOpen { get; private set; }
+
+        void Awake() => agent = GetComponent<FishAgent>();
+
+        public void SetMouthOpen(bool isOpen)
         {
-            SetMouthOpen(false);
-            fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Attack);
+            IsMouthOpen = isOpen;
+            bool isAttacking = agent.Phase is HuntPhase.WindUp or HuntPhase.Lunge;
+            rig.JawTarget = !isOpen ? 0f : isAttacking ? 1f : AjarJaw;
         }
     }
 }

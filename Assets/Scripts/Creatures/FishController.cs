@@ -7,7 +7,7 @@ namespace LightSnack
     {
         const float OffscreenMargin = 6f;
 
-        [SerializeField] FishVisualController fishVisuals;
+        [SerializeField, Tooltip("Not used by fish with their own rig")] FishVisualController fishVisuals;
 
         FlutterDriver[] flutterDrivers;
         PupilController[] pupils;
@@ -24,7 +24,7 @@ namespace LightSnack
             SetVisible(CameraView.Contains(position, OffscreenMargin));
             if (!isVisible) return;
 
-            fishVisuals.UpdateVisuals(velocity);
+            if (fishVisuals != null) fishVisuals.UpdateVisuals(velocity);
             float speed = velocity.magnitude;
             foreach (FlutterDriver driver in flutterDrivers) driver.SetSpeed(speed);
         }

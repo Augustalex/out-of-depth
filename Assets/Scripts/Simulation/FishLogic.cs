@@ -112,6 +112,8 @@ namespace LightSnack.Simulation
             float2 desired = isDashing
                 ? brain.DashHeading * motor.DashSpeed
                 : DesiredSwimVelocity(motor, position, now, ref brain);
+            brain.Wanted = desired;
+            if (!isDashing) desired *= 1f - brain.Restraint;
 
             bool isSlowingDown = math.lengthsq(desired) < math.lengthsq(velocity);
             float acceleration = isDashing ? motor.Acceleration * 2f : motor.Acceleration;
@@ -125,7 +127,8 @@ namespace LightSnack.Simulation
             {
                 if (now >= brain.NextWanderTime)
                 {
-                    brain.WanderHeading = brain.Random.NextFloat2Direction();
+                    float2 heading = brain.Random.NextFloat2Direction() * new float2(1f, motor.WanderRise);
+                    brain.WanderHeading = math.normalizesafe(heading, new float2(1f, 0f));
                     brain.NextWanderTime = now + motor.WanderInterval * brain.Random.NextFloat(0.5f, 1.5f);
                 }
                 return brain.WanderHeading * motor.IdleSpeed;

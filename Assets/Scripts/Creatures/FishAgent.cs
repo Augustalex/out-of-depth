@@ -43,6 +43,7 @@ namespace LightSnack
         World world;
         Entity entity;
         TargetDetector? detector;
+        HunterTraits? hunting;
         bool sawTarget;
 
         public static IReadOnlyList<FishAgent> Active => active;
@@ -50,6 +51,11 @@ namespace LightSnack
         public CreatureKind Kind { get; private set; }
         public Vector2 Velocity { get; internal set; }
         internal bool SeesTarget { get; set; }
+
+        /// <summary>For hunters: what it is up to, how far it has turned (radians), and where it wants to go.</summary>
+        public HuntPhase Phase { get; internal set; }
+        public float Yaw { get; internal set; }
+        public Vector2 Wanted { get; internal set; }
 
         /// <summary>Raised with true when a watched target comes into sight and with false when it is lost.</summary>
         public event Action<bool> TargetSightChanged;
@@ -87,6 +93,7 @@ namespace LightSnack
             entities.SetComponentData(entity, CreateBrain());
             entities.SetComponentData(entity, new FishLink { Rigidbody = movement.Body, Agent = this });
             if (detector is { } watched) entities.AddComponentData(entity, watched);
+            if (hunting is { } traits) AddHunter(traits);
         }
 
         void OnDisable()
@@ -102,6 +109,31 @@ namespace LightSnack
         {
             detector = new TargetDetector { Targets = targets, SightRange = range };
             if (entity != Entity.Null) world.EntityManager.AddComponentData(entity, detector.Value);
+        }
+
+        /// <summary>Makes it stalk and lunge at whatever attracts it.</summary>
+        public void Hunt(HunterTraits traits)
+        {
+            hunting = traits;
+            if (entity != Entity.Null) AddHunter(traits);
+        }
+
+        void AddHunter(HunterTraits traits)
+        {
+            world.EntityManager.AddComponentData(entity, traits);
+            world.EntityManager.AddComponentData(entity, new Hunter());
+        }
+
+        /// <summary>Makes a hunter break off its attack and rest.</summary>
+        public void BreakOff()
+        {
+            if (hunting is not { } traits || entity == Entity.Null) return;
+            EntityManager entities = world.EntityManager;
+            var hunter = entities.GetComponentData<Hunter>(entity);
+            var brain = entities.GetComponentData<FishBrain>(entity);
+            HuntLogic.Rest(traits, Time.fixedTimeAsDouble, ref hunter, ref brain);
+            entities.SetComponentData(entity, hunter);
+            entities.SetComponentData(entity, brain);
         }
 
         public bool CanHurtWith(Collider2D part) =>

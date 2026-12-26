@@ -14,6 +14,8 @@ namespace LightSnack
         [SerializeField, Tooltip("Distance at which a target counts as reached")]
         float reachTargetThreshold = 0.2f;
         [SerializeField] float wanderInterval = 2f;
+        [SerializeField, Range(0f, 1f), Tooltip("How steeply it wanders: 1 goes anywhere, 0 only sideways")]
+        float wanderRise = 1f;
 
         [Header("Dash")]
         [SerializeField] float dashSpeed = 6f;
@@ -49,6 +51,7 @@ namespace LightSnack
             Deceleration = deceleration,
             ArriveDistance = reachTargetThreshold,
             WanderInterval = wanderInterval,
+            WanderRise = wanderRise,
             UprightStrength = uprightStrength,
             MaxUprightSpeed = maxUprightSpeed,
         };
