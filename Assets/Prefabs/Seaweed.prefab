@@ -15,8 +15,7 @@ GameObject:
   - component: {fileID: 4587635654794976419}
   - component: {fileID: 6458857605390005951}
   - component: {fileID: 5045924339985043551}
-  - component: {fileID: 2175584743633353110}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Segment (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -219,18 +218,6 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &2175584743633353110
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 974022088232462151}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02e9e7734ee0c42488740e6fecf85841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1037930735788549425
 GameObject:
   m_ObjectHideFlags: 0
@@ -240,7 +227,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2369333771629448523}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Seaweed
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -281,8 +268,7 @@ GameObject:
   - component: {fileID: 6473751759501292321}
   - component: {fileID: 1892809185696951690}
   - component: {fileID: 5059870467313249953}
-  - component: {fileID: 3691125508538085477}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Segment (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -485,18 +471,6 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &3691125508538085477
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1603268641042711978}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02e9e7734ee0c42488740e6fecf85841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &2403123623298461252
 GameObject:
   m_ObjectHideFlags: 0
@@ -510,7 +484,7 @@ GameObject:
   - component: {fileID: 3631856761613887833}
   - component: {fileID: 8227647132321921389}
   - component: {fileID: 8985819622357329825}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Segment
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -686,8 +660,7 @@ GameObject:
   - component: {fileID: 832031866285473789}
   - component: {fileID: 3944185300460542082}
   - component: {fileID: 7807292847098097526}
-  - component: {fileID: 5789489861890718892}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Segment (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -890,15 +863,3 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &5789489861890718892
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8530678399566653111}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02e9e7734ee0c42488740e6fecf85841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 

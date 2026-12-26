@@ -4778,7 +4778,6 @@ GameObject:
   m_Component:
   - component: {fileID: 815803508}
   - component: {fileID: 815803507}
-  - component: {fileID: 815803509}
   - component: {fileID: 815803510}
   - component: {fileID: 815803511}
   m_Layer: 0
@@ -4823,20 +4822,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &815803509
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 815803506}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e300ef25d591149feb51e669ecbebc01, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isInDanger: 0
-  isPlayerStarving: 0
 --- !u!114 &815803510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5065,6 +5050,7 @@ GameObject:
   - component: {fileID: 846229815}
   - component: {fileID: 846229819}
   - component: {fileID: 846229814}
+  - component: {fileID: 430695488}
   - component: {fileID: 846229818}
   - component: {fileID: 846229816}
   - component: {fileID: 846229813}
@@ -5144,6 +5130,26 @@ MonoBehaviour:
   - {fileID: 1591549573}
   cameraController: {fileID: 846229818}
   mouthCollider: {fileID: 80805284}
+--- !u!114 &430695488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 846229811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f7fc25d1658448e96f742ec6f0f54b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.PlayerHiding
+  seaweedLayers:
+    serializedVersion: 2
+    m_Bits: 128
+  hideReach: 1.5
+  stayReach: 2.5
+  settleTime: 0.3
+  hiddenBrightness: 0.35
+  dimDuration: 0.4
 --- !u!4 &846229815
 Transform:
   m_ObjectHideFlags: 0
@@ -7897,7 +7903,6 @@ GameObject:
   - component: {fileID: 1196315955}
   - component: {fileID: 1196315957}
   - component: {fileID: 1196315956}
-  - component: {fileID: 1196315958}
   m_Layer: 0
   m_Name: BubbleTrail
   m_TagString: Untagged
@@ -12720,21 +12725,6 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!114 &1196315958
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 4291396839466484931, guid: 4c80b7f0051f34e13a183f151ba0b4c0, type: 3}
-  m_PrefabInstance: {fileID: 5758452689374634162}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1196315954}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a31076c80ccd0429b858bac1edb09484, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  bubbleParticleSystem: {fileID: 1196315957}
-  movementThreshold: 0.1
-  rb: {fileID: 0}
 --- !u!1 &1220111469
 GameObject:
   m_ObjectHideFlags: 0
@@ -20573,6 +20563,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   titleScreenUIContainer: {fileID: 1027177538}
+  pressAnyKeyPrompt: {fileID: 27563823}
+  musicController: {fileID: 966367225}
   playerObject: {fileID: 846229811}
   inGameUI: {fileID: 1223623018}
   delayBeforePlayerEnable: 2

@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 1459332220687566415}
   - component: {fileID: 7734510115104820556}
   - component: {fileID: 2239537617037733864}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Snus
   m_TagString: Untagged
   m_Icon: {fileID: 0}

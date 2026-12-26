@@ -1,0 +1,10 @@
+{
+    "name": "LightSnack.PlayModeTests",
+    "rootNamespace": "LightSnack.Tests",
+    "references": ["LightSnack", "Unity.Entities", "Unity.Mathematics", "Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

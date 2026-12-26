@@ -1110,9 +1110,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4337551655793932537}
-  - component: {fileID: 7488052155300138295}
   - component: {fileID: 8340884570026657536}
-  - component: {fileID: 2638527343620335090}
   - component: {fileID: 6067223064374682377}
   - component: {fileID: 1462675850075399222}
   - component: {fileID: 8258382212973970609}
@@ -1144,26 +1142,6 @@ Transform:
   - {fileID: 5952242458528033262}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7488052155300138295
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5854994121049501140}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 248c2d40c12914183bcf333c0da13fa1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  dashSounds:
-  - {fileID: 8300000, guid: 8f5810c84eb1f4cb09c12ba540cf3531, type: 3}
-  - {fileID: 8300000, guid: f670f847b2d784778987d46a33f96414, type: 3}
-  - {fileID: 8300000, guid: ae4688c2ecdf4421aa74521e3ecea773, type: 3}
-  eatSounds:
-  - {fileID: 8300000, guid: 0c94f992a4e0547038a70665aed378b5, type: 3}
-  dashVolume: 1
-  eatVolume: 1
 --- !u!50 &8340884570026657536
 Rigidbody2D:
   serializedVersion: 5
@@ -1191,103 +1169,6 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
---- !u!82 &2638527343620335090
-AudioSource:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5854994121049501140}
-  m_Enabled: 1
-  serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
-  m_Volume: 1
-  m_Pitch: 1
-  Loop: 0
-  Mute: 0
-  Spatialize: 0
-  SpatializePostEffects: 0
-  Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
-  Pan2D: 0
-  rolloffMode: 0
-  BypassEffects: 0
-  BypassListenerEffects: 0
-  BypassReverbZones: 0
-  rolloffCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  panLevelCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  spreadCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  reverbZoneMixCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
 --- !u!114 &6067223064374682377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1338,7 +1219,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rb: {fileID: 8340884570026657536}
   fishVisuals: {fileID: 1910560555213740970}
-  playerSoundController: {fileID: 7488052155300138295}
 --- !u!58 &5690493482341660329
 CircleCollider2D:
   m_ObjectHideFlags: 0

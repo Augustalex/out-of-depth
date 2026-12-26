@@ -2570,7 +2570,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7970204046544573821}
-  - component: {fileID: 7026973537295196777}
   - component: {fileID: 1186053262317242918}
   - component: {fileID: 4487436247981007222}
   - component: {fileID: 4935830330678257883}
@@ -2603,26 +2602,6 @@ Transform:
   - {fileID: 2934727441484050831}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7026973537295196777
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9053708324568892574}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 248c2d40c12914183bcf333c0da13fa1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  dashSounds:
-  - {fileID: 8300000, guid: 8f5810c84eb1f4cb09c12ba540cf3531, type: 3}
-  - {fileID: 8300000, guid: f670f847b2d784778987d46a33f96414, type: 3}
-  - {fileID: 8300000, guid: ae4688c2ecdf4421aa74521e3ecea773, type: 3}
-  eatSounds:
-  - {fileID: 8300000, guid: 0c94f992a4e0547038a70665aed378b5, type: 3}
-  dashVolume: 1
-  eatVolume: 1
 --- !u!50 &1186053262317242918
 Rigidbody2D:
   serializedVersion: 5
@@ -2645,7 +2624,7 @@ Rigidbody2D:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   m_Interpolate: 2
   m_SleepingMode: 1
   m_CollisionDetection: 0
@@ -2805,7 +2784,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rb: {fileID: 1186053262317242918}
   fishVisuals: {fileID: 6349968265068822832}
-  playerSoundController: {fileID: 7026973537295196777}
 --- !u!114 &5950252425258346039
 MonoBehaviour:
   m_ObjectHideFlags: 0

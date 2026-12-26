@@ -122,7 +122,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5782339900459194436}
   - component: {fileID: 2920335903277715983}
-  - component: {fileID: 3194510115969343984}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -200,42 +199,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!58 &3194510115969343984
-CircleCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2278209506409991434}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 0
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Radius: 1.07
 --- !u!1 &3771430007076304013
 GameObject:
   m_ObjectHideFlags: 0
@@ -953,14 +916,13 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 878209120335572447}
-  - component: {fileID: 3025212282345670539}
-  - component: {fileID: 8022187730501317596}
   - component: {fileID: 4196373473072343843}
   - component: {fileID: 8362912503509900307}
   - component: {fileID: 6708243638598238463}
   - component: {fileID: 3108347612975768786}
   - component: {fileID: 6488785993179219378}
   - component: {fileID: 7436237809076247951}
+  - component: {fileID: 8807255497614955487}
   m_Layer: 0
   m_Name: BadFish
   m_TagString: BlowFish
@@ -984,123 +946,6 @@ Transform:
   - {fileID: 2249885122222221720}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3025212282345670539
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5702917616241226167}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 248c2d40c12914183bcf333c0da13fa1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  dashSounds:
-  - {fileID: 8300000, guid: 8f5810c84eb1f4cb09c12ba540cf3531, type: 3}
-  - {fileID: 8300000, guid: f670f847b2d784778987d46a33f96414, type: 3}
-  - {fileID: 8300000, guid: ae4688c2ecdf4421aa74521e3ecea773, type: 3}
-  eatSounds:
-  - {fileID: 8300000, guid: 0c94f992a4e0547038a70665aed378b5, type: 3}
-  dashVolume: 1
-  eatVolume: 1
---- !u!82 &8022187730501317596
-AudioSource:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5702917616241226167}
-  m_Enabled: 1
-  serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
-  m_Volume: 1
-  m_Pitch: 1
-  Loop: 0
-  Mute: 0
-  Spatialize: 0
-  SpatializePostEffects: 0
-  Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
-  Pan2D: 0
-  rolloffMode: 0
-  BypassEffects: 0
-  BypassListenerEffects: 0
-  BypassReverbZones: 0
-  rolloffCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  panLevelCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  spreadCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  reverbZoneMixCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
 --- !u!114 &4196373473072343843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1139,6 +984,7 @@ MonoBehaviour:
   - PlayerFish
   attractionRange: 10
   attractionSpeedMultiplier: 2
+  biteCollider: {fileID: 2363518848758320904}
   avoidCollisionWithTags: []
   collisionAvoidanceDistance: 1.5
   collisionAvoidanceOffset: 1
@@ -1159,7 +1005,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rb: {fileID: 8807255497614955487}
   fishVisuals: {fileID: 7530202615836684290}
-  playerSoundController: {fileID: 3025212282345670539}
 --- !u!114 &3108347612975768786
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1256,7 +1101,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7954312529242435241}
-  - component: {fileID: 8807255497614955487}
   - component: {fileID: 2363518848758320904}
   m_Layer: 0
   m_Name: HeadSegment
@@ -1292,7 +1136,7 @@ Rigidbody2D:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6068005703805776110}
+  m_GameObject: {fileID: 5702917616241226167}
   m_BodyType: 0
   m_Simulated: 1
   m_UseFullKinematicContacts: 0
@@ -1307,7 +1151,7 @@ Rigidbody2D:
     m_Bits: 0
   m_ExcludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
@@ -1484,7 +1328,7 @@ MonoBehaviour:
   flipEnabled: 1
   maxTiltAngle: 15
   tiltSmoothTime: 0.2
-  spriteFacesRightInitially: 0
+  spriteFacesRightInitially: 1
   flipVelocityThreshold: 0.5
   movementVelocityThreshold: 0.2
   flipCooldown: 0.5
@@ -1754,7 +1598,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5866469170558292250}
   - component: {fileID: 6337260405642551901}
-  - component: {fileID: 2421384020778323544}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -1832,42 +1675,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!58 &2421384020778323544
-CircleCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8776211972392153730}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 0
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Radius: 1.07
 --- !u!1 &8785518674910507081
 GameObject:
   m_ObjectHideFlags: 0

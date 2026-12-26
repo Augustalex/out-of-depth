@@ -1,0 +1,102 @@
+using System;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using Random = Unity.Mathematics.Random;
+
+namespace LightSnack.Simulation
+{
+    /// <summary>What a creature is, as seen by other creatures.</summary>
+    [Flags]
+    public enum CreatureKind : byte
+    {
+        None = 0,
+        Fish = 1 << 0,
+        Predator = 1 << 1,
+        Player = 1 << 2,
+        PlayerMouth = 1 << 3,
+    }
+
+    public enum FishBehaviour : byte
+    {
+        Wandering,
+        Attracted,
+        AvoidingCollision,
+        Fleeing,
+    }
+
+    public struct Creature : IComponentData
+    {
+        public CreatureKind Kind;
+    }
+
+    /// <summary>Copy of the creature's Rigidbody2D state that jobs can read and write.</summary>
+    public struct CreatureBody : IComponentData
+    {
+        public float2 Position;
+        public float2 Velocity;
+        public float RotationDegrees;
+        public float AngularVelocity;
+    }
+
+    public struct FishSenses : IComponentData
+    {
+        public CreatureKind FleeFrom;
+        public CreatureKind AttractedTo;
+        public CreatureKind Avoid;
+        public float FleeRange;
+        public float AttractionRange;
+        public float AvoidRange;
+        public float DashRange;
+        public float DecisionInterval;
+    }
+
+    public struct FishMotor : IComponentData
+    {
+        public float NormalSpeed;
+        public float IdleSpeed;
+        public float FleeSpeed;
+        public float AttractedSpeed;
+        public float DashSpeed;
+        public float DashDuration;
+        public float DashCooldown;
+        public float Acceleration;
+        public float Deceleration;
+        public float ArriveDistance;
+        public float WanderInterval;
+        public float UprightStrength;
+        public float MaxUprightSpeed;
+    }
+
+    public struct FishBrain : IComponentData
+    {
+        public FishBehaviour Behaviour;
+        public float2 WanderHeading;
+        public float2 Target;
+        public float2 DashHeading;
+        public float2 SmoothVelocity;
+        public double NextDecisionTime;
+        public double NextWanderTime;
+        public double DashEndTime;
+        public double DashReadyTime;
+        public Random Random;
+
+        public readonly bool IsDecisionDue(double now) => now >= NextDecisionTime;
+        public readonly bool IsDashing(double now) => now < DashEndTime;
+    }
+
+    /// <summary>Lets a creature react when a target comes into sight.</summary>
+    public struct TargetDetector : IComponentData
+    {
+        public CreatureKind Targets;
+        public float SightRange;
+        public bool InSight;
+    }
+
+    /// <summary>Links an entity to the GameObject that draws it and owns its physics body.</summary>
+    public struct FishLink : IComponentData
+    {
+        public UnityObjectRef<Rigidbody2D> Rigidbody;
+        public UnityObjectRef<FishAgent> Agent;
+    }
+}

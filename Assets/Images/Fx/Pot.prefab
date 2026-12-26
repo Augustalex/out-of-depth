@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 4009651317984305448}
   - component: {fileID: 1245844703373322952}
   - component: {fileID: 1459332220687566415}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Pot
   m_TagString: Untagged
   m_Icon: {fileID: 0}

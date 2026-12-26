@@ -13,8 +13,7 @@ GameObject:
   - component: {fileID: 1245844703373322952}
   - component: {fileID: 1459332220687566415}
   - component: {fileID: 8356740050064591406}
-  - component: {fileID: 3796024766529298465}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: SnusPrilla
   m_TagString: Dosa
   m_Icon: {fileID: 0}
@@ -170,15 +169,3 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &3796024766529298465
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3590986668700426748}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02e9e7734ee0c42488740e6fecf85841, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
