@@ -28,6 +28,7 @@ namespace LightSnack.Colonies
         public float Speed { get; private set; } = 5f;
         /// <summary>Half its length.</summary>
         public float Radius { get; private set; } = 1f;
+        public float Length => 2f * Radius;
         /// <summary>Seconds under the light's spell before it follows.</summary>
         public float CharmTime { get; private set; } = 1f;
         /// <summary>How much of the player's hunger it stills.</summary>

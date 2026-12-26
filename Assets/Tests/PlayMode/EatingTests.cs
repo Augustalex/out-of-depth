@@ -14,6 +14,23 @@ namespace LightSnack.Tests
         PlayerMouth mouth;
 
         [UnityTest]
+        public IEnumerator MealKeepsItsSizeThroughTheBoneSpit([Values("TinyFish", "Fish", "Brute")] string prefab)
+        {
+            yield return StartInOpenWater();
+            string size = prefab == "TinyFish" ? "Small" : prefab == "Fish" ? "Medium" : "Large";
+            Spawn(prefab, mouth.MouthPosition);
+            yield return null;
+            yield return Bite();
+            AssertSound(size + "_Gulp");
+            yield return WaitUntil(() => mouth.State == MouthState.Chewing, 1f, "should chew");
+            AssertSound(size + "_Chew_A");
+            yield return WaitUntil(() => mouth.HoldsBones, 4f, "should swallow");
+            AssertSound(size + "_Swallow");
+            mouth.SpitBones();
+            AssertSound(size + "_Spit");
+        }
+
+        [UnityTest]
         public IEnumerator FishIsSuckedInChewedAndSwallowed()
         {
             yield return StartInOpenWater();
@@ -83,6 +100,8 @@ namespace LightSnack.Tests
             Hold(Key.Space);
             yield return WaitUntil(() => Player.IsMouthOpen, 4f, "should spit and then open");
             Assert.AreEqual(14, LooseBones().Length, "should spit out both skeletons");
+            AssertSound("Medium_Gulp");
+            AssertSound("Medium_Spit");
         }
 
         [UnityTest]
@@ -131,6 +150,8 @@ namespace LightSnack.Tests
                 previous = Player.transform.position;
             }
             Assert.Greater(deepest, 0.2f, "a lump should go down its throat");
+            foreach (string action in new[] { "Gulp", "Chew_A", "Chew_B", "Chew_C", "Swallow", "Spit" })
+                AssertSound("Large_" + action);
             Assert.IsTrue(IsHurtOnce);
             Assert.IsFalse(bulb.activeSelf, "the light should go out");
             Assert.AreEqual(Vector3.one, Player.transform.localScale);
@@ -170,6 +191,21 @@ namespace LightSnack.Tests
             PlayerBody.position += Vector2.up * 40f;
             yield return new WaitForSeconds(0.1f);
             mouth = Player.GetComponent<PlayerMouth>();
+            // Pooled voices survive scene changes. Discard clips left by earlier tests.
+            foreach (AudioSource voice in Voices())
+            {
+                voice.Stop();
+                voice.clip = null;
+            }
+        }
+
+        static AudioSource[] Voices() => All<Sounds>().SelectMany(pool => pool.GetComponents<AudioSource>()).ToArray();
+
+        static void AssertSound(string name)
+        {
+            AudioSource voice = Voices().FirstOrDefault(v => v.clip != null && v.clip.name == name);
+            Assert.IsNotNull(voice, name);
+            Assert.AreEqual(1f, voice.pitch, name);
         }
 
         /// <summary>Opens the mouth and shuts it again.</summary>

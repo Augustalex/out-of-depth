@@ -1566,18 +1566,13 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 8f5810c84eb1f4cb09c12ba540cf3531, type: 3}
   - {fileID: 8300000, guid: f670f847b2d784778987d46a33f96414, type: 3}
   - {fileID: 8300000, guid: ae4688c2ecdf4421aa74521e3ecea773, type: 3}
-  eatSounds:
-  - {fileID: 8300000, guid: 0c94f992a4e0547038a70665aed378b5, type: 3}
+  mouthClose: {fileID: 8300000, guid: 2e529af3162624f929145b142f8d9e24, type: 3}
   hurtSounds:
   - {fileID: 8300000, guid: 464de0201675f4927add74ee769bdd51, type: 3}
   - {fileID: 8300000, guid: 48c1772b46a1c4f5cb97fe47f88a53ac, type: 3}
   dashVolume: 1
   eatVolume: 1
   hurtVolume: 0.205
-  crunchSounds:
-  - {fileID: 8300000, guid: 2e529af3162624f929145b142f8d9e24, type: 3}
-  spitSounds:
-  - {fileID: 8300000, guid: ae4688c2ecdf4421aa74521e3ecea773, type: 3}
 --- !u!50 &8603536747990626883
 Rigidbody2D:
   serializedVersion: 5

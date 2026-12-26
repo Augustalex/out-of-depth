@@ -111,7 +111,7 @@ namespace LightSnack
             }
             controller.Grip = 0f;
             Splash.Blood(rig.PlaceInHead(Tongue), 3f);
-            Sounds.Play("Large_Gulp", rig.Head.position);
+            Sounds.Play(EatingSounds.Large.Gulp, rig.Head.position);
             if (prey != null) Destroy(prey.gameObject);
             yield return new WaitForSeconds(0.25f);
             controller.Grip = null;
@@ -127,7 +127,7 @@ namespace LightSnack
             Crumb.Scatter(place, 22, transform.parent);
             Shake.Add(0.6f);
             Sounds.Play("roar", place, 1f, 0.7f);
-            Sounds.Play("Large_Spit", place);
+            Sounds.Play(EatingSounds.Large.Spit, place);
             Destroy(gameObject);
         }
     }

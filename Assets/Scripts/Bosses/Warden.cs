@@ -196,7 +196,7 @@ namespace LightSnack.Bosses
                     return;
                 }
                 Splash.Blood(mouth, 3f);
-                Sounds.Play("Large_Gulp", mouth);
+                Sounds.Play(EatingSounds.Large.Gulp, mouth);
                 gulp = Time.time + 0.14f;
                 swallowed++;
                 fish.Vanish();

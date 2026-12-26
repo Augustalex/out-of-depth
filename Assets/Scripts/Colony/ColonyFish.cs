@@ -533,7 +533,7 @@ namespace LightSnack.Colonies
             nextMouthful = Time.time + ChewTime * Random.Range(0.8f, 1.3f);
             patch.Bite(berry);
             Feed(Mouthful, isMouthful: true);
-            Sounds.Play("Small_Gulp", Position, 0.25f, Random.Range(0.9f, 1.3f));
+            Sounds.Play(EatingSounds.ForLength(Species.Length).Gulp, Position, 0.25f);
             return true;
         }
 
@@ -696,7 +696,7 @@ namespace LightSnack.Colonies
             {
                 crumb.Eat();
                 Feed(Species.Role == Role.Bait ? 0.8f : 0.5f);
-                Sounds.Play("Small_Gulp", Position, 0.4f, Random.Range(0.9f, 1.2f));
+                Sounds.Play(EatingSounds.ForLength(Species.Length).Gulp, Position, 0.4f);
             }
             else
             {

@@ -101,6 +101,7 @@ namespace LightSnack
             foreach (Collider2D part in playerColliders) Physics2D.IgnoreCollision(part, headCollider, true);
             agent.BreakOff();
             Enter(Step.SuckIn);
+            sounds.PlayGulpSound(EatingSounds.Large);
         }
 
         void LetPlayerTouchAgain()
@@ -147,6 +148,7 @@ namespace LightSnack
 
             Enter(Step.Chew);
             bitesTaken = 0;
+            Chew(0f);
         }
 
         void Chew(float progress)
@@ -156,7 +158,7 @@ namespace LightSnack
             if (Mathf.FloorToInt(bite) >= bitesTaken && bitesTaken < Bites)
             {
                 bitesTaken++;
-                sounds.PlayBigBiteSound();
+                sounds.PlayChewSound(EatingSounds.Large);
             }
             // Between bites the jaw gives a little, and the light of the bulb shows between the teeth.
             controller.Grip = bite < 1f || progress > 0.9f ? 0f : 0.42f * Mathf.Sin(bite % 1f * Mathf.PI);
@@ -166,7 +168,7 @@ namespace LightSnack
             if (progress < 1f) return;
 
             Enter(Step.Swallow);
-            sounds.PlayBigSwallowSound();
+            sounds.PlaySwallowSound(EatingSounds.Large);
         }
 
         void Swallow(float progress)
@@ -192,7 +194,7 @@ namespace LightSnack
 
             rig.Lump = default;
             Enter(Step.SpitOut);
-            sounds.PlaySpitSound();
+            sounds.PlaySpitSound(EatingSounds.Large);
         }
 
         void SpitOut(float progress)

@@ -67,6 +67,7 @@ namespace LightSnack
         float stateTime;
         int chews;
         int chewsDone;
+        EatingSounds meal;
         float solidBonesTime;
 
         /// <summary>Raised for each thing swallowed, just before it is destroyed.</summary>
@@ -144,7 +145,8 @@ namespace LightSnack
             if (State is not (MouthState.Closed or MouthState.Open)) return null;
             Enter(MouthState.Spitting);
             squisher.TriggerSquish(FishSquisher.SquishActionType.Attack);
-            sounds.PlaySpitSound();
+            // Stored items are small, regardless of the previous meal.
+            sounds.PlaySpitSound(EatingSounds.Small);
             return (Vector2)rig.Lips.position + Forward * 0.6f;
         }
 
@@ -155,6 +157,7 @@ namespace LightSnack
         {
             Physics2D.OverlapCircle(MouthPosition, MouthRadius, ContactFilter2D.noFilter, hits);
             bool sparesFriends = EnemyWithin(FightRange) != null;
+            float longest = 0f;
             foreach (Collider2D hit in hits)
             {
                 var food = hit.GetComponentInParent<Edible>();
@@ -166,6 +169,9 @@ namespace LightSnack
                     food.Finish();
                     continue;
                 }
+                // Use the species length when known so turning or puffing up doesn't change the sound.
+                float size = food.TryGetComponent(out ColonyFish fish) ? fish.Species.Length : length;
+                longest = Mathf.Max(longest, size);
                 bites.Add(new Bite
                 {
                     Food = food,
@@ -175,11 +181,15 @@ namespace LightSnack
             }
             if (bites.Count > 0)
             {
+                // Keep the same size until the bones are gone, even after the food is destroyed.
+                meal = EatingSounds.ForLength(longest);
                 Enter(MouthState.Gulping);
+                sounds.PlayGulpSound(meal);
                 return;
             }
             Nip();
             Snap(MouthState.Closed);
+            sounds.PlayMouthClose();
         }
 
         /// <summary>Hurts an enemy that is too big to swallow.</summary>
@@ -210,7 +220,6 @@ namespace LightSnack
         {
             Enter(next);
             squisher.TriggerSquish(FishSquisher.SquishActionType.Eat);
-            sounds.PlayEatSound();
         }
 
         void Enter(MouthState next)
@@ -293,6 +302,7 @@ namespace LightSnack
             chewsDone = 0;
             rig.LumpSize = Mathf.Clamp(0.45f + 0.2f * longest, 0.5f, 1.1f);
             Snap(MouthState.Chewing);
+            sounds.PlayChewSound(meal);
             Bleed(1f);
         }
 
@@ -306,7 +316,7 @@ namespace LightSnack
             }
             rig.PuffCheeks(9f);
             squisher.TriggerSquish(FishSquisher.SquishActionType.Eat);
-            sounds.PlayChewSound();
+            sounds.PlayChewSound(meal);
             Bleed(0.4f);
         }
 
@@ -322,7 +332,7 @@ namespace LightSnack
             foreach (Bite bite in bites)
                 if (!bite.Mouthful.IsGone) bite.Mouthful.Hide();
             Enter(MouthState.Swallowing);
-            sounds.PlaySwallowSound();
+            sounds.PlaySwallowSound(meal);
         }
 
         void FinishSwallowing()
@@ -354,7 +364,7 @@ namespace LightSnack
             Enter(MouthState.Spitting);
             rig.HideBones();
             squisher.TriggerSquish(FishSquisher.SquishActionType.Attack);
-            sounds.PlaySpitSound();
+            sounds.PlaySpitSound(meal);
             MakeSpatBonesSolid();
             body.GetAttachedColliders(ownColliders);
             foreach (Bones held in bones) Launch(held);
