@@ -34,7 +34,7 @@ namespace LightSnack
             if (isCalling && !call.IsOut)
             {
                 call.Begin(ClosestDistance(colony));
-                Sounds.Play("charm", 0.4f, 0.55f);
+                Sounds.Play("stay", 0.4f, 0.55f);
             }
             else if (!isCalling && call.IsOut)
             {

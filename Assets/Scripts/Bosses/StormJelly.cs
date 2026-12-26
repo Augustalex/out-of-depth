@@ -170,7 +170,7 @@ namespace LightSnack.Bosses
         IEnumerator Thunder()
         {
             LineRenderer ring = Splash.Ring(transform, 56, Storm, 0.4f);
-            Sounds.Play("charm", place, 0.8f, 0.45f);
+            Sounds.Play("charge", place, 0.8f, 0.45f);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 1.15f)
             {
                 charge = t * 1.2f;

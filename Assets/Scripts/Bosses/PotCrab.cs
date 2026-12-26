@@ -193,7 +193,7 @@ namespace LightSnack.Bosses
 
             Vector2 target = Middle + Vector2.ClampMagnitude(aim * 1.15f, ArmReach);
             Vector2 from = arm.Hand;
-            Sounds.Play("zap", Middle, 0.25f, 0.5f);
+            Sounds.Play("claw", Middle, 0.25f, 0.5f);
             const float strikeTime = 0.15f;
             Swing();
             bool hasHit = false, isStuck = false;
@@ -267,7 +267,7 @@ namespace LightSnack.Bosses
         IEnumerator HideInPot()
         {
             speed = 0f;
-            Sounds.Play("cage", Middle);
+            Sounds.Play("shelter", Middle);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
             {
                 hide = t;

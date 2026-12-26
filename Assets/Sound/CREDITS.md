@@ -1,6 +1,10 @@
 # Sound credits
 
-From the soundgarden library. Converted to mono or mp3 and evened out in loudness.
+The underwater effects and dedicated action sounds were generated with OpenAI Sound and edited for the game. The explosion is a remastered version of the original library effect.
+
+## Soundgarden library
+
+Credits for the music and original effects, including clips since replaced.
 
 - **"All This"** by [Kevin MacLeod](https://incompetech.com) — Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - **"An Ocean in Outer Space"** by HoliznaCC0 ([Source](https://freemusicarchive.org/music/holiznacc0/stranger-than-fiction-halloween-sci-fi/an-ocean-in-outer-space/)) — [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/) *(attribution optional)*

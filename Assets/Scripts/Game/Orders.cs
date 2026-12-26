@@ -32,7 +32,7 @@ namespace LightSnack
 
         void Ram()
         {
-            if (boulder != null) Sounds.Play(boulder.TryRam() ? "growl" : "refuse", 0.5f);
+            if (boulder != null) Sounds.Play(boulder.TryRam() ? "ram" : "refuse", 0.5f);
         }
     }
 }

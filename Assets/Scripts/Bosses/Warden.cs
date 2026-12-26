@@ -223,7 +223,7 @@ namespace LightSnack.Bosses
         IEnumerator RedLight()
         {
             Hud.Current.Say("your light can protect them!", 2.6f, new Color(1f, 0.84f, 0.5f));
-            Sounds.Play("charm", place, 1f, 0.5f);
+            Sounds.Play("red_light", place, 1f, 0.5f);
             float time = Mathf.Lerp(3.6f, 5f, Rage);
             spell.Clear();
             int stolen = 0;

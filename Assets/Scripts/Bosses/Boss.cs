@@ -31,7 +31,7 @@ namespace LightSnack.Bosses
                 if (value && !IsExposed && !Vitals.IsDead)
                 {
                     Splash.Ring(transform.position, Radius * 2.6f, new Color(1f, 0.84f, 0.5f, 0.9f), 0.55f, 0.5f);
-                    Sounds.Play("charm", transform.position, 0.7f, 1.7f);
+                    Sounds.Play("exposed", transform.position, 0.7f, 1.7f);
                     Hud.Current.Say("now!", 0.7f, new Color(1f, 0.84f, 0.5f));
                 }
                 Vitals.IsOpening = value;

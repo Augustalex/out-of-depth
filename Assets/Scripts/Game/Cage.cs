@@ -138,7 +138,7 @@ namespace LightSnack
             HasSeenPlayer = true;
             // One light after the other in the dark.
             yield return new WaitForSeconds(0.4f + number * 0.7f);
-            Sounds.Play("charm", 0.4f, 1f + number * 0.25f);
+            Sounds.Play("recognise", 0.4f, 1f + number * 0.25f);
             Prisoner.Effort = 1.6f;
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.8f)
             {
