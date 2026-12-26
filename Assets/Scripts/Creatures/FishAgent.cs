@@ -35,9 +35,6 @@ namespace LightSnack
         [SerializeField] float attractionRange = 5f;
         [SerializeField] float attractionSpeedMultiplier = 1.2f;
 
-        [Header("Hurting the player (predators)")]
-        [SerializeField, Tooltip("The only part that hurts. Leave empty if the whole fish does")] Collider2D biteCollider;
-
         FishMovement movement;
         FishController presenter;
         World world;
@@ -59,9 +56,6 @@ namespace LightSnack
 
         /// <summary>Raised with true when a watched target comes into sight and with false when it is lost.</summary>
         public event Action<bool> TargetSightChanged;
-
-        /// <summary>Raised when this fish has hurt the player.</summary>
-        public event Action HurtPlayer;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState()
@@ -136,13 +130,11 @@ namespace LightSnack
             entities.SetComponentData(entity, brain);
         }
 
-        public bool CanHurtWith(Collider2D part) =>
-            Kind == CreatureKind.Predator && (biteCollider == null || part == biteCollider) && IsOnTheHunt;
+        /// <summary>Hunters are smooth. It is their mouth that is dangerous.</summary>
+        public bool HurtsToTouch => Kind == CreatureKind.Predator && hunting == null;
 
         /// <summary>A hunter that has lost track of its prey can bump into it without biting.</summary>
-        bool IsOnTheHunt => hunting == null || Phase is HuntPhase.Stalk or HuntPhase.WindUp or HuntPhase.Lunge;
-
-        public void NotifyHurtPlayer() => HurtPlayer?.Invoke();
+        public bool IsAttacking => Phase is HuntPhase.Stalk or HuntPhase.WindUp or HuntPhase.Lunge;
 
         internal void Present()
         {

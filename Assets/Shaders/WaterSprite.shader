@@ -10,6 +10,9 @@ Shader "Light Snack/Water Sprite"
         _Emission("Glow of its own", Float) = 0
         [Toggle(_BACKDROP)] _Backdrop("Far behind", Float) = 0
         _Response("Brightness", Range(0, 2)) = 1
+        [Toggle(_BULGE)] _Bulge("Can bulge", Float) = 0
+        [HideInInspector] _BulgeA("Centre, radius, strength", Vector) = (0,0,1,0)
+        [HideInInspector] _BulgeB("Centre, radius, strength", Vector) = (0,0,1,0)
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
     }
 
@@ -24,12 +27,14 @@ Shader "Light Snack/Water Sprite"
         #include "WaterLighting.hlsl"
         #pragma multi_compile_instancing
         #pragma multi_compile _ SKINNED_SPRITE
+        #pragma shader_feature_local_fragment _BULGE
 
         TEXTURE2D(_MainTex);
         SAMPLER(sampler_MainTex);
 
         CBUFFER_START(UnityPerMaterial)
             half4 _Color;
+            float4 _BulgeA, _BulgeB;
             float _Density, _Rim, _RimWidth, _Emission, _Response;
         CBUFFER_END
 
@@ -64,6 +69,23 @@ Shader "Light Snack/Water Sprite"
             output.colour = input.colour * _Color * unity_SpriteColor;
             return output;
         }
+
+        // Magnifies the drawing around a place, so it swells there. The sprite needs room around the drawing.
+        float2 Swell(float2 uv, float4 bulge)
+        {
+            float2 offset = uv - bulge.xy;
+            float near = saturate(1 - dot(offset, offset) / (bulge.z * bulge.z));
+            return bulge.xy + offset * (1 - bulge.w * near * near);
+        }
+
+        float2 DrawnAt(float2 uv)
+        {
+            #if defined(_BULGE)
+            return Swell(Swell(uv, _BulgeA), _BulgeB);
+            #else
+            return uv;
+            #endif
+        }
         ENDHLSL
 
         Pass
@@ -92,6 +114,7 @@ Shader "Light Snack/Water Sprite"
 
             half4 Fragment(Varyings input) : SV_Target
             {
+                input.uv = DrawnAt(input.uv);
                 half4 sprite = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 half4 colour = sprite * input.colour;
                 #if defined(_BACKDROP)
@@ -118,7 +141,7 @@ Shader "Light Snack/Water Sprite"
             // rgb: the light it reflects, a: how strongly it blocks (half the density, to fit in 0 to 1).
             half4 Fragment(Varyings input) : SV_Target
             {
-                half4 colour = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.colour;
+                half4 colour = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, DrawnAt(input.uv)) * input.colour;
                 float blocks = colour.a * saturate(_Density * 0.5);
                 return half4(colour.rgb * blocks, blocks);
             }

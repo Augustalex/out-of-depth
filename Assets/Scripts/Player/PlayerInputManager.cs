@@ -26,7 +26,7 @@ namespace LightSnack
             actions.Player.Dash.canceled += _ => playerController.SetSprint(false);
             actions.Player.OpenMouth.started += _ => playerController.SetMouthState(true);
             actions.Player.OpenMouth.canceled += _ => playerController.SetMouthState(false);
-            actions.Player.BeHappy.performed += _ => happyAnimation.PlayAnimation();
+            actions.Player.BeHappy.performed += _ => PlayHappy();
             actions.Camera.Zoom.performed += context => cameraController.Zoom(context.ReadValue<float>());
         }
 
@@ -45,6 +45,11 @@ namespace LightSnack
             Touchscreen.current is { primaryTouch: { press: { isPressed: true } } } touchscreen
                 ? ToMoveInput(touchscreen.primaryTouch.position.ReadValue())
                 : actions.Player.Move.ReadValue<Vector2>());
+
+        void PlayHappy()
+        {
+            if (!playerController.IsCaught) happyAnimation.PlayAnimation();
+        }
 
         /// <summary>The whole screen is a joystick centered on the fish.</summary>
         Vector2 ToMoveInput(Vector2 touchPosition)

@@ -14,13 +14,16 @@ namespace LightSnack
 
         public bool IsMouthOpen { get; private set; }
 
+        /// <summary>How far the jaw is open while it has something in its mouth.</summary>
+        public float? Grip { get; set; }
+
         void Awake() => agent = GetComponent<FishAgent>();
 
         public void SetMouthOpen(bool isOpen)
         {
             IsMouthOpen = isOpen;
             bool isAttacking = agent.Phase is HuntPhase.WindUp or HuntPhase.Lunge;
-            rig.JawTarget = !isOpen ? 0f : isAttacking ? 1f : AjarJaw;
+            rig.JawTarget = Grip ?? (!isOpen ? 0f : isAttacking ? 1f : AjarJaw);
         }
     }
 }

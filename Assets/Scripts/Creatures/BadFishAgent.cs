@@ -4,13 +4,12 @@ using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>Stalks the player, winds up, lunges, and snaps its jaw shut when it bites.</summary>
+    /// <summary>Stalks the player, winds up and lunges. <see cref="BigMouth"/> does the eating.</summary>
     [RequireComponent(typeof(FishAgent), typeof(BadFishController))]
     public sealed class BadFishAgent : MonoBehaviour
     {
         [SerializeField] List<string> detectionTags = new();
         [SerializeField] float detectionRadius = 5f;
-        [SerializeField, Tooltip("How long the mouth stays shut after a bite (seconds)")] float biteDuration = 0.5f;
 
         [Header("Attack")]
         [SerializeField, Tooltip("Winds up when prey is closer than this")] float lungeRange = 13f;
@@ -22,7 +21,6 @@ namespace LightSnack
         FishAgent agent;
         BadFishController controller;
         bool seesPrey;
-        float biteEndTime;
 
         void Awake()
         {
@@ -39,27 +37,11 @@ namespace LightSnack
             });
         }
 
-        void OnEnable()
-        {
-            agent.TargetSightChanged += OnTargetSightChanged;
-            agent.HurtPlayer += Bite;
-        }
+        void OnEnable() => agent.TargetSightChanged += OnTargetSightChanged;
+        void OnDisable() => agent.TargetSightChanged -= OnTargetSightChanged;
 
-        void OnDisable()
-        {
-            agent.TargetSightChanged -= OnTargetSightChanged;
-            agent.HurtPlayer -= Bite;
-        }
-
-        void Update() => controller.SetMouthOpen(seesPrey && Time.time >= biteEndTime);
+        void Update() => controller.SetMouthOpen(seesPrey);
 
         void OnTargetSightChanged(bool isInSight) => seesPrey = isInSight;
-
-        void Bite()
-        {
-            biteEndTime = Time.time + biteDuration;
-            controller.SetMouthOpen(false);
-            agent.BreakOff();
-        }
     }
 }

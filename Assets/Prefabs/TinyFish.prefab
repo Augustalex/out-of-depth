@@ -439,7 +439,6 @@ MonoBehaviour:
   - PlayerFishMouth
   attractionRange: 11
   attractionSpeedMultiplier: 1.2
-  biteCollider: {fileID: 0}
 --- !u!114 &6795569568850601029
 MonoBehaviour:
   m_ObjectHideFlags: 0

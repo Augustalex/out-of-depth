@@ -27,6 +27,7 @@ namespace LightSnack
 
         static readonly int Centres = Shader.PropertyToID("_SpineCentres");
         static readonly int Ups = Shader.PropertyToID("_SpineUps");
+        static readonly int LumpInThroat = Shader.PropertyToID("_Lump");
         static readonly int Glow = Shader.PropertyToID("_Glow");
         static readonly int LookAt = Shader.PropertyToID("_Look");
         static readonly int Squint = Shader.PropertyToID("_Squint");
@@ -84,6 +85,18 @@ namespace LightSnack
         float jawSpeed;
         float glow = 1f;
 
+        /// <summary>Something swallowed, showing as a glowing lump in the body.</summary>
+        public struct ThroatLump
+        {
+            /// <summary>From the neck (0) to the tail (1).</summary>
+            public float Depth;
+            /// <summary>How much wider it makes the body.</summary>
+            public float Size;
+            public float Glow;
+        }
+
+        public ThroatLump Lump { get; set; }
+
         /// <summary>0 is shut and 1 is wide open.</summary>
         public float JawTarget { get; set; }
 
@@ -125,7 +138,7 @@ namespace LightSnack
             jawJoint = new GameObject("Jaw Joint").transform;
             jawJoint.SetParent(head, false);
             jawJoint.localPosition = JawHinge - HeadPivot;
-            mouth.Create("Mouth", jawJoint, JawHinge, skin, layer, 12);
+            mouth.Create("Mouth", jawJoint, JawHinge, skin, layer, 11);
             skull.Create("Skull", head, HeadPivot, skin, layer, 13);
             jaw.Create("Jaw", jawJoint, JawHinge, skin, layer, 14);
 
@@ -230,7 +243,19 @@ namespace LightSnack
             }
             trunkProperties.SetVectorArray(Centres, centres);
             trunkProperties.SetVectorArray(Ups, ups);
+            trunkProperties.SetVector(LumpInThroat, new Vector4(Lump.Depth, Lump.Size, Lump.Glow, 0f));
             trunkRenderer.SetPropertyBlock(trunkProperties);
+        }
+
+        /// <summary>Where a place in the drawing of the head is now.</summary>
+        public Vector2 PlaceInHead(Vector2 drawn) => head.TransformPoint(drawn - HeadPivot);
+
+        /// <summary>The middle of the body, from the neck (0) to the tail (1), as it was last drawn.</summary>
+        public Vector2 PlaceInBody(float fraction)
+        {
+            float sample = Mathf.Clamp01(fraction) * (SampleCount - 1);
+            int i = Mathf.Min((int)sample, SampleCount - 2);
+            return Vector2.Lerp(centres[i], centres[i + 1], sample - i);
         }
 
         void PoseSides(float stepFraction)

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace LightSnack
 {
@@ -6,10 +7,10 @@ namespace LightSnack
     public sealed class SnusEffectReceiver : MonoBehaviour
     {
         [SerializeField] PlayerController playerController;
-        [SerializeField] Eater eater;
+        [SerializeField, FormerlySerializedAs("eater")] PlayerMouth mouth;
 
-        void OnEnable() => eater.Ate += OnAte;
-        void OnDisable() => eater.Ate -= OnAte;
+        void OnEnable() => mouth.Ate += OnAte;
+        void OnDisable() => mouth.Ate -= OnAte;
 
         void OnAte(Edible food)
         {

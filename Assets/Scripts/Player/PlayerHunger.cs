@@ -10,7 +10,7 @@ namespace LightSnack
         [SerializeField, Tooltip("Lost per second")] float drainRate = 0.01f;
         [SerializeField] float fishNutrition = 0.1f;
         [SerializeField, Tooltip("Where hunger restarts after losing a life")] float hungerAfterStarving = 0.2f;
-        [SerializeField] Eater eater;
+        [SerializeField, FormerlySerializedAs("eater")] PlayerMouth mouth;
         [SerializeField] UiHungerController uiHungerController;
         [SerializeField, FormerlySerializedAs("playerHurt")] PlayerHealth playerHealth;
 
@@ -24,12 +24,16 @@ namespace LightSnack
             }
         }
 
-        void OnEnable() => eater.Ate += OnAte;
-        void OnDisable() => eater.Ate -= OnAte;
+        PlayerCapture capture;
+
+        void Awake() => capture = GetComponent<PlayerCapture>();
+
+        void OnEnable() => mouth.Ate += OnAte;
+        void OnDisable() => mouth.Ate -= OnAte;
 
         void Update()
         {
-            if (playerHealth.IsDead) return;
+            if (playerHealth.IsDead || capture.IsCaught) return;
             Hunger -= drainRate * Time.deltaTime;
             if (Hunger <= 0f && playerHealth.TryHurt()) Hunger = hungerAfterStarving;
         }

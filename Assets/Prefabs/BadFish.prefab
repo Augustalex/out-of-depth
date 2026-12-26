@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 7436237809076247951}
   - component: {fileID: 8807255497614955487}
   - component: {fileID: 5143026921998276417}
+  - component: {fileID: 4786040221955706344}
   m_Layer: 0
   m_Name: BadFish
   m_TagString: BlowFish
@@ -77,7 +78,6 @@ MonoBehaviour:
   - PlayerFish
   attractionRange: 18
   attractionSpeedMultiplier: 2
-  biteCollider: {fileID: 2390917745679038594}
 --- !u!114 &6708243638598238463
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -131,7 +131,6 @@ MonoBehaviour:
   detectionTags:
   - PlayerFish
   detectionRadius: 15
-  biteDuration: 0.5
   lungeRange: 13
   windUpTime: 0.7
   lungeTime: 0.75
@@ -253,7 +252,34 @@ MonoBehaviour:
   maxPitch: 38
   closedJawAngle: 53
   eyeSize: 0.13
+  eyeLight: {r: 1, g: 0.3, b: 0.06, a: 1}
+  eyeLightStrength: 1.6
+  eyeLightRange: 16
   headCollider: {fileID: 2390917745679038594}
+--- !u!114 &4786040221955706344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5702917616241226167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22dd94f3be8384f21a62855b8f58cb0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.BigMouth
+  headCollider: {fileID: 2390917745679038594}
+  reach: 3.4
+  suckTime: 0.2
+  chewTime: 0.62
+  swallowTime: 0.5
+  comeUpTime: 0.32
+  spitTime: 0.12
+  digestTime: 1.5
+  chokeDepth: 0.24
+  bellyDepth: 0.5
+  spitSpeed: 17
+  squeezed: 0.5
 --- !u!1 &8001365265522416312
 GameObject:
   m_ObjectHideFlags: 0

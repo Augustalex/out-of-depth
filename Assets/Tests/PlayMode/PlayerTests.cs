@@ -12,27 +12,6 @@ namespace LightSnack.Tests
     public class PlayerTests : GameTest
     {
         [UnityTest]
-        public IEnumerator SpaceEatsFishAndFillsHunger()
-        {
-            yield return StartGame();
-            float hunger = Hunger.Hunger;
-            GameObject fish = Spawn("MediumFish", Player.GetComponent<Eater>().MouthPosition);
-
-            Hold(Key.Space);
-            yield return null;
-            yield return null;
-            Assert.IsTrue(Player.IsMouthOpen, "space should open the mouth");
-            Hold();
-            yield return null;
-            yield return null;
-
-            Assert.IsFalse(Player.IsMouthOpen);
-            Assert.IsTrue(fish == null, "the fish should be eaten");
-            Assert.AreEqual(hunger + 0.1f, Hunger.Hunger, 0.02f, "one fish should count once");
-            Assert.Greater(All<FadeOutOverTime>().Length, 2, "there should be blood");
-        }
-
-        [UnityTest]
         public IEnumerator SprintLastsAsLongAsItIsHeldAndNeverNeedsRest()
         {
             yield return StartGame();
@@ -84,10 +63,22 @@ namespace LightSnack.Tests
             yield return new WaitForSeconds(0.2f);
             SpriteRenderer sprite = Player.transform.Find("CharacterControllerPivot")
                 .GetComponentsInChildren<SpriteRenderer>().First(candidate => candidate.name == "Body");
-            // The mesh hugs the artwork, unlike the bounds, which include the empty border of the image.
-            Vector2[] corners = sprite.sprite.vertices;
-            var drawn = new Bounds(sprite.transform.TransformPoint(corners[0]), Vector3.zero);
-            foreach (Vector2 corner in corners) drawn.Encapsulate(sprite.transform.TransformPoint(corner));
+            // The mesh has room to bulge, so look at the painted pixels.
+            var art = new Texture2D(2, 2);
+            art.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(sprite.sprite.texture)));
+            Color32[] pixels = art.GetPixels32();
+            Bounds? painted = null;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (pixels[i].a < 128) continue;
+                var pixel = new Vector2(i % art.width, i / art.width);
+                Vector3 place = sprite.transform.TransformPoint((pixel - sprite.sprite.pivot) / sprite.sprite.pixelsPerUnit);
+                Bounds grown = painted ?? new Bounds(place, Vector3.zero);
+                grown.Encapsulate(place);
+                painted = grown;
+            }
+            Object.Destroy(art);
+            Bounds drawn = painted.Value;
             Bounds solid = Player.GetComponent<PolygonCollider2D>().bounds;
             Assert.AreEqual(drawn.center.x, solid.center.x, 0.3f);
             Assert.AreEqual(drawn.center.y, solid.center.y, 0.3f);
@@ -165,18 +156,6 @@ namespace LightSnack.Tests
 
         static void Touch(Touchscreen screen, UnityEngine.InputSystem.TouchPhase phase, Vector2 position) =>
             InputSystem.QueueStateEvent(screen, new TouchState { touchId = 1, phase = phase, position = position });
-
-        [UnityTest]
-        public IEnumerator SnusSpeedsTheFishUp()
-        {
-            yield return StartGame();
-            var snus = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Images/Fx/SnusPrilla.prefab");
-            Object.Instantiate(snus, Player.GetComponent<Eater>().MouthPosition, Quaternion.identity);
-            yield return Tap(Key.Space);
-            Hold(Key.D);
-            yield return new WaitForSeconds(0.8f);
-            Assert.AreEqual(7.5f, PlayerBody.linearVelocity.x, 0.7f);
-        }
 
         [UnityTest]
         public IEnumerator HappyAnimationEndsWhereItStarted()

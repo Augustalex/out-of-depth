@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>Swimming, sprinting, boosting and biting.</summary>
-    [RequireComponent(typeof(Rigidbody2D), typeof(Eater), typeof(PlayerHiding))]
+    /// <summary>Swimming, sprinting and boosting.</summary>
+    [RequireComponent(typeof(Rigidbody2D), typeof(PlayerMouth), typeof(PlayerHiding))]
     public sealed class PlayerController : MonoBehaviour
     {
         [Header("Movement")]
@@ -30,15 +30,17 @@ namespace LightSnack
         [SerializeField] FishSquisher fishSquisher;
         [SerializeField] FishVisualController fishVisuals;
         [SerializeField] PlayerSoundController playerSoundController;
-        [SerializeField] BodyController bodyController;
         [SerializeField] EyeLidController eyeLidController;
         [SerializeField] List<FlutterDriver> flutterDrivers = new();
 
         // Between half the length and half the height of the fish.
         const float WakeRadius = 1.6f;
+        // Wriggles as hard as it can in the mouth of a big fish.
+        const float PanicSpeed = 14f;
 
         Rigidbody2D body;
-        Eater eater;
+        PlayerMouth mouth;
+        PlayerCapture capture;
         PlayerHealth health;
         PlayerHiding hiding;
         CreatureMarker bodyMarker;
@@ -53,12 +55,14 @@ namespace LightSnack
 
         public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero;
         public bool IsBoosted => Time.time < boostEndTime;
-        public bool IsMouthOpen => bodyController.IsMouthOpen;
+        public bool IsMouthOpen => mouth.IsOpen;
+        public bool IsCaught => capture.IsCaught;
 
         void Awake()
         {
             body = GetComponent<Rigidbody2D>();
-            eater = GetComponent<Eater>();
+            mouth = GetComponent<PlayerMouth>();
+            capture = GetComponent<PlayerCapture>();
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             health = GetComponent<PlayerHealth>();
             hiding = GetComponent<PlayerHiding>();
@@ -80,14 +84,10 @@ namespace LightSnack
 
         public void SetMouthState(bool isOpen)
         {
-            if (isOpen == IsMouthOpen) return;
-            bodyController.SetMouthState(isOpen);
-            if (isOpen) return;
-
-            fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Eat);
-            playerSoundController.PlayEatSound();
-            eater.Bite();
+            if (!IsCaught) mouth.SetHeld(isOpen);
         }
+
+        public void CloseMouth() => mouth.Relax();
 
         public void SetSprint(bool isHeld) => isSprintHeld = isHeld;
 
@@ -108,7 +108,7 @@ namespace LightSnack
         {
             moveInput = Vector2.zero;
             isSprintHeld = false;
-            bodyController.SetMouthState(false);
+            mouth.Relax();
         }
 
         void Update()
@@ -120,17 +120,17 @@ namespace LightSnack
             eyeLidController.SetEyeState(IsSprinting || IsBoosted
                 ? EyeLidController.EyeState.Open
                 : EyeLidController.EyeState.Normal);
-            float speed = body.linearVelocity.magnitude;
+            float speed = IsCaught ? PanicSpeed : body.linearVelocity.magnitude;
             foreach (FlutterDriver driver in flutterDrivers) driver.SetSpeed(speed);
         }
 
         void FixedUpdate()
         {
             // Only predators look for the body. Small fish follow the open mouth, even into seaweed.
-            bodyMarker.Update(body.position, !health.IsDead && !hiding.IsHidden);
-            mouthMarker.Update(eater.MouthPosition, IsMouthOpen && !health.IsDead);
+            bodyMarker.Update(body.position, !health.IsDead && !hiding.IsHidden && !IsCaught);
+            mouthMarker.Update(mouth.MouthPosition, IsMouthOpen && !health.IsDead);
 
-            // Physics is paused while the happy animation plays.
+            // Physics is paused in the happy animation and in the mouth of a big fish.
             if (!body.simulated) return;
             WaterSimulation.AddWake(body.position, body.linearVelocity, WakeRadius);
             body.angularVelocity = Mathf.DeltaAngle(body.rotation, WantedPitch()) * rotationStabilitySpeed;

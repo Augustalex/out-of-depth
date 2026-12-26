@@ -36,6 +36,7 @@ Shader "Light Snack/Big Fish Skin"
         float _Wrap, _Rim, _Thickness, _Density;
         float4 _SpineCentres[SPINE_SAMPLES];
         float4 _SpineUps[SPINE_SAMPLES];
+        float4 _Lump; // Place along the body, size and glow of something swallowed.
 
         struct Attributes
         {
@@ -51,6 +52,7 @@ Shader "Light Snack/Big Fish Skin"
             float3 up : TEXCOORD2;
             float3 across : TEXCOORD3;
             float2 positionWS : TEXCOORD4;
+            float3 lump : TEXCOORD5; // How close, how far above or below the middle, and how much of it can show.
         };
 
         // The fish sorts its own pieces by depth. They are squeezed into a thin slice at the very back, so
@@ -74,7 +76,16 @@ Shader "Light Snack/Big Fish Skin"
             float bulge = SAMPLE_TEXTURE2D_LOD(_ShapeTex, sampler_ShapeTex, input.uv, 0).r * _Thickness * side;
             float scale = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
 
+            output.lump = 0;
             #if defined(_BENT)
+            float along = (NECK.x - input.positionOS.x) / BODY_LENGTH;
+            float away = (along - _Lump.x) / 0.085;
+            // Nothing shows at the neck, which sits behind the head.
+            float behindHead = smoothstep(0.03, 0.14, along);
+            float swell = exp(-away * away) * behindHead;
+            output.lump = float3(away, (input.positionOS.y - NECK.y) / 0.2, behindHead);
+            input.positionOS.y = NECK.y + (input.positionOS.y - NECK.y) * (1 + _Lump.y * swell);
+            bulge *= 1 + _Lump.y * swell;
             float distance = (NECK.x - input.positionOS.x) / BODY_LENGTH * (SPINE_SAMPLES - 1);
             int i = clamp((int)floor(distance), 0, SPINE_SAMPLES - 2);
             float t = distance - i;
@@ -126,6 +137,9 @@ Shader "Light Snack/Big Fish Skin"
                 // Light from behind the edge catches the wet skin.
                 float edge = pow(saturate(1 - towardsViewer.z), 3) * saturate(dot(normal.xy, light.direction) + 0.15);
                 colour.rgb = colour.rgb * lit + light.colour * edge * _Rim * 0.12 * !isInside;
+                // The light of a swallowed bulb shines through the skin.
+                float inThroat = _Lump.z * input.lump.z * exp(-1.6 * dot(input.lump.xy, input.lump.xy));
+                colour.rgb += inThroat * float3(1.0, 0.36, 0.10) * (0.35 + colour.rgb * 2);
                 return colour;
             }
             ENDHLSL

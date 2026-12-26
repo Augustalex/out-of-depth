@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>Leaves blood and bones behind when the fish is eaten.</summary>
+    /// <summary>What a fish leaves behind when it is eaten: blood while it is chewed, and bones to spit out.</summary>
     [RequireComponent(typeof(Edible), typeof(FishData))]
     public sealed class FishEaten : MonoBehaviour
     {
@@ -15,25 +15,19 @@ namespace LightSnack
         [SerializeField, Min(0)] int minBloodCount = 3;
         [SerializeField, Min(0)] int maxBloodCount = 11;
 
-        void OnEnable() => GetComponent<Edible>().onEaten.AddListener(OnEaten);
-        void OnDisable() => GetComponent<Edible>().onEaten.RemoveListener(OnEaten);
+        public GameObject BoneTemplate => fishBoneTemplate;
+        public Vector3 BoneScale => GetComponent<FishData>().InitialScale;
 
-        void OnEaten()
+        /// <param name="amount">1 for a first bite, less for the chews after it.</param>
+        public void Bleed(Vector2 position, float amount)
         {
-            if (bloodTemplates.Count > 0)
+            if (bloodTemplates.Count == 0) return;
+            int count = Mathf.RoundToInt(Random.Range(minBloodCount, maxBloodCount + 1) * amount);
+            for (int i = 0; i < count; i++)
             {
-                int count = Random.Range(minBloodCount, maxBloodCount + 1);
-                for (int i = 0; i < count; i++)
-                {
-                    GameObject template = bloodTemplates[Random.Range(0, bloodTemplates.Count)];
-                    GlobalItemSpawner.Spawn(template, transform.position, maxRandomRotationAngle,
-                        Random.Range(minScale, maxScale));
-                }
+                GameObject template = bloodTemplates[Random.Range(0, bloodTemplates.Count)];
+                GlobalItemSpawner.Spawn(template, position, maxRandomRotationAngle, Random.Range(minScale, maxScale));
             }
-
-            if (fishBoneTemplate == null) return;
-            GameObject bones = GlobalItemSpawner.Spawn(fishBoneTemplate, transform.position, maxRandomRotationAngle);
-            if (bones != null) bones.transform.localScale = GetComponent<FishData>().InitialScale;
         }
     }
 }

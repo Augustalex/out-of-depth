@@ -23,6 +23,7 @@ namespace LightSnack
 
         public int Lives { get; private set; }
         public bool IsDead => Lives <= 0;
+        public bool CanBeHurt => !IsDead && Time.time >= invulnerableUntil;
 
         public event Action Died;
 
@@ -35,9 +36,8 @@ namespace LightSnack
         void OnTouch(Collision2D collision)
         {
             var fish = collision.collider.GetComponentInParent<FishAgent>();
-            if (fish == null || !fish.CanHurtWith(collision.collider) || !TryHurt()) return;
+            if (fish == null || !fish.HurtsToTouch || !TryHurt()) return;
 
-            fish.NotifyHurtPlayer();
             Vector2 away = transform.position - collision.collider.bounds.center;
             GetComponent<PlayerController>().Knockback(away.normalized * knockbackForce);
         }
@@ -45,7 +45,7 @@ namespace LightSnack
         /// <summary>Takes a life, unless the player is dead or was just hurt.</summary>
         public bool TryHurt()
         {
-            if (IsDead || Time.time < invulnerableUntil) return false;
+            if (!CanBeHurt) return false;
 
             Lives--;
             invulnerableUntil = Time.time + disableDuration + hurtCooldown;

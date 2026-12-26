@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LightSnack
@@ -11,7 +10,7 @@ namespace LightSnack
         [SerializeField] float circleRadius = 1f;
         [SerializeField] int numberOfCircles = 2;
 
-        readonly List<Rigidbody2D> pausedBodies = new();
+        readonly PausedBodies physics = new();
         Vector3 startPosition;
         Quaternion startRotation;
 
@@ -29,7 +28,7 @@ namespace LightSnack
             IsPlaying = true;
             startPosition = transform.position;
             startRotation = transform.rotation;
-            PausePhysics();
+            physics.Pause(this);
 
             for (float elapsed = 0f; elapsed < animationDuration; elapsed += Time.deltaTime)
             {
@@ -43,27 +42,12 @@ namespace LightSnack
             Finish();
         }
 
-        void PausePhysics()
-        {
-            foreach (Rigidbody2D body in GetComponentsInChildren<Rigidbody2D>())
-            {
-                if (!body.simulated) continue;
-                body.linearVelocity = Vector2.zero;
-                body.angularVelocity = 0f;
-                body.simulated = false;
-                pausedBodies.Add(body);
-            }
-        }
-
         void Finish()
         {
             if (!IsPlaying) return;
             IsPlaying = false;
             transform.SetPositionAndRotation(startPosition, startRotation);
-            foreach (Rigidbody2D body in pausedBodies)
-                if (body != null)
-                    body.simulated = true;
-            pausedBodies.Clear();
+            physics.Resume();
         }
     }
 }

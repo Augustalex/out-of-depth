@@ -11,14 +11,14 @@ namespace LightSnack.Tests
     public class EnemyTests : GameTest
     {
         [UnityTest]
-        public IEnumerator TouchingAnEnemyCostsOneLifeAndKnocksBack([Values("BlowFish", "BadFish")] string enemy)
+        public IEnumerator TouchingABlowFishCostsOneLifeAndKnocksBack()
         {
             yield return StartGame();
             yield return ClearScenery();
             GameObject bulb = Player.transform.Find("BulbContainer").gameObject;
-            GameObject fish = Spawn(enemy, PlayerBody.position + Vector2.left * (enemy == "BadFish" ? 8f : 4.5f));
+            GameObject fish = Spawn("BlowFish", PlayerBody.position + Vector2.left * 4.5f);
 
-            yield return WaitUntil(() => Health.Lives < 3, 8f, $"{enemy} never reached or hurt the player");
+            yield return WaitUntil(() => Health.Lives < 3, 8f, "never reached or hurt the player");
             Assert.AreEqual(2, Health.Lives);
             Assert.IsFalse(bulb.activeSelf, "the light should go out");
             yield return new WaitForFixedUpdate();
