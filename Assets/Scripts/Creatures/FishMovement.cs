@@ -29,7 +29,12 @@ namespace LightSnack
 
         public Rigidbody2D Body => rb;
 
-        void Awake() => rb.gravityScale = 0f;
+        void Awake()
+        {
+            rb.gravityScale = 0f;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        }
 
         public FishMotor ToMotor(float fleeMultiplier, float attractionMultiplier) => new()
         {

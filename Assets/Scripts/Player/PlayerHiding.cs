@@ -9,8 +9,10 @@ namespace LightSnack
     public sealed class PlayerHiding : MonoBehaviour
     {
         [SerializeField] LayerMask seaweedLayers;
-        [SerializeField, Tooltip("Hides when the stem is this close to the middle of the fish")] float hideReach = 1.5f;
-        [SerializeField, Tooltip("Stays hidden until the stem is this far away")] float stayReach = 2.5f;
+        [SerializeField, Tooltip("Length and height of the fish")] Vector2 bodySize = new(4.2f, 2.4f);
+        [SerializeField, Tooltip("Hides when a stem is this close to the body, which puts it in the leaves")]
+        float hideDistance = 0.45f;
+        [SerializeField, Tooltip("Stays hidden until every stem is this far from the body")] float stayDistance = 1.45f;
         [SerializeField, Tooltip("Ignores shorter changes, so swaying seaweed doesn't flicker (seconds)")] float settleTime = 0.3f;
 
         [Header("Lights")]
@@ -35,8 +37,9 @@ namespace LightSnack
         void FixedUpdate()
         {
             // The stem is solid and swings back and forth when touched, so the leaves around it have to be enough.
-            float reach = IsHidden ? stayReach : hideReach;
-            bool isInLeaves = Physics2D.OverlapCircle(body.position, reach, seaweedLayers) != null;
+            Vector2 reach = bodySize + Vector2.one * (2f * (IsHidden ? stayDistance : hideDistance));
+            bool isInLeaves = Physics2D.OverlapCapsule(body.position, reach, CapsuleDirection2D.Horizontal,
+                body.rotation, seaweedLayers) != null;
             unsettledTime = isInLeaves == IsHidden ? 0f : unsettledTime + Time.fixedDeltaTime;
             if (unsettledTime < settleTime) return;
 

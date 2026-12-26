@@ -16,30 +16,51 @@ namespace LightSnack
         [SerializeField] float flipVelocityThreshold = 0.4f;
         [SerializeField] float movementVelocityThreshold = 0.15f;
         [SerializeField] float flipCooldown = 0.5f;
+        [SerializeField, Tooltip("How long it takes to turn around (seconds)")] float turnDuration = 0.28f;
 
-        bool facesRight;
+        const float ThinnestTurn = 0.08f;
+
         float nextFlipTime;
         float tilt;
         float tiltVelocity;
+        float turn;
 
-        void Awake() => facesRight = transform.localScale.x > 0f == spriteFacesRightInitially;
+        public bool FacesRight { get; private set; }
+
+        void Awake()
+        {
+            FacesRight = transform.localScale.x > 0f == spriteFacesRightInitially;
+            turn = FacesRight ? 1f : -1f;
+        }
 
         public void UpdateVisuals(Vector2 velocity)
         {
-            Flip(velocity.x);
+            ChooseFacing(velocity.x);
+            Turn();
             Tilt(velocity);
         }
 
-        void Flip(float horizontalVelocity)
+        void ChooseFacing(float horizontalVelocity)
         {
             bool wantsRight = horizontalVelocity > 0f;
-            if (!flipEnabled || wantsRight == facesRight) return;
+            if (!flipEnabled || wantsRight == FacesRight) return;
             if (Mathf.Abs(horizontalVelocity) <= flipVelocityThreshold || Time.time < nextFlipTime) return;
 
-            facesRight = wantsRight;
+            FacesRight = wantsRight;
             nextFlipTime = Time.time + flipCooldown;
+        }
+
+        /// <summary>Narrows and widens again, like a flat fish seen turning around in depth.</summary>
+        void Turn()
+        {
+            float target = FacesRight ? 1f : -1f;
+            if (turn == target) return;
+
+            turn = Mathf.MoveTowards(turn, target, 2f / Mathf.Max(turnDuration, 0.01f) * Time.deltaTime);
+            float width = Mathf.Sin(turn * Mathf.PI * 0.5f);
+            if (Mathf.Abs(width) < ThinnestTurn) width = width < 0f ? -ThinnestTurn : ThinnestTurn;
             Vector3 scale = transform.localScale;
-            scale.x = Mathf.Abs(scale.x) * (facesRight == spriteFacesRightInitially ? 1f : -1f);
+            scale.x = spriteFacesRightInitially ? width : -width;
             transform.localScale = scale;
         }
 
@@ -47,7 +68,7 @@ namespace LightSnack
         {
             float speed = velocity.magnitude;
             float target = speed > movementVelocityThreshold ? velocity.y / speed * maxTiltAngle : 0f;
-            tilt = Mathf.SmoothDamp(tilt, facesRight ? target : -target, ref tiltVelocity, tiltSmoothTime);
+            tilt = Mathf.SmoothDamp(tilt, FacesRight ? target : -target, ref tiltVelocity, tiltSmoothTime);
             transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
         }
     }

@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 4587635654794976419}
   - component: {fileID: 6458857605390005951}
   - component: {fileID: 5045924339985043551}
+  - component: {fileID: 293955869533340064}
   m_Layer: 7
   m_Name: Segment (2)
   m_TagString: Untagged
@@ -39,6 +40,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &7385938910643987206
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -57,6 +59,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -78,9 +82,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -309572387
   m_SortingLayer: 4
   m_SortingOrder: 3
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 1627073126378159443, guid: a453e3638a6af412aa611cb607a2ac3e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -90,8 +96,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!50 &1350510199280108214
 Rigidbody2D:
   serializedVersion: 5
@@ -218,6 +224,19 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &293955869533340064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 974022088232462151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a54d5b6eb2e4145a596933f15f3e4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.Water.WaterBody
+  dragCoefficient: 1.2
 --- !u!1 &1037930735788549425
 GameObject:
   m_ObjectHideFlags: 0
@@ -268,6 +287,7 @@ GameObject:
   - component: {fileID: 6473751759501292321}
   - component: {fileID: 1892809185696951690}
   - component: {fileID: 5059870467313249953}
+  - component: {fileID: 4999470916765147559}
   m_Layer: 7
   m_Name: Segment (1)
   m_TagString: Untagged
@@ -292,6 +312,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &2747631737588285306
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -310,6 +331,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -331,9 +354,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -309572387
   m_SortingLayer: 4
   m_SortingOrder: 3
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 1627073126378159443, guid: a453e3638a6af412aa611cb607a2ac3e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -343,8 +368,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!50 &424668084171148245
 Rigidbody2D:
   serializedVersion: 5
@@ -471,6 +496,19 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4999470916765147559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1603268641042711978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a54d5b6eb2e4145a596933f15f3e4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.Water.WaterBody
+  dragCoefficient: 1.2
 --- !u!1 &2403123623298461252
 GameObject:
   m_ObjectHideFlags: 0
@@ -484,6 +522,7 @@ GameObject:
   - component: {fileID: 3631856761613887833}
   - component: {fileID: 8227647132321921389}
   - component: {fileID: 8985819622357329825}
+  - component: {fileID: 715779052070532312}
   m_Layer: 7
   m_Name: Segment
   m_TagString: Untagged
@@ -508,6 +547,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &5898199483966305951
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -526,6 +566,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -547,9 +589,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -309572387
   m_SortingLayer: 4
   m_SortingOrder: 3
+  m_MaskInteraction: 0
   m_Sprite: {fileID: -5352640175447645027, guid: a453e3638a6af412aa611cb607a2ac3e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -559,8 +603,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!50 &3631856761613887833
 Rigidbody2D:
   serializedVersion: 5
@@ -645,6 +689,19 @@ MonoBehaviour:
   - {fileID: 5110022875499451283, guid: a453e3638a6af412aa611cb607a2ac3e, type: 3}
   additionalRenderers: []
   masks: []
+--- !u!114 &715779052070532312
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2403123623298461252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a54d5b6eb2e4145a596933f15f3e4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.Water.WaterBody
+  dragCoefficient: 1.2
 --- !u!1 &8530678399566653111
 GameObject:
   m_ObjectHideFlags: 0
@@ -660,6 +717,7 @@ GameObject:
   - component: {fileID: 832031866285473789}
   - component: {fileID: 3944185300460542082}
   - component: {fileID: 7807292847098097526}
+  - component: {fileID: 506131326582671708}
   m_Layer: 7
   m_Name: Segment (3)
   m_TagString: Untagged
@@ -684,6 +742,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &616874213760363884
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -702,6 +761,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -723,9 +784,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -309572387
   m_SortingLayer: 4
   m_SortingOrder: 3
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 1627073126378159443, guid: a453e3638a6af412aa611cb607a2ac3e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -735,8 +798,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!50 &9036723189521586687
 Rigidbody2D:
   serializedVersion: 5
@@ -863,3 +926,16 @@ MonoBehaviour:
   onEaten:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &506131326582671708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8530678399566653111}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38a54d5b6eb2e4145a596933f15f3e4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.Water.WaterBody
+  dragCoefficient: 1.2

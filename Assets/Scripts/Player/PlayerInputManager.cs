@@ -22,8 +22,8 @@ namespace LightSnack
         void Awake()
         {
             actions = new PlayerInputActions();
-            actions.Player.Dash.started += _ => playerController.TryDash();
-            actions.Player.Dash.canceled += _ => playerController.ReleaseDash();
+            actions.Player.Dash.started += _ => playerController.SetSprint(true);
+            actions.Player.Dash.canceled += _ => playerController.SetSprint(false);
             actions.Player.OpenMouth.started += _ => playerController.SetMouthState(true);
             actions.Player.OpenMouth.canceled += _ => playerController.SetMouthState(false);
             actions.Player.BeHappy.performed += _ => happyAnimation.PlayAnimation();

@@ -1,24 +1,26 @@
 using System.Collections.Generic;
 using LightSnack.Simulation;
+using LightSnack.Water;
 using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>Swimming, dashing, boosting and biting.</summary>
+    /// <summary>Swimming, sprinting, boosting and biting.</summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Eater), typeof(PlayerHiding))]
     public sealed class PlayerController : MonoBehaviour
     {
         [Header("Movement")]
         [SerializeField] float moveSpeed = 5f;
+        [SerializeField, Tooltip("How quickly it reaches the wanted speed (seconds)")] float swimResponse = 0.12f;
+        [SerializeField, Tooltip("Strongest push the fins can give")] float maxAcceleration = 45f;
+        [SerializeField, Tooltip("How far the nose points up or down when swimming (degrees)")] float maxPitch = 28f;
         [SerializeField] float rotationStabilitySpeed = 10f;
-        [SerializeField] float targetRotationAngle;
         [SerializeField, Tooltip("How long a knockback overrides steering (seconds)")] float knockbackDuration = 0.25f;
 
-        [Header("Dash (while held)")]
-        [SerializeField] float dashSpeed = 15f;
-        [SerializeField, Tooltip("Longest possible dash (seconds)")] float dashDuration = 5f;
-        [SerializeField, Tooltip("A quick tap still dashes this long (seconds)")] float minDashDuration = 0.2f;
-        [SerializeField, Tooltip("Rest after a dash ends (seconds)")] float dashCooldown = 1f;
+        [Header("Sprint (for as long as it is held)")]
+        [SerializeField] float sprintSpeed = 11f;
+        [SerializeField, Tooltip("Keeps quick taps from repeating the sound and squish (seconds)")]
+        float sprintEffectInterval = 0.6f;
 
         [Header("Boost")]
         [SerializeField] float boostSpeedMultiplier = 1.5f;
@@ -32,6 +34,9 @@ namespace LightSnack
         [SerializeField] EyeLidController eyeLidController;
         [SerializeField] List<FlutterDriver> flutterDrivers = new();
 
+        // Between half the length and half the height of the fish.
+        const float WakeRadius = 1.6f;
+
         Rigidbody2D body;
         Eater eater;
         PlayerHealth health;
@@ -40,13 +45,13 @@ namespace LightSnack
         CreatureMarker mouthMarker;
 
         Vector2 moveInput;
-        bool isDashHeld;
-        float dashStartTime;
-        float nextDashTime;
+        bool isSprintHeld;
+        bool wasSprinting;
+        float nextSprintEffectTime;
         float boostEndTime;
         float knockbackEndTime;
 
-        public bool IsDashing { get; private set; }
+        public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero;
         public bool IsBoosted => Time.time < boostEndTime;
         public bool IsMouthOpen => bodyController.IsMouthOpen;
 
@@ -54,6 +59,7 @@ namespace LightSnack
         {
             body = GetComponent<Rigidbody2D>();
             eater = GetComponent<Eater>();
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             health = GetComponent<PlayerHealth>();
             hiding = GetComponent<PlayerHiding>();
         }
@@ -83,17 +89,7 @@ namespace LightSnack
             eater.Bite();
         }
 
-        public void TryDash()
-        {
-            if (IsDashing || Time.time < nextDashTime || moveInput == Vector2.zero) return;
-            IsDashing = true;
-            isDashHeld = true;
-            dashStartTime = Time.time;
-            fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Dash);
-            playerSoundController.PlayDashSound();
-        }
-
-        public void ReleaseDash() => isDashHeld = false;
+        public void SetSprint(bool isHeld) => isSprintHeld = isHeld;
 
         public void Boost()
         {
@@ -103,7 +99,6 @@ namespace LightSnack
 
         public void Knockback(Vector2 velocity)
         {
-            EndDash();
             knockbackEndTime = Time.time + knockbackDuration;
             body.linearVelocity = velocity;
         }
@@ -112,16 +107,17 @@ namespace LightSnack
         public void ResetState()
         {
             moveInput = Vector2.zero;
-            EndDash();
+            isSprintHeld = false;
             bodyController.SetMouthState(false);
         }
 
         void Update()
         {
-            if (IsDashing && HasDashEnded()) EndDash();
+            if (IsSprinting && !wasSprinting) PlaySprintStart();
+            wasSprinting = IsSprinting;
 
             fishVisuals.UpdateVisuals(moveInput);
-            eyeLidController.SetEyeState(IsDashing || IsBoosted
+            eyeLidController.SetEyeState(IsSprinting || IsBoosted
                 ? EyeLidController.EyeState.Open
                 : EyeLidController.EyeState.Normal);
             float speed = body.linearVelocity.magnitude;
@@ -136,26 +132,31 @@ namespace LightSnack
 
             // Physics is paused while the happy animation plays.
             if (!body.simulated) return;
-            body.angularVelocity = Mathf.DeltaAngle(body.rotation, targetRotationAngle) * rotationStabilitySpeed;
+            WaterSimulation.AddWake(body.position, body.linearVelocity, WakeRadius);
+            body.angularVelocity = Mathf.DeltaAngle(body.rotation, WantedPitch()) * rotationStabilitySpeed;
             if (Time.time < knockbackEndTime) return;
 
-            float speed = IsDashing ? dashSpeed : moveSpeed;
+            float speed = IsSprinting ? sprintSpeed : moveSpeed;
             if (IsBoosted) speed *= boostSpeedMultiplier;
-            body.linearVelocity = moveInput * speed;
+            body.linearVelocity = Hydrodynamics.Swim(body.linearVelocity, moveInput * speed, swimResponse,
+                maxAcceleration, Time.fixedDeltaTime);
         }
 
-        bool HasDashEnded()
+        float WantedPitch()
         {
-            float elapsed = Time.time - dashStartTime;
-            return elapsed >= dashDuration || (!isDashHeld && elapsed >= minDashDuration);
+            Vector2 velocity = body.linearVelocity;
+            float speed = velocity.magnitude;
+            if (speed < 0.1f) return 0f;
+            float pitch = velocity.y / speed * Mathf.Clamp01(speed / moveSpeed) * maxPitch;
+            return fishVisuals.FacesRight ? pitch : -pitch;
         }
 
-        void EndDash()
+        void PlaySprintStart()
         {
-            if (!IsDashing) return;
-            IsDashing = false;
-            isDashHeld = false;
-            nextDashTime = Time.time + dashCooldown;
+            if (Time.time < nextSprintEffectTime) return;
+            nextSprintEffectTime = Time.time + sprintEffectInterval;
+            fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Dash);
+            playerSoundController.PlayDashSound();
         }
     }
 }

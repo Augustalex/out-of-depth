@@ -65,7 +65,7 @@ namespace LightSnack.Tests
         public IEnumerator SeaweedNearbyIsNotEnoughToHide()
         {
             yield return StartAboveTheFloor();
-            Plant(den.x + 3.5f);
+            Plant(den.x + 5.2f);
             for (float end = Time.time + 1f; Time.time < end;)
             {
                 Assert.IsFalse(hiding.IsHidden);

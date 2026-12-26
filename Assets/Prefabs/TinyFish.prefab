@@ -141,6 +141,7 @@ MonoBehaviour:
   flipVelocityThreshold: 0.5
   movementVelocityThreshold: 0.2
   flipCooldown: 0.5
+  turnDuration: 0.28
 --- !u!1 &3859857678049837296
 GameObject:
   m_ObjectHideFlags: 0
@@ -234,6 +235,7 @@ GameObject:
   - component: {fileID: 372044113619668927}
   - component: {fileID: 5389238295228926199}
   - component: {fileID: 6795569568850601029}
+  - component: {fileID: 902827995221550156}
   m_Layer: 0
   m_Name: TinyFish
   m_TagString: Fish
@@ -269,7 +271,7 @@ Rigidbody2D:
   m_Simulated: 1
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
-  m_Mass: 1000
+  m_Mass: 40
   m_LinearDamping: 0
   m_AngularDamping: 1
   m_GravityScale: 0
@@ -314,12 +316,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   bloodTemplates:
   - {fileID: 8650085060638183274, guid: 52d2a5f1339b949f8ada934f39b2a5bc, type: 3}
-  useRandomRotation: 1
+  fishBoneTemplate: {fileID: 1669804793712892331, guid: ab8c2ab39b0f3460d8b392df58f5c999, type: 3}
   maxRandomRotationAngle: 360
-  useRandomScale: 1
   minScale: 0.896
   maxScale: 2
-  fishBoneTemplate: {fileID: 1669804793712892331, guid: ab8c2ab39b0f3460d8b392df58f5c999, type: 3}
+  minBloodCount: 3
+  maxBloodCount: 11
 --- !u!114 &4666117634669149504
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -332,7 +334,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ce41b8de125d4a168521c836402bcd8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rb: {fileID: 3792356425806933296}
   fishVisuals: {fileID: 1572326144537860874}
 --- !u!58 &8920794964483444217
 CircleCollider2D:
@@ -424,27 +425,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51fc048ddca6b423f82ebb231fe0ca9d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetPositionDistance: 3
   decisionUpdateInterval: 0.2
-  perceptionCheckInterval: 0.6
-  perceptionLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
   scaredOfTags:
   - BlowFish
   eyeSight: 11
   fleeSpeedMultiplier: 1.5
+  dashWhenFleeing: 1
+  minDistanceToDash: 3
+  avoidCollisionWithTags:
+  - Fish
+  collisionAvoidanceDistance: 1.5
   attractedToTags:
   - PlayerFishMouth
   attractionRange: 11
   attractionSpeedMultiplier: 1.2
-  avoidCollisionWithTags:
-  - Fish
-  collisionAvoidanceDistance: 1.5
-  collisionAvoidanceOffset: 1
-  dashWhenFleeing: 1
-  minDistanceToDash: 3
-  showDebugGizmos: 0
+  biteCollider: {fileID: 0}
 --- !u!114 &6795569568850601029
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -459,16 +454,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   normalSpeed: 2
   idleSpeed: 0.75
-  dashSpeed: 6
   acceleration: 3
   deceleration: 5
   reachTargetThreshold: 0.2
+  wanderInterval: 2
+  dashSpeed: 6
   dashDuration: 0.35
   dashCooldown: 2.5
-  physicsRotationCorrectionTorque: 5
-  physicsRotationCorrectionThreshold: 2
-  maxCorrectionTorque: 10
+  uprightStrength: 3
+  maxUprightSpeed: 180
   rb: {fileID: 3792356425806933296}
+--- !u!114 &902827995221550156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7904841618314894037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eff1bdb4de93d467a949557e6b6cae11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LightSnack::LightSnack.Water.BodyOutline
+  source: {fileID: 3872918517855561263}
+  replaces:
+  - {fileID: 3233145240947448477}
+  facing: {fileID: 1572326144537860874}
+  tolerance: 0.03
 --- !u!1 &8939228399919941687
 GameObject:
   m_ObjectHideFlags: 0
@@ -504,6 +516,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &3872918517855561263
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -522,6 +535,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -543,9 +558,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 831792809
   m_SortingLayer: 5
   m_SortingOrder: 10
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 8513317806264870829, guid: e611744335b0c429a83cc873fde1ced9, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -555,8 +572,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!58 &3233145240947448477
 CircleCollider2D:
   m_ObjectHideFlags: 0
