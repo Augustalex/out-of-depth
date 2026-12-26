@@ -50,6 +50,9 @@ namespace LightSnack
         [Header("Mouth and eyes")]
         [SerializeField, Tooltip("Degrees the jaw turns up to close")] float closedJawAngle = 53f;
         [SerializeField] float eyeSize = 0.13f;
+        [SerializeField] Color eyeLight = new(1f, 0.30f, 0.06f);
+        [SerializeField] float eyeLightStrength = 1.6f;
+        [SerializeField] float eyeLightRange = 16f;
 
         [Header("Collision")]
         [SerializeField] CapsuleCollider2D headCollider;
@@ -59,6 +62,7 @@ namespace LightSnack
         readonly Transform[] fins = new Transform[2];
         readonly Transform[] gills = new Transform[2];
         readonly MeshRenderer[] eyes = new MeshRenderer[2];
+        readonly WaterLamp[] eyeLamps = new WaterLamp[2];
 
         FishAgent agent;
         Rigidbody2D body;
@@ -137,6 +141,8 @@ namespace LightSnack
                 eyes[side].sharedMaterial = eyeGlow;
                 eyes[side].sortingLayerID = layer;
                 eyes[side].sortingOrder = 20;
+                eyeLamps[side] = eye.AddComponent<WaterLamp>();
+                eyeLamps[side].Configure(eyeLight, eyeLightStrength, eyeSize * scale, eyeLightRange);
             }
         }
 
@@ -243,6 +249,7 @@ namespace LightSnack
             float facing = -(head.forward.z * outward) - 0.55f * headForward.z;
             float visible = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.15f, 0.35f, facing));
             eyes[side].enabled = visible > 0.01f;
+            eyeLamps[side].Brightness = glow * visible;
             if (!eyes[side].enabled) return;
 
             Transform eye = eyes[side].transform;

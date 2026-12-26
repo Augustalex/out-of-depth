@@ -9,6 +9,7 @@ Shader "Light Snack/Big Fish Skin"
         _Inside("Inside colour", Color) = (0.05, 0.012, 0.012, 1)
         _Wrap("Soft light", Range(0, 1)) = 0.25
         _Rim("Edge light", Range(0, 4)) = 1.4
+        _Density("Light it blocks per unit", Range(0, 2)) = 0.45
         [Toggle(_BENT)] _Bent("Bend along the spine", Float) = 0
     }
 
@@ -32,7 +33,7 @@ Shader "Light Snack/Big Fish Skin"
         TEXTURE2D(_ShapeTex);
         SAMPLER(sampler_ShapeTex);
         half4 _Inside;
-        float _Wrap, _Rim, _Thickness;
+        float _Wrap, _Rim, _Thickness, _Density;
         float4 _SpineCentres[SPINE_SAMPLES];
         float4 _SpineUps[SPINE_SAMPLES];
 
@@ -49,6 +50,7 @@ Shader "Light Snack/Big Fish Skin"
             float3 forward : TEXCOORD1;
             float3 up : TEXCOORD2;
             float3 across : TEXCOORD3;
+            float2 positionWS : TEXCOORD4;
         };
 
         // The fish sorts its own pieces by depth. They are squeezed into a thin slice at the very back, so
@@ -90,6 +92,7 @@ Shader "Light Snack/Big Fish Skin"
             output.across *= side;
             output.positionCS = ToClip(positionWS);
             output.uv = input.uv;
+            output.positionWS = positionWS.xy;
             return output;
         }
         ENDHLSL
@@ -118,7 +121,7 @@ Shader "Light Snack/Big Fish Skin"
                 normal.z = -abs(normal.z);
                 float3 towardsViewer = float3(normal.xy, -normal.z);
 
-                WaterLight light = SampleWaterLight(ScreenUV(input.positionCS));
+                WaterLight light = SampleWaterLight(input.positionWS);
                 float3 lit = ShadeInWater(light, towardsViewer, _Wrap);
                 // Light from behind the edge catches the wet skin.
                 float edge = pow(saturate(1 - towardsViewer.z), 3) * saturate(dot(normal.xy, light.direction) + 0.15);
@@ -142,7 +145,8 @@ Shader "Light Snack/Big Fish Skin"
             half4 Fragment(Varyings input) : SV_Target
             {
                 half4 colour = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                return half4(colour.rgb * colour.a, colour.a);
+                float blocks = colour.a * saturate(_Density * 0.5);
+                return half4(colour.rgb * blocks, blocks);
             }
             ENDHLSL
         }

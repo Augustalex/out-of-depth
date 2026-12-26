@@ -3,7 +3,6 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 
 namespace LightSnack.Tests
@@ -33,17 +32,16 @@ namespace LightSnack.Tests
         public IEnumerator HidesBetweenPlantsAndDimsTheLight()
         {
             yield return StartAboveTheFloor();
-            Light2D light = Player.transform.Find("BulbContainer").GetComponentInChildren<Light2D>();
-            float fullIntensity = light.intensity;
+            WaterLamp lamp = Player.transform.Find("BulbContainer").GetComponentInChildren<WaterLamp>();
             Clump();
             yield return new WaitForSeconds(1f);
             Assert.IsTrue(hiding.IsHidden);
-            Assert.Less(light.intensity, fullIntensity * 0.5f);
+            Assert.Less(lamp.Brightness, 0.5f);
 
             PlayerBody.position = den + Vector2.up * 15f;
             yield return new WaitForSeconds(1f);
             Assert.IsFalse(hiding.IsHidden);
-            Assert.AreEqual(fullIntensity, light.intensity, 0.001f);
+            Assert.AreEqual(1f, lamp.Brightness, 0.001f);
         }
 
         [UnityTest]

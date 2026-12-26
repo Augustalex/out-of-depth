@@ -5,7 +5,7 @@ Shader "Light Snack/Glowing Eye"
     {
         [HDR] _Core("Core", Color) = (6, 3.6, 0.9, 1)
         [HDR] _Edge("Edge", Color) = (4.2, 0.55, 0.05, 1)
-        [HDR] _Halo("Halo", Color) = (0.55, 0.07, 0.012, 1)
+        [HDR] _Halo("Halo", Color) = (0.30, 0.036, 0.006, 1)
         [HideInInspector] _Glow("Glow", Float) = 1
         [HideInInspector] _Squint("Squint", Float) = 0.2
         [HideInInspector] _Look("Look", Vector) = (0, 0, 0, 0)

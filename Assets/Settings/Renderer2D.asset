@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &-2881300030432233990
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -20,6 +20,32 @@ MonoBehaviour:
   passIndex: 0
   bindDepthStencilAttachment: 0
   m_Version: 1
+--- !u!114 &-614036333757620574
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49bfd8373514f4120aece7b457e3eaff, type: 3}
+  m_Name: Water Light
+  m_EditorClassIdentifier: LightSnack::LightSnack.WaterLightFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 3455ae60806354cd4b0a101e8a907ae0, type: 3}
+  settings:
+    resolution: 640
+    margin: 1.25
+    absorption: {x: 0.115, y: 0.042, z: 0.032}
+    tint: {r: 0.35, g: 0.75, b: 0.9, a: 1}
+    ambient: {r: 0.006, g: 0.012, b: 0.02, a: 1}
+    scattering: 0.085
+    specks: 0.4
+    bounce: 0.8
+    surfaceHeight: 158
+    sunBrightness: 1.5
+    beams: 0.32
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -46,8 +72,8 @@ MonoBehaviour:
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
   - {fileID: -2881300030432233990}
-  m_RendererFeatureMap: fab5c35ae39003d8
-  m_UseNativeRenderPass: 0
+  - {fileID: -614036333757620574}
+  m_RendererFeatureMap: fab5c35ae39003d8a29e312f35817af7l
   m_LayerMask:
     serializedVersion: 2
     m_Bits: 4294967295

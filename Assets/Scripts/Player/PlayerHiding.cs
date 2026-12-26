@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace LightSnack
 {
@@ -20,8 +19,7 @@ namespace LightSnack
         [SerializeField, Tooltip("Time to dim or light up fully (seconds)")] float dimDuration = 0.4f;
 
         Rigidbody2D body;
-        Light2D[] lights;
-        float[] fullIntensities;
+        WaterLamp[] lamps;
         float brightness = 1f;
         float unsettledTime;
 
@@ -30,8 +28,7 @@ namespace LightSnack
         void Awake()
         {
             body = GetComponent<Rigidbody2D>();
-            lights = GetComponentsInChildren<Light2D>(true);
-            fullIntensities = System.Array.ConvertAll(lights, light => light.intensity);
+            lamps = GetComponentsInChildren<WaterLamp>(true);
         }
 
         void FixedUpdate()
@@ -53,7 +50,7 @@ namespace LightSnack
             if (brightness == target) return;
 
             brightness = Mathf.MoveTowards(brightness, target, Time.deltaTime / dimDuration);
-            for (int i = 0; i < lights.Length; i++) lights[i].intensity = fullIntensities[i] * brightness;
+            foreach (WaterLamp lamp in lamps) lamp.Brightness = brightness;
         }
     }
 }

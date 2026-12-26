@@ -34,7 +34,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _Bent: 0
-    - _Rim: 1.4
+    - _Rim: 3
+    - _Density: 0.22
     - _Wrap: 0.25
     m_Colors:
     - _Inside: {r: 0.049999982, g: 0.012, b: 0.012, a: 1}

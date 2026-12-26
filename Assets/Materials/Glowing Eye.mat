@@ -30,7 +30,7 @@ Material:
     m_Colors:
     - _Core: {r: 6, g: 3.6, b: 0.9, a: 1}
     - _Edge: {r: 4.2, g: 0.55, b: 0.05, a: 1}
-    - _Halo: {r: 0.55, g: 0.07, b: 0.012, a: 1}
+    - _Halo: {r: 0.3, g: 0.036, b: 0.006, a: 1}
     - _Look: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
