@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>Tells followers to stay where they are. At a home with room they move in. The light calls them back.</summary>
+    /// <summary>Tells followers to stay where they are. The light calls them back.</summary>
     [RequireComponent(typeof(PlayerController), typeof(PlayerHealth))]
     public sealed class StayCall : MonoBehaviour
     {

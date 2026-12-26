@@ -77,7 +77,6 @@ namespace LightSnack
             hunger.Hunger = Mathf.Max(hunger.Hunger, fedWhenRevived);
             invulnerableUntil = Time.time + hurtCooldown;
             objectToDisable.SetActive(true);
-            GetComponent<PlayerInputManager>().enabled = true;
         }
 
         /// <summary>Nothing hurts for this long.</summary>
@@ -95,7 +94,6 @@ namespace LightSnack
             IsDead = true;
             StopAllCoroutines();
             objectToDisable.SetActive(false);
-            GetComponent<PlayerInputManager>().enabled = false;
             if (EndsGame)
             {
                 endScreen.SetActive(true);

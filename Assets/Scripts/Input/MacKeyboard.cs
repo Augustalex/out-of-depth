@@ -1,0 +1,67 @@
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace LightSnack
+{
+    /// <summary>What only a Mac needs to make the keyboard behave in a game.</summary>
+    public static class MacKeyboard
+    {
+        const int SessionState = 0;
+
+        /// <summary>The Mac's own numbers for where the keys sit.</summary>
+        static readonly Dictionary<Key, ushort> numbers = new()
+        {
+            [Key.A] = 0, [Key.S] = 1, [Key.D] = 2, [Key.F] = 3, [Key.H] = 4, [Key.C] = 8, [Key.V] = 9, [Key.Q] = 12, [Key.W] = 13,
+            [Key.E] = 14, [Key.R] = 15, [Key.L] = 37, [Key.J] = 38, [Key.K] = 40, [Key.M] = 46, [Key.Tab] = 48, [Key.Space] = 49,
+            [Key.LeftShift] = 56, [Key.RightShift] = 60, [Key.LeftArrow] = 123, [Key.RightArrow] = 124, [Key.DownArrow] = 125, [Key.UpArrow] = 126,
+        };
+
+        [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+        [return: MarshalAs(UnmanagedType.I1)]
+        static extern bool CGEventSourceKeyState(int state, ushort key);
+
+        [DllImport("/usr/lib/libobjc.A.dylib")] static extern IntPtr objc_getClass(string name);
+        [DllImport("/usr/lib/libobjc.A.dylib")] static extern IntPtr sel_registerName(string name);
+        [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] static extern IntPtr Send(IntPtr to, IntPtr message);
+        [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] static extern IntPtr Send(IntPtr to, IntPtr message, string text);
+        [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+        static extern void Send(IntPtr to, IntPtr message, [MarshalAs(UnmanagedType.I1)] bool value, IntPtr key);
+
+        /// <summary>Null if the system can't be asked.</summary>
+        public static StuckKeys Watch()
+        {
+            try
+            {
+                CGEventSourceKeyState(SessionState, numbers[Key.Space]);
+                Debug.Log("Keyboard: watching for stuck keys");
+                return new StuckKeys(numbers.Keys, key => CGEventSourceKeyState(SessionState, numbers[key]));
+            }
+            catch (Exception problem)
+            {
+                Debug.LogWarning("Keyboard: can't watch for stuck keys: " + problem.Message);
+                return null;
+            }
+        }
+
+        /// <summary>Holding a letter brings up a menu of accents, which takes the keyboard from the game. Off for this game only.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void TurnOffAccentMenu()
+        {
+            try
+            {
+                IntPtr name = Send(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), "ApplePressAndHoldEnabled");
+                IntPtr settings = Send(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+                Send(settings, sel_registerName("setBool:forKey:"), false, name);
+            }
+            catch (Exception problem)
+            {
+                Debug.LogWarning("Could not turn off the accent menu: " + problem.Message);
+            }
+        }
+    }
+}
+#endif

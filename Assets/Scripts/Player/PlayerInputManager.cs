@@ -1,10 +1,15 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace LightSnack
 {
-    /// <summary>Turns keyboard, gamepad and touch input into player actions.</summary>
-    [RequireComponent(typeof(PlayerController))]
+    /// <summary>
+    /// Reads the controls once per frame, before everything else, and makes the player act on them. Turn it off to take
+    /// the player out of control.
+    /// </summary>
+    [RequireComponent(typeof(PlayerController), typeof(PlayerHealth))]
+    [DefaultExecutionOrder(-50)]
     public sealed class PlayerInputManager : MonoBehaviour
     {
         [SerializeField] PlayerController playerController;
@@ -17,53 +22,95 @@ namespace LightSnack
         [SerializeField, Tooltip("Fraction of half the screen height around the center that doesn't move the fish")]
         float touchDeadZone = 0.1f;
 
-        PlayerInputActions actions;
+        Controls controls;
+        EarlyPress dash;
+        PlayerHealth health;
+        StuckKeys stuckKeys;
+        bool isInControl;
+        int untrustedUntilFrame = -1;
 
         public PlayerCameraController Camera => cameraController;
 
+        /// <summary>Every frame that the player is in control.</summary>
+        public event Action<Controls> Played;
+        /// <summary>The player lost control, and everything it held is let go of.</summary>
+        public event Action LetGo;
+
         void Awake()
         {
-            actions = new PlayerInputActions();
-            actions.Player.Dash.started += _ => playerController.SetSprint(true);
-            actions.Player.Dash.canceled += _ => playerController.SetSprint(false);
-            actions.Player.OpenMouth.started += _ => playerController.SetMouthState(true);
-            actions.Player.OpenMouth.canceled += _ => playerController.SetMouthState(false);
-            actions.Player.BeHappy.performed += _ =>
-            {
-                if (HasHappyButton) PlayHappy();
-            };
-            actions.Camera.Zoom.performed += context => cameraController.Zoom(context.ReadValue<float>());
+            controls = new Controls();
+            dash = new EarlyPress(playerController.TryDash);
+            health = GetComponent<PlayerHealth>();
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+            stuckKeys = MacKeyboard.Watch();
+#endif
         }
 
-        void OnEnable() => actions.Enable();
+        void OnDisable() => Release();
 
-        void OnDisable()
+        void OnDestroy() => controls.Dispose();
+
+        void OnApplicationFocus(bool hasFocus)
         {
-            // Reset first: disabling the actions cancels a held mouth button, which would otherwise count as a bite.
-            playerController.ResetState();
-            actions.Disable();
+            if (!hasFocus) Release();
+            // What was held while another program had the keyboard is not meant for the fish. The system also catches up
+            // with the keys in the first frames, and may be wrong about them.
+            controls.Mute();
+            untrustedUntilFrame = Time.frameCount + 2;
         }
 
-        void OnDestroy() => actions.Dispose();
+        void Update()
+        {
+            CheckKeys();
+            if (Time.frameCount <= untrustedUntilFrame) controls.Mute();
+            controls.Read();
+            if (health.IsDead)
+            {
+                Release();
+                return;
+            }
+            isInControl = true;
 
-        void Update() => playerController.SetMoveInput(
-            Touchscreen.current is { primaryTouch: { press: { isPressed: true } } } touchscreen
-                ? ToMoveInput(touchscreen.primaryTouch.position.ReadValue())
-                : actions.Player.Move.ReadValue<Vector2>());
+            playerController.SetMoveInput(TouchSteering() ?? controls.Move);
+            playerController.SetSprint(controls.Sprint.IsHeld);
+            dash.Update(controls.Sprint.WasTapped);
+            playerController.SetMouthState(controls.Mouth.IsHeld);
+            if (controls.Happy.WasPressed) PlayHappy();
+            cameraController.Zoom(controls.Scroll);
+            Played?.Invoke(controls);
+        }
 
-        /// <summary>For when the deep uses the button for other things too.</summary>
-        public bool HasHappyButton { get; set; } = true;
+        void CheckKeys()
+        {
+            // Without a keyboard of its own there is nothing to compare with.
+            if (stuckKeys == null || Keyboard.current is not { native: true } keyboard) return;
+            stuckKeys.Check(keyboard);
+            // Releases are never told of while command is held.
+            bool wasCommandReleased = keyboard.leftMetaKey.wasReleasedThisFrame || keyboard.rightMetaKey.wasReleasedThisFrame;
+            if (wasCommandReleased && !stuckKeys.IsTrusted) controls.Mute();
+        }
+
+        void Release()
+        {
+            controls.Release();
+            dash.Forget();
+            if (!isInControl) return;
+            isInControl = false;
+            playerController.ResetState();
+            LetGo?.Invoke();
+        }
 
         public void PlayHappy()
         {
             if (!playerController.IsCaught) happyAnimation.PlayAnimation();
         }
 
-        /// <summary>The whole screen is a joystick centered on the fish.</summary>
-        Vector2 ToMoveInput(Vector2 touchPosition)
+        /// <summary>The whole screen is a joystick centered on the fish. Null when nobody touches it.</summary>
+        Vector2? TouchSteering()
         {
+            if (Touchscreen.current is not { primaryTouch: { press: { isPressed: true } } } screen) return null;
             float halfHeight = Screen.height * 0.5f;
-            Vector2 fromCenter = (touchPosition - new Vector2(Screen.width, Screen.height) * 0.5f) / halfHeight;
+            Vector2 fromCenter = (screen.primaryTouch.position.ReadValue() - new Vector2(Screen.width, Screen.height) * 0.5f) / halfHeight;
             return fromCenter.magnitude < touchDeadZone ? Vector2.zero : fromCenter / touchJoystickScreenFraction;
         }
     }

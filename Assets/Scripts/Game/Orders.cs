@@ -26,7 +26,7 @@ namespace LightSnack
             boulder = Boulder.Nearest(colony.LeaderPosition);
             if (boulder == null) return;
             Hud.Current.Prompt(boulder.Place, boulder.IsRammed ? "heave!"
-                : colony.Followers.Count >= boulder.Strength ? $"{DeepControls.Key("ram")}: ram it together"
+                : colony.Followers.Count >= boulder.Strength ? $"{Controls.Name("ram")}: ram it together"
                 : $"too heavy: {colony.Followers.Count} of {boulder.Strength} followers");
         }
 

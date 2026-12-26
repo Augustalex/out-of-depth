@@ -88,7 +88,7 @@ namespace LightSnack
             Name = name, IsUseful = isUseful, Text = text, IsDone = isDone, Lasts = lasts, IsLearnt = PlayerPrefs.GetInt(SavedAs + name, 0) > 0,
         });
 
-        static string Key(string action) => DeepControls.Key(action);
+        static string Key(string action) => Controls.Name(action);
         float Hunger => player.GetComponent<PlayerHunger>().Hunger;
 
         bool WildNearby(float range)
@@ -108,7 +108,7 @@ namespace LightSnack
         }
 
         /// <summary>For the calls that reach further the longer or deeper they are pressed.</summary>
-        static string Growing(string action, string little, string much) => DeepControls.UsesGamepad
+        static string Growing(string action, string little, string much) => Controls.UsesGamepad
             ? $"squeeze {Key(action)} a little: {little}. all the way: {much}"
             : $"tap {Key(action)}: {little}. hold: {much}";
 

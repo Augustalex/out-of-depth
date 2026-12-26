@@ -29,7 +29,7 @@ namespace LightSnack
         [Header("Dash (a tap on sprint)")]
         [SerializeField] float dashSpeed = 34f;
         [SerializeField, Tooltip("Seconds")] float dashTime = 0.34f;
-        [SerializeField, Tooltip("A press shorter than this is a tap (seconds)")] float longestTap = 0.22f;
+        [SerializeField, Tooltip("How fast it can turn in a dash (degrees per second)")] float dashTurn = 320f;
         [SerializeField, Tooltip("Seconds before it can dash again. Sprinting comes back bit by bit")] float breathTime = 2.4f;
 
         [Header("Dodge")]
@@ -70,7 +70,6 @@ namespace LightSnack
         float nextDodgeTime;
         Vector2 dash;
         float dashEndTime;
-        float sprintPressedAt;
         float breath = 1f;
 
         public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero;
@@ -117,13 +116,7 @@ namespace LightSnack
 
         public void CloseMouth() => mouth.Relax();
 
-        /// <summary>Sprints while it is held. Letting go at once dashes instead.</summary>
-        public void SetSprint(bool isHeld)
-        {
-            if (isHeld) sprintPressedAt = Time.time;
-            else if (isSprintHeld && Time.time - sprintPressedAt < longestTap) TryDash();
-            isSprintHeld = isHeld;
-        }
+        public void SetSprint(bool isHeld) => isSprintHeld = isHeld;
 
         /// <summary>A burst of speed. It takes a while to get its breath back, and until then it sprints slower too.</summary>
         public bool TryDash()
@@ -219,15 +212,23 @@ namespace LightSnack
                 maxAcceleration, Time.fixedDeltaTime);
         }
 
-        /// <summary>Straight ahead with the nose first, fastest at the start.</summary>
+        /// <summary>Nose first, fastest at the start. A dash can be steered a little.</summary>
         void Dart()
         {
+            if (!IsDodging && moveInput.sqrMagnitude > 0.04f) dash = Turn(dash, moveInput, dashTurn * Time.fixedDeltaTime);
             Vector2 direction = IsDodging ? dodge : dash;
             float left = IsDodging ? (dodgeEndTime - Time.time) / dodgeTime : (dashEndTime - Time.time) / dashTime;
             body.linearVelocity = direction * (IsDodging ? Mathf.Lerp(dodgeSpeed * 0.5f, dodgeSpeed, left) : Mathf.Lerp(sprintSpeed, dashSpeed, left));
             float pitch = Mathf.Clamp(Mathf.Asin(direction.y) * Mathf.Rad2Deg, -maxDashPitch, maxDashPitch);
             float wanted = fishVisuals.FacesRight ? pitch : -pitch;
             body.angularVelocity = Mathf.DeltaAngle(body.rotation, wanted) * rotationStabilitySpeed * 2.5f;
+        }
+
+        static Vector2 Turn(Vector2 direction, Vector2 towards, float most)
+        {
+            float angle = Mathf.MoveTowardsAngle(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg,
+                Mathf.Atan2(towards.y, towards.x) * Mathf.Rad2Deg, most) * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         }
 
         float WantedPitch()

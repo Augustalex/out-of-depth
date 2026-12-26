@@ -218,11 +218,7 @@ namespace LightSnack
             hud.Shade(to, Color.black);
         }
 
-        void SetControl(bool isOn)
-        {
-            Player.GetComponent<PlayerInputManager>().enabled = isOn;
-            Player.GetComponent<DeepControls>().enabled = isOn;
-        }
+        void SetControl(bool isOn) => Player.GetComponent<PlayerInputManager>().enabled = isOn;
 
         /// <summary>Moves the player with everything that hangs from it, and the view.</summary>
         public void Teleport(Vector2 place)
@@ -380,7 +376,7 @@ namespace LightSnack
             yield return new WaitForSeconds(2.5f);
             hud.IsQuiet = false;
             View.Hold = 0f;
-            hud.ShowGoal($"{DeepControls.Key("mouth")}: bite the locks open");
+            hud.ShowGoal($"{Controls.Name("mouth")}: bite the locks open");
         }
 
         IEnumerator End()
