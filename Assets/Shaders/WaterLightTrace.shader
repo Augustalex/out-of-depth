@@ -12,6 +12,7 @@ Shader "Hidden/Light Snack/Water Light Trace"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         #include "WaterLighting.hlsl"
         #include "Sunlight.hlsl"
+        #include "LevelShape.hlsl"
 
         TEXTURE2D(_Occluders);
         TEXTURE2D(_Current);
@@ -136,8 +137,11 @@ Shader "Hidden/Light Snack/Water Light Trace"
                 float depth = _Sun.z - position.y;
                 float reach = min(26, max(depth, 0) / sunDirection.y);
                 float sunVisible = Transmittance(position, position + sunRay * reach, 0, SUN_STEPS, Jitter(pixel, 29));
+                // Rock higher up than what is on the screen shades too.
+                float daylight = _HasLevel > 0.5 ? saturate(SampleLevel(position).g) : 1;
+                sunVisible *= daylight;
                 // Most of the light between the beams comes from the whole surface, so it gets around things.
-                float sky = SKY_LIGHT * lerp(1, sunVisible, 0.55);
+                float sky = SKY_LIGHT * lerp(1, sunVisible, 0.55) * lerp(0.02, 1, daylight);
                 float3 sun = SunColour(depth) * (sky + Beams(SurfaceCrossing(position), depth) * sunVisible);
                 total += sun;
                 towards += sunDirection * Luminance(sun);
@@ -167,6 +171,13 @@ Shader "Hidden/Light Snack/Water Light Trace"
                     }
                 }
                 total += min(bounced / BOUNCE_RAYS, 4) * _BounceStrength;
+
+                if (_HasLevel > 0.5)
+                {
+                    // Nothing shines inside rock. Otherwise light would bounce back and forth in there for ever.
+                    float buried = max(-SampleLevel(position).r - 0.2, 0);
+                    total *= exp(-buried * 2.5);
+                }
 
                 Traced output;
                 output.light = float4(total, sunVisible);

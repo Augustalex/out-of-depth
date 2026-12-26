@@ -1,0 +1,111 @@
+name The Sunlit Shelf
+subtitle Someone is missing
+size 720 212
+surface 198
+sun 1
+water 0.35 0.75 0.9
+stone 0.36 0.62 0.55
+seed 3
+music shelf
+flora kelp grass fan sponge
+
+# First basin, open to the sky
+box 12 118 140 230
+room 78 118 66 24
+# The mountain between the basins, and the way through it
+tunnel 13 128 128 158 140 186 132 212 124
+# Second basin
+box 206 108 326 230
+room 266 108 62 22
+rock 250 152 17 7
+rock 292 134 13 6
+rock 226 128 9 5
+# The crawl: caves under the first basin and the mountain
+tunnel 10 30 108 26 84 40 62
+room 58 52 30 15
+tunnel 8 84 48 104 38 118 40
+room 134 38 25 13
+tunnel 7 104 34 92 20 78 17
+room 64 17 17 8
+tunnel 8 152 46 168 60 178 62
+room 194 64 20 13
+tunnel 7 206 56 220 44 228 42
+room 252 40 32 16
+rock 250 44 9 4
+tunnel 10 262 52 274 72 268 92
+# Raider territory
+tunnel 12 322 126 344 116 356 114
+room 396 110 50 32
+rock 392 122 12 5
+rock 420 104 8 4
+# The way around it, behind a cracked wall
+tunnel 7 280 36 308 30 340 36
+room 368 40 32 14
+tunnel 9 392 46 424 54 446 72 470 84
+# Third basin
+tunnel 12 440 114 466 118 484 116
+box 482 100 560 230
+room 520 96 50 34
+rock 514 128 14 6
+# The lair of the boss
+tunnel 11 560 84 586 76 606 74
+room 652 76 54 36
+box 612 46 690 80
+tunnel 13 676 50 698 34 698 8
+
+start 40 152
+hint 40 152 move
+exit 698 22
+shoal 60 150 bait 12 16
+shoal 95 135 bait 10 14
+shoal 70 138 worker 5 18
+shoal 112 128 worker 3 10
+farm 74 110 kelp 3
+home 112 108 shell 4
+food 52 112 can
+food 24 126 snus
+hint 74 118 farm
+hint 112 116 home
+shoal 58 52 bait 10 14
+shoal 134 40 worker 3 12
+item 62 18 bomb 2
+item 70 18 pebble 3
+food 56 18 can
+item 40 44 pebble 3
+shoal 194 64 puffer 1 6
+item 196 56 needle 3
+big 250 34
+food 262 30 jar
+item 236 32 stink 1
+shoal 230 160 bait 14 16
+shoal 280 160 bait 14 16
+shoal 270 112 worker 5 24
+shoal 240 124 striker 2 12
+shoal 296 118 striker 2 12
+shoal 262 140 puffer 2 14
+farm 246 92 lettuce 4
+home 298 94 boot 4
+food 272 92 can
+food 316 100 snus
+item 226 98 pebble 3
+camp 398 82 raider 5
+raiders 350 114 raider 2 6
+food 420 84 can
+item 376 84 needle 3
+crack 312 31 6
+item 366 30 bomb 2
+item 376 30 smoke 2
+shoal 366 42 stonehead 1 10
+food 352 34 jar
+shoal 524 150 bait 16 18
+shoal 510 90 worker 5 20
+shoal 540 100 stonehead 2 14
+shoal 500 110 striker 2 12
+farm 512 66 kelp 4
+home 544 70 pot 5
+food 494 74 can
+food 530 68 snus
+item 552 78 smoke 2
+boulder 584 77 7 6
+hint 572 80 boulder
+boss 654 46 crab

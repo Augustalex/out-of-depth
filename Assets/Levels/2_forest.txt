@@ -1,0 +1,110 @@
+name The Glowing Forest
+subtitle They went this way
+size 720 306
+surface 420
+sun 0.8
+water 0.22 0.62 0.62
+stone 0.34 0.48 0.62
+seed 11
+music forest
+flora glowcap tubes fan grass
+
+room 52 254 40 26
+# A long shaft down the west side
+tunnel 15 46 232 38 196 58 160 44 118 60 92
+rock 50 200 6 4
+rock 44 142 6 4
+room 72 76 42 22
+# Down to the forest
+tunnel 11 86 248 122 226 146 198
+room 192 156 74 44
+rock 160 158 14 6
+rock 218 170 16 6
+rock 196 136 10 5
+tunnel 9 108 70 146 58 180 76 196 108
+tunnel 9 146 58 186 38 224 38
+room 262 40 42 18
+rock 262 44 12 4
+# Towards the raiders
+tunnel 11 258 168 300 180 334 174
+room 380 172 50 30
+rock 378 182 14 5
+# The canyon below them
+tunnel 11 248 124 290 98 330 94
+room 388 92 62 25
+rock 372 92 10 5
+rock 412 98 12 5
+tunnel 9 384 148 392 130 388 114
+tunnel 7 300 38 348 28 396 44 402 68
+# The well, where daylight comes down
+tunnel 10 420 188 440 214 452 226
+room 468 238 48 32
+box 456 250 482 330
+# The second camp
+tunnel 10 446 96 482 112 500 124
+tunnel 9 506 226 534 204 536 176
+room 540 140 52 36
+rock 528 150 13 5
+rock 562 134 10 4
+# The tall hall of the boss
+tunnel 11 588 134 614 126 628 124
+room 660 120 46 62
+box 628 84 692 130
+tunnel 13 664 70 672 40 668 8
+
+start 36 256
+exit 669 22
+shoal 60 258 bait 12 16
+shoal 66 246 worker 4 14
+farm 60 230 glowcap 3
+home 34 236 shell 4
+food 74 236 can
+shoal 48 180 bait 10 10
+shoal 56 118 bait 8 8
+shoal 74 76 striker 3 16
+shoal 60 70 worker 3 14
+item 52 58 needle 4
+item 88 58 pebble 4
+food 74 56 jar
+farm 94 58 glowcap 3
+shoal 190 150 bait 18 30
+shoal 170 130 worker 6 24
+shoal 226 146 puffer 2 14
+shoal 206 122 stonehead 2 14
+farm 178 114 glowcap 4
+home 214 114 pot 5
+food 150 124 can
+food 236 124 snus
+item 196 114 smoke 2
+raiders 262 164 raider 3 8
+big 262 32
+item 240 26 bomb 2
+item 282 26 stink 2
+food 262 24 can
+crack 350 30 6
+item 326 32 bomb 1
+camp 382 144 raider 6
+raiders 350 172 brute 1 5
+item 362 146 needle 3
+food 402 146 can
+shoal 388 94 worker 5 24
+shoal 412 86 striker 3 14
+shoal 366 84 stonehead 1 10
+farm 384 70 tubes 4
+home 418 72 boot 5
+food 356 76 can
+item 430 76 bomb 2
+shoal 466 240 bait 16 20
+shoal 470 230 worker 4 16
+shoal 450 236 puffer 1 8
+farm 466 208 kelp 4
+home 490 212 shell 5
+food 446 214 snus
+food 480 208 jar
+camp 542 106 brute 7
+raiders 500 124 raider 2 6
+item 560 108 stink 2
+item 524 108 smoke 2
+big 536 172
+boulder 606 128 7 8
+boss 660 120 jelly

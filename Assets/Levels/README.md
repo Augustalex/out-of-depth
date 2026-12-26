@@ -1,0 +1,43 @@
+# Levels
+
+Each `.txt` file is a level. One thing per line, and `#` starts a comment. Positions are in world units with
+(0, 0) in the lower left corner. The player is about four units long. Preview a level without Unity:
+
+    python3 Tools/preview_level.py Assets/Levels/1_shelf.txt preview.png
+
+## The shape
+
+Everything is rock until it is carved out. Edges are roughened and tunnels bent a little, so nothing has to be exact.
+
+| Line | Meaning |
+| --- | --- |
+| `size w h` | Size of the level |
+| `surface y` | Height of the water's surface |
+| `room x y rx ry` | An oval cave |
+| `box x0 y0 x1 y1` | A square cave, or open sea if it reaches the top |
+| `tunnel width x y x y ...` | A passage along a line |
+| `rock x y rx ry` | An oval rock put back into open water |
+| `wall width x y x y ...` | A ridge or ledge put back along a line |
+
+## The looks
+
+`name`, `subtitle`, `sun` (brightness), `water` and `stone` (red green blue), `seed`, `roughness`, `music`, and `flora`
+followed by the plants that grow there.
+
+## What lives there
+
+| Line | Meaning |
+| --- | --- |
+| `start x y`, `exit x y` | Where the player comes in, and the way out |
+| `shoal x y species count radius` | Wild fish |
+| `raiders x y species count radius` | Enemies on patrol |
+| `camp x y species count` | An enemy home. More enemies come until it is destroyed |
+| `big x y` | A big fish that hunts everyone |
+| `boss x y kind` | The guard of the exit |
+| `farm x y crop places`, `home x y kind places` | Where followers can work and live |
+| `food x y kind`, `item x y kind count` | Things to find |
+| `crack x y radius` | A wall that explosives open |
+| `boulder x y radius strength` | A stone that needs this many followers to move |
+| `hint x y word` | Where a hint is shown |
+
+Things that stand on the ground are placed on the nearest floor below.

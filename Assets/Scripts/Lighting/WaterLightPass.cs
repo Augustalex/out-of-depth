@@ -242,8 +242,10 @@ namespace LightSnack
             Shader.SetGlobalVector(Ids.WaterAbsorb, settings.absorption);
             Shader.SetGlobalFloat(Ids.WaterTime, Time.time);
             // Seen from below, the beams fan out from a sun that follows the viewer, as a distant sun does.
+            WaterLightFeature.Environment around = WaterLightFeature.Surroundings;
+            float surface = around?.SurfaceHeight ?? settings.surfaceHeight;
             Shader.SetGlobalVector(Ids.Sun, new Vector4(camera.transform.position.x + SunOffset,
-                settings.surfaceHeight + SunDistance, settings.surfaceHeight, settings.sunBrightness));
+                surface + SunDistance, surface, settings.sunBrightness * (around?.SunBrightness ?? 1f)));
 
             material.SetVector(Ids.PreviousTraceArea, new Vector4(before.x, before.y, before.width, before.height));
             material.SetVector(Ids.TraceTexel, new Vector4(1f / width, 1f / height, area.height / height));
@@ -317,7 +319,7 @@ namespace LightSnack
         {
             Rect view = WaterLightFeature.ViewArea(frameData.Get<UniversalCameraData>().camera, 1f);
             material.SetVector(ViewArea, new Vector4(view.x, view.y, view.width, view.height));
-            material.SetVector(WaterTint, settings.tint.linear);
+            material.SetVector(WaterTint, (WaterLightFeature.Surroundings?.Tint ?? settings.tint).linear);
             material.SetFloat(Scattering, settings.scattering);
             material.SetFloat(BeamStrength, settings.beams);
             material.SetFloat(SpeckStrength, settings.specks);

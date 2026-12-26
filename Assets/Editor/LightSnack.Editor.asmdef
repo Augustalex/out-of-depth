@@ -1,0 +1,7 @@
+{
+    "name": "LightSnack.Editor",
+    "rootNamespace": "LightSnack.Editing",
+    "references": ["LightSnack", "Unity.Cinemachine", "UnityEngine.UI", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

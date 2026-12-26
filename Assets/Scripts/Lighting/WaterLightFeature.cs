@@ -34,6 +34,20 @@ namespace LightSnack
             [Range(0f, 1f), Tooltip("Strength of the beams in the water")] public float beams = 0.32f;
         }
 
+        /// <summary>What a level changes about the water.</summary>
+        public sealed class Environment
+        {
+            public float SurfaceHeight;
+            public float SunBrightness;
+            public Color Tint;
+        }
+
+        /// <summary>The water of the level being played, or null for the open sea.</summary>
+        public static Environment Surroundings { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetState() => Surroundings = null;
+
         [SerializeField] Shader shader;
         [SerializeField] Settings settings = new();
 

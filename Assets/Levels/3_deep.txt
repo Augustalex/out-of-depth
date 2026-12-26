@@ -1,0 +1,98 @@
+name The Lightless Deep
+subtitle The Warden keeps them
+size 800 290
+surface 700
+sun 0
+water 0.40 0.36 0.62
+stone 0.50 0.40 0.46
+seed 23
+music deep
+flora glowcap tubes bones
+
+room 52 206 38 25
+tunnel 11 84 202 120 186 152 188
+room 200 184 52 34
+rock 184 190 12 5
+rock 220 178 12 5
+# Down to where the monsters are
+tunnel 10 188 154 176 116 200 88
+room 220 68 62 24
+rock 206 74 14 5
+rock 246 66 12 5
+# Up to a hoard
+tunnel 9 232 210 270 240 318 246
+room 348 246 32 18
+# The outer camp
+tunnel 11 248 184 290 172 306 170
+room 342 162 46 31
+rock 342 172 12 5
+# The old garden, behind a cracked wall
+tunnel 7 280 62 320 54 344 60
+room 390 68 52 25
+rock 392 74 12 4
+# The inner camp
+tunnel 10 386 166 420 178 452 170
+room 494 162 46 34
+rock 488 172 13 5
+tunnel 9 432 78 456 102 474 134
+# A vent over everything
+tunnel 7 378 248 432 240 486 222 494 192
+# The headquarters
+tunnel 11 538 164 562 154 586 152
+box 584 112 726 182
+room 654 146 82 46
+room 756 128 26 19
+tunnel 15 726 134 742 130
+
+start 32 208
+exit 757 124
+shoal 60 210 bait 10 14
+shoal 60 200 worker 3 12
+farm 58 186 glowcap 3
+home 34 190 shell 4
+food 72 188 can
+shoal 200 186 bait 14 26
+shoal 186 172 worker 6 22
+shoal 222 192 striker 3 14
+shoal 170 184 puffer 2 10
+farm 188 154 glowcap 4
+home 218 156 pot 5
+food 168 164 can
+food 236 164 jar
+item 204 154 needle 4
+big 200 70
+big 250 72
+shoal 222 52 stonehead 3 18
+item 190 52 bomb 2
+item 252 50 stink 2
+food 220 48 can
+food 176 58 snus
+crack 312 55 6
+item 340 234 bomb 3
+item 352 234 smoke 3
+item 362 234 stink 2
+food 346 232 can
+food 356 232 jar
+boulder 282 174 7 6
+camp 342 134 raider 6
+raiders 318 168 lancer 1 5
+raiders 366 166 brute 1 5
+item 322 136 needle 4
+food 364 136 can
+shoal 390 72 worker 7 26
+shoal 410 62 striker 3 14
+shoal 370 66 stonehead 2 12
+shoal 396 84 puffer 1 8
+farm 380 46 tubes 4
+farm 408 46 glowcap 4
+home 394 44 boot 5
+food 360 54 can
+food 424 54 snus
+camp 494 130 brute 8
+raiders 460 168 lancer 2 6
+item 474 132 bomb 2
+item 512 132 stink 2
+food 498 130 can
+raiders 570 154 lancer 2 5
+boulder 550 160 7 10
+boss 650 150 warden
