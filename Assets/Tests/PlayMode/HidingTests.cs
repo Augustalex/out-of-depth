@@ -113,6 +113,21 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator BadFishDoesNotBiteAHiddenPlayerItBumpsInto()
+        {
+            yield return StartAboveTheFloor();
+            Clump();
+            yield return WaitUntil(() => hiding.IsHidden, 1f, "should hide");
+            var fish = Spawn("BadFish", den + Vector2.left * 7f).GetComponent<Rigidbody2D>();
+            for (float end = Time.time + 2f; Time.time < end;)
+            {
+                yield return new WaitForFixedUpdate();
+                if (hiding.IsHidden) fish.linearVelocity = Vector2.right * 2f;
+                Assert.IsTrue(!hiding.IsHidden || Health.Lives == 3, "should not bite what it can't see");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BlowFishDoesNotPuffUpAtAHiddenPlayer()
         {
             yield return StartAboveTheFloor();

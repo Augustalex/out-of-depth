@@ -137,7 +137,10 @@ namespace LightSnack
         }
 
         public bool CanHurtWith(Collider2D part) =>
-            Kind == CreatureKind.Predator && (biteCollider == null || part == biteCollider);
+            Kind == CreatureKind.Predator && (biteCollider == null || part == biteCollider) && IsOnTheHunt;
+
+        /// <summary>A hunter that has lost track of its prey can bump into it without biting.</summary>
+        bool IsOnTheHunt => hunting == null || Phase is HuntPhase.Stalk or HuntPhase.WindUp or HuntPhase.Lunge;
 
         public void NotifyHurtPlayer() => HurtPlayer?.Invoke();
 

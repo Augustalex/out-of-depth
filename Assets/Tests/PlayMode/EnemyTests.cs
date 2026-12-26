@@ -112,6 +112,24 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator MovingBadFishElsewhereDoesNotBatThePlayerAway()
+        {
+            yield return StartGame();
+            yield return ClearScenery();
+            PlayerBody.position += Vector2.up * 40f;
+            Vector2 start = PlayerBody.position;
+            GameObject fish = Spawn("BadFish", start + Vector2.left * 30f);
+            yield return new WaitForSeconds(0.2f);
+            // The body passes right over the player on the way.
+            fish.GetComponent<Rigidbody2D>().position = start + Vector2.right * 60f;
+            for (float end = Time.time + 0.5f; Time.time < end;)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.Less(PlayerBody.linearVelocity.magnitude, 3f);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BlowFishPuffsUpNearThePlayerAndCalmsDown()
         {
             yield return StartGame();

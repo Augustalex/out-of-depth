@@ -49,10 +49,10 @@ namespace LightSnack
             for (int i = 0; i < bodies.Length; i++)
             {
                 float3 position = spine.Sample(Layout[i].Along * spine.Length, 1f);
-                bodies[i].transform.position = new Vector3(position.x, position.y, 0f);
+                bodies[i].position = new Vector2(position.x, position.y);
+                bodies[i].linearVelocity = Vector2.zero;
                 colliders[i].size = new Vector2(Spacing * spine.Length * 1.2f, 2f * Layout[i].Radius * scale);
             }
-            Physics2D.SyncTransforms();
         }
 
         public void Move(Spine spine, Func<float, float> wave, Vector3 headForward, float pitch)

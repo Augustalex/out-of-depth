@@ -22,6 +22,8 @@ namespace LightSnack
         static readonly Vector2 FinRoot = new(0.62f, -0.06f);
         static readonly Vector2 DrawnFinRoot = RigPiece.FromPixel(301f, 251f);
         const float BodyLength = 3.80f;
+        // Further than this in one physics step means the fish was put somewhere else, not that it swam there.
+        const float LongestStep = 2f;
 
         static readonly int Centres = Shader.PropertyToID("_SpineCentres");
         static readonly int Ups = Shader.PropertyToID("_SpineUps");
@@ -163,8 +165,18 @@ namespace LightSnack
 
             // The head sways against the tail, like in any swimming fish.
             headForward = ForwardFrom(agent.Yaw, pitch + Mathf.Sin(beatPhase + 1.2f) * 2.5f * swing);
-            spine.Follow(NeckPosition(body.position), headForward, maxBend: 0.5f, stiffness: 16f, deltaTime);
-            segments.Move(spine, Wave, headForward, pitch);
+            float3 neck = NeckPosition(body.position);
+            if (math.distance(neck, spine.Joints[0]) > LongestStep)
+            {
+                // Sweeping the solid body across the gap would bat away everything in between.
+                spine.Reset(neck, headForward);
+                segments.Place(spine);
+            }
+            else
+            {
+                spine.Follow(neck, headForward, maxBend: 0.5f, stiffness: 16f, deltaTime);
+                segments.Move(spine, Wave, headForward, pitch);
+            }
             WaterSimulation.AddWake(body.position, velocity, 0.45f * scale);
 
             float closing = JawTarget < jawOpenness ? 0.05f : 0.16f;
