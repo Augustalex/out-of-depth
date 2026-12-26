@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using LightSnack.Levels;
+using UnityEngine;
+
+namespace LightSnack.Colonies
+{
+    /// <summary>A bite of food that followers eat. It sinks slowly, and rots if nobody takes it.</summary>
+    public sealed class Crumb : MonoBehaviour
+    {
+        const float SinkSpeed = 0.5f;
+        const float KeepsFor = 75f;
+
+        static readonly List<Crumb> all = new();
+
+        Vector2 velocity;
+        float spin;
+        float rotAt;
+
+        public Vector2 Position => transform.position;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetState() => all.Clear();
+
+        public static void Scatter(Vector2 place, int count, Transform parent)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                List<Sprite> pictures = GameContent.Numbered<Sprite>("crumb");
+                SpriteRenderer drawn = Pictures.Add(parent, pictures[Random.Range(0, pictures.Count)], place, Random.Range(0.55f, 0.95f), 5);
+                var crumb = drawn.gameObject.AddComponent<Crumb>();
+                crumb.velocity = Random.insideUnitCircle * 4.5f + Vector2.up;
+            }
+        }
+
+        public static Crumb Nearest(Vector2 place, float range)
+        {
+            Crumb best = null;
+            float bestSq = range * range;
+            foreach (Crumb crumb in all)
+            {
+                float distanceSq = (crumb.Position - place).sqrMagnitude;
+                if (distanceSq >= bestSq || !LevelMap.Current.CanSee(place, crumb.Position, 0f)) continue;
+                best = crumb;
+                bestSq = distanceSq;
+            }
+            return best;
+        }
+
+        void OnEnable()
+        {
+            all.Add(this);
+            spin = Random.Range(-60f, 60f);
+            rotAt = Time.time + KeepsFor * Random.Range(0.85f, 1.1f);
+        }
+
+        void OnDisable() => all.Remove(this);
+
+        public void Eat() => Destroy(gameObject);
+
+        void Update()
+        {
+            if (Time.time > rotAt)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            velocity = Vector2.Lerp(velocity, Vector2.down * SinkSpeed, 1f - Mathf.Exp(-2.2f * Time.deltaTime));
+            Vector2 next = Position + velocity * Time.deltaTime;
+            if (LevelMap.Current == null || LevelMap.Current.Distance(next) < 0.3f)
+            {
+                velocity = Vector2.zero;
+                return;
+            }
+            transform.position = next;
+            transform.Rotate(0f, 0f, spin * Time.deltaTime * velocity.magnitude);
+        }
+    }
+}

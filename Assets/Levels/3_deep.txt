@@ -1,5 +1,5 @@
 name The Lightless Deep
-subtitle The Warden keeps them
+subtitle Nothing comes back from here
 size 800 290
 surface 700
 sun 0
@@ -95,4 +95,8 @@ item 512 132 stink 2
 food 498 130 can
 raiders 570 154 lancer 2 5
 boulder 550 160 7 10
+gate 733 132 9
 boss 650 150 warden
+cage 746 137 0
+cage 757 141 1
+cage 768 137 2

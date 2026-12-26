@@ -42,6 +42,15 @@ namespace LightSnack
         TargetDetector? detector;
         HunterTraits? hunting;
         bool sawTarget;
+        Orders? orders;
+        Errand errand;
+
+        struct Orders
+        {
+            public CreatureKind Kind;
+            public CreatureKind KeepsAwayFrom;
+            public float Space;
+        }
 
         public static IReadOnlyList<FishAgent> Active => active;
 
@@ -79,13 +88,14 @@ namespace LightSnack
 
             EntityManager entities = world.EntityManager;
             entity = entities.CreateEntity(typeof(Creature), typeof(CreatureBody), typeof(FishSenses), typeof(FishMotor),
-                typeof(FishBrain), typeof(FishLink));
+                typeof(FishBrain), typeof(FishLink), typeof(Errand));
             entities.SetComponentData(entity, new Creature { Kind = Kind });
             entities.SetComponentData(entity, new CreatureBody { Position = (Vector2)transform.position });
             entities.SetComponentData(entity, ToSenses());
             entities.SetComponentData(entity, movement.ToMotor(fleeSpeedMultiplier, attractionSpeedMultiplier));
             entities.SetComponentData(entity, CreateBrain());
             entities.SetComponentData(entity, new FishLink { Rigidbody = movement.Body, Agent = this });
+            if (orders is { } taken) ApplyOrders(taken);
             if (detector is { } watched) entities.AddComponentData(entity, watched);
             if (hunting is { } traits) AddHunter(traits);
         }
@@ -96,6 +106,54 @@ namespace LightSnack
             if (world is { IsCreated: true }) world.EntityManager.DestroyEntity(entity);
             entity = Entity.Null;
             SeesTarget = sawTarget = false;
+        }
+
+        /// <summary>From now on it only goes where <see cref="Go"/> sends it, and keeps some space around itself.</summary>
+        public void TakeOrders(CreatureKind kind, CreatureKind keepsAwayFrom, float space)
+        {
+            Kind = kind;
+            orders = new Orders { Kind = kind, KeepsAwayFrom = keepsAwayFrom, Space = space };
+            if (entity != Entity.Null) ApplyOrders(orders.Value);
+        }
+
+        /// <summary>False while it is turned off, and when the game is shutting down.</summary>
+        bool IsLive => entity != Entity.Null && world is { IsCreated: true };
+
+        public void Go(in Errand errand)
+        {
+            this.errand = errand;
+            if (IsLive) world.EntityManager.SetComponentData(entity, errand);
+        }
+
+        /// <summary>A burst of speed in one direction.</summary>
+        public void Dash(Vector2 heading, float time)
+        {
+            if (!IsLive) return;
+            var brain = world.EntityManager.GetComponentData<FishBrain>(entity);
+            brain.DashHeading = heading.normalized;
+            brain.DashEndTime = Time.fixedTimeAsDouble + time;
+            world.EntityManager.SetComponentData(entity, brain);
+        }
+
+        void ApplyOrders(Orders taken)
+        {
+            EntityManager entities = world.EntityManager;
+            entities.SetComponentData(entity, new Creature { Kind = taken.Kind });
+            entities.SetComponentData(entity, new FishSenses
+            {
+                Avoid = taken.KeepsAwayFrom, AvoidRange = taken.Space, DecisionInterval = decisionUpdateInterval,
+            });
+            entities.SetComponentData(entity, errand);
+        }
+
+        /// <summary>Changes what attracts it. For hunters, this is what they hunt.</summary>
+        public void HuntFor(CreatureKind prey, float range)
+        {
+            if (!IsLive) return;
+            var senses = world.EntityManager.GetComponentData<FishSenses>(entity);
+            senses.AttractedTo = prey;
+            senses.AttractionRange = range;
+            world.EntityManager.SetComponentData(entity, senses);
         }
 
         /// <summary>Starts raising <see cref="TargetSightChanged"/> for creatures of the given kinds.</summary>
@@ -131,7 +189,7 @@ namespace LightSnack
         }
 
         /// <summary>Hunters are smooth. It is their mouth that is dangerous.</summary>
-        public bool HurtsToTouch => Kind == CreatureKind.Predator && hunting == null;
+        public bool HurtsToTouch => Kind == CreatureKind.Predator && hunting == null && orders == null;
 
         /// <summary>A hunter that has lost track of its prey can bump into it without biting.</summary>
         public bool IsAttacking => Phase is HuntPhase.Stalk or HuntPhase.WindUp or HuntPhase.Lunge;

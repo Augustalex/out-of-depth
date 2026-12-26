@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using LightSnack.Colonies;
+using LightSnack.Items;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -120,6 +122,24 @@ namespace LightSnack
         {
             isHeld = false;
             if (State == MouthState.Open) Enter(MouthState.Closed);
+        }
+
+        public bool HoldsBones => State == MouthState.FullOfBones;
+
+        /// <summary>Spits out the bones it holds.</summary>
+        public void SpitBones()
+        {
+            if (HoldsBones) Spit();
+        }
+
+        /// <summary>Coughs something up from the stomach. Returns where it leaves the lips, or null if the mouth is busy.</summary>
+        public Vector2? Cough()
+        {
+            if (State is not (MouthState.Closed or MouthState.Open)) return null;
+            Enter(MouthState.Spitting);
+            squisher.TriggerSquish(FishSquisher.SquishActionType.Attack);
+            sounds.PlaySpitSound();
+            return (Vector2)rig.Lips.position + Forward * 0.6f;
         }
 
         void BiteDown()
@@ -319,6 +339,7 @@ namespace LightSnack
             {
                 bone.linearVelocity = body.linearVelocity + aim * (spitSpeed * Random.Range(0.85f, 1.1f)) + Random.insideUnitCircle;
                 bone.angularVelocity = Random.Range(-160f, 160f);
+                if (Colony.Current != null) bone.gameObject.AddComponent<ThrownBone>();
             }
             foreach (Collider2D bone in thrown.GetComponentsInChildren<Collider2D>())
             {

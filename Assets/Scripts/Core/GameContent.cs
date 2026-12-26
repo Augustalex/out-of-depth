@@ -32,7 +32,9 @@ namespace LightSnack
                     if (item != null)
                         loaded.byName[(item.GetType(), item.name)] = item;
             }
-            return loaded.byName.TryGetValue((typeof(T), name), out Object found) ? (T)found : null;
+            // The older pictures are sheets with a single sprite, which Unity named with a number.
+            return loaded.byName.TryGetValue((typeof(T), name), out Object found)
+                || loaded.byName.TryGetValue((typeof(T), name + "_0"), out found) ? (T)found : null;
         }
 
         /// <summary>All items called name_1, name_2 and so on.</summary>

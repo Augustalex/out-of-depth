@@ -26,6 +26,11 @@ namespace LightSnack
         [SerializeField] float boostSpeedMultiplier = 1.5f;
         [SerializeField] float boostTime = 5f;
 
+        [Header("Dodge")]
+        [SerializeField] float dodgeSpeed = 21f;
+        [SerializeField, Tooltip("Seconds")] float dodgeTime = 0.26f;
+        [SerializeField, Tooltip("Seconds from one dodge to the next")] float dodgeInterval = 0.85f;
+
         [Header("References")]
         [SerializeField] FishSquisher fishSquisher;
         [SerializeField] FishVisualController fishVisuals;
@@ -52,11 +57,18 @@ namespace LightSnack
         float nextSprintEffectTime;
         float boostEndTime;
         float knockbackEndTime;
+        Vector2 dodge;
+        float dodgeEndTime;
+        float nextDodgeTime;
 
         public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero;
         public bool IsBoosted => Time.time < boostEndTime;
         public bool IsMouthOpen => mouth.IsOpen;
         public bool IsCaught => capture.IsCaught;
+        public Vector2 MouthPosition => mouth.MouthPosition;
+        public Vector2 MoveInput => moveInput;
+        public Vector2 Facing => fishVisuals.FacesRight ? Vector2.right : Vector2.left;
+        public bool IsDodging => Time.time < dodgeEndTime;
 
         void Awake()
         {
@@ -97,6 +109,19 @@ namespace LightSnack
             playerSoundController.PlayDashSound();
         }
 
+        /// <summary>A quick roll out of the way, in the direction it swims. Nothing can hurt it on the way.</summary>
+        public bool TryDodge()
+        {
+            if (IsCaught || !body.simulated || Time.time < nextDodgeTime || health.IsDead) return false;
+            nextDodgeTime = Time.time + dodgeInterval;
+            dodgeEndTime = Time.time + dodgeTime;
+            dodge = (moveInput.sqrMagnitude > 0.04f ? moveInput.normalized : -Facing) * dodgeSpeed;
+            health.Protect(dodgeTime + 0.12f);
+            knockbackEndTime = 0f;
+            fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Dash);
+            return true;
+        }
+
         public void Knockback(Vector2 velocity)
         {
             knockbackEndTime = Time.time + knockbackDuration;
@@ -133,6 +158,13 @@ namespace LightSnack
             // Physics is paused in the happy animation and in the mouth of a big fish.
             if (!body.simulated) return;
             WaterSimulation.AddWake(body.position, body.linearVelocity, WakeRadius);
+            if (IsDodging)
+            {
+                // Rolls all the way around once.
+                body.linearVelocity = dodge * Mathf.Lerp(0.55f, 1f, (dodgeEndTime - Time.time) / dodgeTime);
+                body.angularVelocity = -Mathf.Sign(dodge.x) * 360f / dodgeTime;
+                return;
+            }
             body.angularVelocity = Mathf.DeltaAngle(body.rotation, WantedPitch()) * rotationStabilitySpeed;
             if (Time.time < knockbackEndTime) return;
 

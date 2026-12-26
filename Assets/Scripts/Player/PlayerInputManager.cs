@@ -19,6 +19,8 @@ namespace LightSnack
 
         PlayerInputActions actions;
 
+        public PlayerCameraController Camera => cameraController;
+
         void Awake()
         {
             actions = new PlayerInputActions();
@@ -26,7 +28,10 @@ namespace LightSnack
             actions.Player.Dash.canceled += _ => playerController.SetSprint(false);
             actions.Player.OpenMouth.started += _ => playerController.SetMouthState(true);
             actions.Player.OpenMouth.canceled += _ => playerController.SetMouthState(false);
-            actions.Player.BeHappy.performed += _ => PlayHappy();
+            actions.Player.BeHappy.performed += _ =>
+            {
+                if (HasHappyButton) PlayHappy();
+            };
             actions.Camera.Zoom.performed += context => cameraController.Zoom(context.ReadValue<float>());
         }
 
@@ -46,7 +51,10 @@ namespace LightSnack
                 ? ToMoveInput(touchscreen.primaryTouch.position.ReadValue())
                 : actions.Player.Move.ReadValue<Vector2>());
 
-        void PlayHappy()
+        /// <summary>For when the deep uses the button for other things too.</summary>
+        public bool HasHappyButton { get; set; } = true;
+
+        public void PlayHappy()
         {
             if (!playerController.IsCaught) happyAnimation.PlayAnimation();
         }

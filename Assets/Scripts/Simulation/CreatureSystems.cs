@@ -1,3 +1,4 @@
+using LightSnack.Levels;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -47,16 +48,23 @@ namespace LightSnack.Simulation
 
         NativeParallelMultiHashMap<int2, Neighbour> grid;
         EntityQuery creatures;
+        /// <summary>Stands in for the level where there is only open sea.</summary>
+        NativeArray<float> nothing;
 
         public void OnCreate(ref SystemState state)
         {
             grid = new NativeParallelMultiHashMap<int2, Neighbour>(256, Allocator.Persistent);
+            nothing = new NativeArray<float>(4, Allocator.Persistent);
             creatures = SystemAPI.QueryBuilder().WithAll<Creature, CreatureBody>().Build();
             state.RequireForUpdate<FishBrain>();
         }
 
         [BurstCompile]
-        public void OnDestroy(ref SystemState state) => grid.Dispose();
+        public void OnDestroy(ref SystemState state)
+        {
+            grid.Dispose();
+            nothing.Dispose();
+        }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
@@ -66,6 +74,9 @@ namespace LightSnack.Simulation
             int count = creatures.CalculateEntityCount();
             if (grid.Capacity < count) grid.Capacity = count * 2;
 
+            if (!SystemAPI.TryGetSingleton(out Waters waters) || !waters.IsLevel)
+                waters = new Waters { Distance = nothing, Paths = nothing };
+
             double now = SystemAPI.Time.ElapsedTime;
             state.Dependency = new BuildGridJob { Grid = grid.AsParallelWriter() }
                 .ScheduleParallel(state.Dependency);
@@ -73,7 +84,7 @@ namespace LightSnack.Simulation
                 .ScheduleParallel(state.Dependency);
             state.Dependency = new HuntJob { Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
                 .ScheduleParallel(state.Dependency);
-            state.Dependency = new SwimJob { Grid = grid, Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
+            state.Dependency = new SwimJob { Grid = grid, Waters = waters, Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
                 .ScheduleParallel(state.Dependency);
         }
 
@@ -134,20 +145,30 @@ namespace LightSnack.Simulation
         partial struct SwimJob : IJobEntity
         {
             [ReadOnly] public NativeParallelMultiHashMap<int2, Neighbour> Grid;
+            [ReadOnly] public Waters Waters;
             public double Now;
             public float DeltaTime;
 
             void Execute(Entity self, ref CreatureBody body, ref FishBrain brain, in FishSenses senses,
-                in FishMotor motor)
+                in FishMotor motor, in Errand errand)
             {
                 if (brain.IsDecisionDue(Now))
                 {
                     Perception seen = LookAround(self, body.Position, senses);
+                    brain.Separation = seen.Separation;
                     FishLogic.Decide(senses, motor, body.Position, seen, Now, ref brain);
                     brain.NextDecisionTime = Now + senses.DecisionInterval;
                 }
 
-                body.Velocity = FishLogic.Steer(motor, body.Position, body.Velocity, Now, DeltaTime, ref brain);
+                if (errand.Kind == ErrandKind.None)
+                {
+                    body.Velocity = FishLogic.Steer(motor, body.Position, body.Velocity, Now, DeltaTime, ref brain);
+                    if (Waters.IsLevel) body.Velocity = FishLogic.KeepOffRock(Waters, body.Position, body.Velocity);
+                }
+                else
+                {
+                    body.Velocity = FishLogic.SteerErrand(motor, errand, Waters, body.Position, body.Velocity, Now, DeltaTime, ref brain);
+                }
                 body.AngularVelocity = FishLogic.UprightAngularVelocity(motor, body.RotationDegrees);
             }
 

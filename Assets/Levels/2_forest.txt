@@ -1,5 +1,5 @@
 name The Glowing Forest
-subtitle They went this way
+subtitle Something glows down here
 size 720 306
 surface 420
 sun 0.8
@@ -107,4 +107,5 @@ item 560 108 stink 2
 item 524 108 smoke 2
 big 536 172
 boulder 606 128 7 8
+gate 668 56 8
 boss 660 120 jelly

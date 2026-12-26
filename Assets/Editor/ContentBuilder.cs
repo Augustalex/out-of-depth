@@ -28,6 +28,7 @@ namespace LightSnack.Editing
         {
             ImportArt();
             BuildMaterials();
+            BuildPlantMaterials();
             BuildPlayerPrefab();
             BuildPrefabs();
             ListContent();

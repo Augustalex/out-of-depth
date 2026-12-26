@@ -15,6 +15,9 @@ namespace LightSnack.Simulation
         Predator = 1 << 1,
         Player = 1 << 2,
         PlayerMouth = 1 << 3,
+        Follower = 1 << 4,
+        Raider = 1 << 5,
+        Monster = 1 << 6,
     }
 
     public enum FishBehaviour : byte
@@ -85,10 +88,38 @@ namespace LightSnack.Simulation
         public float2 Wanted;
         /// <summary>How much it holds back: 0 swims at full speed, 1 stands still.</summary>
         public float Restraint;
+        /// <summary>Away from others that are too close, stronger the closer they are.</summary>
+        public float2 Separation;
         public Random Random;
 
         public readonly bool IsDecisionDue(double now) => now >= NextDecisionTime;
         public readonly bool IsDashing(double now) => now < DashEndTime;
+    }
+
+    public enum ErrandKind : byte
+    {
+        /// <summary>Does what its own senses tell it.</summary>
+        None,
+        /// <summary>Swims about near a place.</summary>
+        Wander,
+        /// <summary>Straight to a place.</summary>
+        Go,
+        /// <summary>Along the shortest way through the level.</summary>
+        Path,
+        Halt,
+    }
+
+    /// <summary>Where a fish has decided to go. Takes the place of what its senses would have it do.</summary>
+    public struct Errand : IComponentData
+    {
+        public ErrandKind Kind;
+        /// <summary>Where to go, or the middle of the area to wander in.</summary>
+        public float2 Target;
+        /// <summary>Which of the path finder's goals to swim to.</summary>
+        public int Goal;
+        public float Speed;
+        /// <summary>How far to wander, or how close counts as there.</summary>
+        public float Radius;
     }
 
     /// <summary>Lets a creature react when a target comes into sight.</summary>

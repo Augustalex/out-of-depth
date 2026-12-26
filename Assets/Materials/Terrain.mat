@@ -29,7 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Depth: 3.4
+    - _Depth: 2.2
     - _PaintSize: 21
     - _Response: 1.15
     m_Colors:

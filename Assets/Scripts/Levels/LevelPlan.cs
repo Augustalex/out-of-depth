@@ -82,8 +82,12 @@ namespace LightSnack.Levels
                     throw new FormatException($"Line {i + 1} of the level is wrong: {lines[i]}", problem);
                 }
             }
+            plan.shapes.AddRange(Interiors.Furnish(plan));
             return plan;
         }
+
+        /// <summary>Other music from now on.</summary>
+        public void UseMusic(string piece) => Music = piece;
 
         public Thing Find(string kind)
         {
@@ -119,6 +123,10 @@ namespace LightSnack.Levels
                     ShapeKind kind = words[0] == "wall" ? ShapeKind.Wall : ShapeKind.Tunnel;
                     for (int i = 2; i + 3 < words.Length; i += 2) Add(kind, Point(i), Point(i + 2), Number(1) * 0.5f);
                     break;
+                case "crack":
+                    // Closed until something blows it open.
+                    Add(ShapeKind.Rock, Point(1), Vector2.one * Number(3), 0f);
+                    goto default;
                 default:
                     things.Add(new Thing(words[0], Point(1), words.Length > 3 ? words[3..] : Array.Empty<string>()));
                     break;

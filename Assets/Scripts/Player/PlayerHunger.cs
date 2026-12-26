@@ -1,3 +1,4 @@
+using LightSnack.Colonies;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -24,6 +25,9 @@ namespace LightSnack
             }
         }
 
+        /// <summary>Changes how fast it gets hungry. The deep is a longer journey than the arena.</summary>
+        public float Appetite { get; set; } = 1f;
+
         PlayerCapture capture;
 
         void Awake() => capture = GetComponent<PlayerCapture>();
@@ -34,13 +38,14 @@ namespace LightSnack
         void Update()
         {
             if (playerHealth.IsDead || capture.IsCaught) return;
-            Hunger -= drainRate * Time.deltaTime;
+            Hunger -= drainRate * Appetite * Time.deltaTime;
             if (Hunger <= 0f && playerHealth.TryHurt()) Hunger = hungerAfterStarving;
         }
 
         void OnAte(Edible food)
         {
-            if (food.CompareTag("Fish")) Hunger += fishNutrition;
+            if (food.TryGetComponent(out ColonyFish fish)) Hunger += fish.Species.Nutrition * (fish.IsBaby ? 0.5f : 1f);
+            else if (food.CompareTag("Fish")) Hunger += fishNutrition;
         }
     }
 }

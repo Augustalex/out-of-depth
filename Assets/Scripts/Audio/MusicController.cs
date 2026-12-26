@@ -8,7 +8,7 @@ namespace LightSnack
     /// </summary>
     public sealed class MusicController : MonoBehaviour
     {
-        public enum GameMode { Intro, Normal, Danger }
+        public enum GameMode { Intro, Normal, Danger, Silent }
 
         [Header("Music")]
         [SerializeField] AudioClip introMusic;
@@ -46,7 +46,7 @@ namespace LightSnack
 
         void Update()
         {
-            if (Mode != GameMode.Intro) SwitchMode(IsDangerNear ? GameMode.Danger : GameMode.Normal);
+            if (Mode is not (GameMode.Intro or GameMode.Silent)) SwitchMode(IsDangerNear ? GameMode.Danger : GameMode.Normal);
 
             float step = maxMusicVolume / crossfadeDuration * Time.deltaTime;
             for (int i = 0; i < tracks.Length; i++) Fade(tracks[i], i == (int)Mode ? maxMusicVolume : 0f, step);

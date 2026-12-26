@@ -138,6 +138,23 @@ namespace LightSnack.Levels
             return position;
         }
 
+        /// <summary>Opens a round hole in the rock.</summary>
+        public void Carve(Vector2 centre, float radius)
+        {
+            int2 from = math.max((int2)math.floor((float2)centre - radius - 6f), 4);
+            int2 to = math.min((int2)math.ceil((float2)centre + radius + 6f), Points - 5);
+            NativeArray<half2> pixels = Texture.GetPixelData<half2>(0);
+            for (int y = from.y; y <= to.y; y++)
+            for (int x = from.x; x <= to.x; x++)
+            {
+                int at = y * Points.x + x;
+                float ragged = noise.snoise(new float2(x, y) * 0.35f) * 0.8f;
+                distance[at] = math.max(distance[at], radius + ragged - math.distance(new float2(x, y), centre));
+                pixels[at] = new half2((half)distance[at], (half)sky[at]);
+            }
+            Texture.Apply(false, false);
+        }
+
         internal static float Sample(in NativeArray<float> field, int2 points, float2 position)
         {
             position = math.clamp(position, 0f, (float2)points - 1.001f);

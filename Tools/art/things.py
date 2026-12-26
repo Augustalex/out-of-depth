@@ -246,8 +246,40 @@ def icons():
     c.save("Icons/slot")
 
 
+def stones():
+    c = Canvas(560, seed=12)
+    r = c.random
+    edge = [(280 + np.cos(a) * r.uniform(238, 268), 280 + np.sin(a) * r.uniform(238, 268)) for a in np.linspace(0, 2 * np.pi, 15)[:-1]]
+    line = c.shape(edge, "a5a8a0")
+
+    def paint(d):
+        for _ in range(150):
+            x, y = d.random.uniform(0, 560, 2)
+            shade = mix("c9cbc0", "5f6460", np.clip((y + x * 0.3) / 700 + d.random.normal() * 0.13, 0, 1))
+            a = d.random.uniform(-0.5, 0.25)
+            n = d.random.uniform(50, 130)
+            d.brush([(x - n * np.cos(a), y + n * np.sin(a)), (x, y - 9), (x + n * np.cos(a), y - n * np.sin(a))], shade, d.random.uniform(14, 40), 0.6)
+
+    c.only_inside(line, paint)
+    c.save("Environment/boulder")
+
+    # A puff of cloud, flat like everything else but frayed at the edge.
+    c = Canvas(256, seed=5)
+    for a in np.linspace(0, 2 * np.pi, 12)[:-1]:
+        c.dot(128 + np.cos(a) * 66, 128 + np.sin(a) * 66, c.random.uniform(34, 52), "ffffff")
+    c.dot(128, 128, 84, "ffffff")
+    c.save("Fx/puff")
+
+    # For the thought that somebody was just eaten.
+    c = Canvas(128)
+    c.line([(64, 16), (62, 78)], CHALK, 15)
+    c.dot(63, 104, 10, CHALK)
+    c.save("Icons/icon_shock")
+
+
 items()
 food()
+stones()
 homes()
 enemy_things()
 icons()

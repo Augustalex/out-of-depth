@@ -14,8 +14,14 @@ namespace LightSnack
 
         bool isTaken;
 
+        /// <summary>Asked before it is taken. Something that is too strong to eat returns true, and may bite back.</summary>
+        public System.Func<bool> Resists { get; set; }
+
+        /// <summary>It is between somebody's teeth.</summary>
+        public event System.Action Taken;
+
         /// <summary>Too hard to swallow. It breaks between the teeth instead.</summary>
-        public bool BreaksWhenBitten { get; private set; }
+        public bool BreaksWhenBitten { get; set; }
 
         void Awake() => BreaksWhenBitten = TryGetComponent<ThingEatenAndSpawns>(out _);
 
@@ -34,8 +40,21 @@ namespace LightSnack
         /// <summary>Puts it in the mouth's power: it can't swim or drift any more. Returns false if it is already taken.</summary>
         public bool TryTake()
         {
-            if (isTaken) return false;
+            if (isTaken || Resists != null && Resists()) return false;
+            Take();
+            return true;
+        }
+
+        /// <summary>For mouths that nothing can resist.</summary>
+        public void TakeByForce()
+        {
+            if (!isTaken) Take();
+        }
+
+        void Take()
+        {
             isTaken = true;
+            Taken?.Invoke();
 
             if (TryGetComponent(out FishAgent fish)) fish.enabled = false;
             if (TryGetComponent(out WaterBody drifting)) drifting.enabled = false;
@@ -45,7 +64,6 @@ namespace LightSnack
                 fin.enabled = true;
                 fin.SetSpeed(Panic);
             }
-            return true;
         }
 
         /// <summary>It is gone for good: swallowed, or broken.</summary>

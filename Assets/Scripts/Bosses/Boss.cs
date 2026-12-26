@@ -1,0 +1,200 @@
+using System;
+using System.Collections;
+using LightSnack.Colonies;
+using LightSnack.Items;
+using LightSnack.Levels;
+using UnityEngine;
+
+namespace LightSnack.Bosses
+{
+    /// <summary>
+    /// Guards the way out. It sleeps until the player comes near, fights in turns of warning, attack and rest, and gives
+    /// up the fight when the player is gone.
+    /// </summary>
+    public abstract class Boss : MonoBehaviour
+    {
+        const float GiveUpRange = 75f;
+        const float ViewSize = 21f;
+
+        Coroutine fight;
+
+        public static Boss Current { get; private set; }
+        public Vitals Vitals { get; private set; }
+        public bool IsAwake => fight != null;
+        /// <summary>Open to attacks. Otherwise it takes much less damage.</summary>
+        public bool IsExposed { get; protected set; }
+
+        /// <summary>Nothing gets through at all.</summary>
+        protected bool IsUntouchable
+        {
+            get => !Vitals.CanBeSeen;
+            set => Vitals.CanBeSeen = !value;
+        }
+
+        protected Vector2 Lair { get; private set; }
+        protected static Colony Colony => Colony.Current;
+        protected static Vector2 Leader => Colony.Current.LeaderPosition;
+        protected static LevelMap Map => LevelMap.Current;
+        /// <summary>From 0, unhurt, to 1, almost dead.</summary>
+        protected float Rage => 1f - Vitals.Part;
+
+        protected abstract string Title { get; }
+        protected abstract float Health { get; }
+        protected abstract float Radius { get; }
+        protected virtual Side Side => Side.Monsters;
+        protected virtual float Armour => 0.35f;
+        protected virtual float WakeRange => 30f;
+        protected virtual string Music => "boss";
+
+        public static event Action<Boss> Defeated;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetState()
+        {
+            Current = null;
+            Defeated = null;
+        }
+
+        public static Boss Create(Transform parent, Vector2 place, string kind)
+        {
+            var made = new GameObject("Boss " + kind);
+            made.transform.SetParent(parent, false);
+            made.transform.position = place;
+            Boss boss = kind switch
+            {
+                "crab" => made.AddComponent<PotCrab>(),
+                "jelly" => made.AddComponent<StormJelly>(),
+                "warden" => made.AddComponent<Warden>(),
+                _ => throw new ArgumentException($"There is no boss called {kind}"),
+            };
+            boss.SetUp(place);
+            return boss;
+        }
+
+        void SetUp(Vector2 place)
+        {
+            Current = this;
+            Lair = place;
+            Vitals = gameObject.AddComponent<Vitals>().SetUp(Side, Health, Radius);
+            Vitals.Armour = (damage, _) =>
+            {
+                if (IsUntouchable) Sounds.Play("tick", transform.position, 0.5f, 0.5f);
+                return !IsAwake || IsUntouchable ? 0f : IsExposed ? damage : damage * Armour;
+            };
+            Vitals.Died += _ => StartCoroutine(Fall());
+            Build();
+        }
+
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
+        }
+
+        protected abstract void Build();
+        protected abstract IEnumerator Fight();
+        /// <summary>Back to how it was before the fight.</summary>
+        protected abstract void Calm();
+        /// <summary>Falls apart, in its own way.</summary>
+        protected abstract IEnumerator Die();
+
+        protected virtual void Update()
+        {
+            if (Vitals.IsDead || Colony == null) return;
+            float distance = Vector2.Distance(Leader, transform.position);
+            var health = Colony.Player.GetComponent<PlayerHealth>();
+            if (!IsAwake && !health.IsDead && distance < WakeRange && Map.CanSee(Leader, transform.position, 0f)) Wake();
+            else if (IsAwake && (distance > GiveUpRange || health.IsDead)) Sleep();
+        }
+
+        void Wake()
+        {
+            Hud.Current.ShowBoss(Vitals, Title);
+            Score.Current.Play(Music, 0.8f, fromStart: true);
+            Colony.Player.GetComponent<PlayerInputManager>().Camera.AtLeast = ViewSize;
+            Sounds.Play("roar", transform.position);
+            Shake.Add(0.6f);
+            fight = StartCoroutine(Fight());
+        }
+
+        void Sleep()
+        {
+            StopAllCoroutines();
+            fight = null;
+            IsExposed = IsUntouchable = false;
+            Vitals.Heal(float.MaxValue);
+            LetGo();
+            Calm();
+        }
+
+        void LetGo()
+        {
+            Hud.Current.ShowBoss(null, "");
+            Colony.Player.GetComponent<PlayerInputManager>().Camera.AtLeast = 0f;
+        }
+
+        IEnumerator Fall()
+        {
+            if (fight != null) StopCoroutine(fight);
+            IsExposed = false;
+            LetGo();
+            Score.Current.Play("", 0.6f);
+            Colony.Player.GetComponent<PlayerHealth>().Protect(6f);
+            Sounds.Play("roar", transform.position, 1f, 0.75f);
+            Sounds.Play("deep_boom", 0.8f);
+            Shake.Add(1f);
+            // The moment the last hit lands.
+            Time.timeScale = 0.25f;
+            yield return new WaitForSecondsRealtime(0.55f);
+            Time.timeScale = 1f;
+            yield return Die();
+            Crumb.Scatter(transform.position, 24, transform.parent);
+            Sounds.Play("conquered", 0.9f);
+            Gate.OpenAll();
+            Defeated?.Invoke(this);
+            Destroy(gameObject);
+        }
+
+        // ---- Tools for attacks ----
+
+        /// <summary>Hurts everyone on the player's side near a place. The player loses a life, and others take the damage.</summary>
+        protected int Strike(Vector2 place, float radius, float damage)
+        {
+            int count = 0;
+            for (int i = Vitals.Active.Count - 1; i >= 0; i--)
+            {
+                if (i >= Vitals.Active.Count) continue;
+                Vitals other = Vitals.Active[i];
+                if (other.IsDead || !Vitals.AreEnemies(Side, other.Side) || Vector2.Distance(other.Position, place) > radius + other.Radius) continue;
+                if (other.TakeHit(damage, Vitals, place) > 0f) count++;
+            }
+            return count;
+        }
+
+        /// <summary>A ring that hurts whoever its edge passes, unless they dodge through it or stand behind rock.</summary>
+        protected IEnumerator Shockwave(Vector2 centre, float reach, float speed, float damage, Color colour, bool followsFloor = false)
+        {
+            LineRenderer ring = Splash.Ring(transform.parent, 72, colour, 0.9f);
+            var alreadyHit = new System.Collections.Generic.HashSet<Vitals>();
+            for (float radius = 2f; radius < reach; radius += speed * Time.deltaTime)
+            {
+                float left = 1f - radius / reach;
+                Splash.SetRing(ring, centre, radius, 0.03f, Time.time * 20f);
+                Color faded = colour;
+                faded.a *= Mathf.Clamp01(left * 2.5f);
+                ring.startColor = ring.endColor = faded;
+                for (int i = Vitals.Active.Count - 1; i >= 0; i--)
+                {
+                    if (i >= Vitals.Active.Count) continue;
+                    Vitals other = Vitals.Active[i];
+                    if (other.IsDead || alreadyHit.Contains(other) || !Vitals.AreEnemies(Side, other.Side)) continue;
+                    if (Mathf.Abs(Vector2.Distance(other.Position, centre) - radius) > 0.7f + other.Radius * 0.5f) continue;
+                    if (!Map.CanSee(centre, other.Position, 0f)) continue;
+                    alreadyHit.Add(other);
+                    other.TakeHit(damage, Vitals, centre);
+                }
+                yield return null;
+            }
+            Destroy(ring.gameObject);
+        }
+    }
+}

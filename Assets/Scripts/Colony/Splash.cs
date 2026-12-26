@@ -1,0 +1,122 @@
+using System.Collections;
+using UnityEngine;
+
+namespace LightSnack.Colonies
+{
+    /// <summary>Short-lived effects: blood, bones, blasts and rings.</summary>
+    public static class Splash
+    {
+        public static void Blood(Vector2 place, float amount)
+        {
+            int count = Mathf.Clamp(Mathf.RoundToInt(amount * 1.5f), 1, 8);
+            for (int i = 0; i < count; i++)
+                GlobalItemSpawner.Spawn(GameContent.Get<GameObject>("Blood"), place + Random.insideUnitCircle * 0.5f, 360f, Random.Range(0.5f, 1.1f));
+        }
+
+        public static void Bones(ColonyFish fish)
+        {
+            if (!fish.TryGetComponent(out FishEaten eaten) || eaten.BoneTemplate == null) return;
+            GameObject bones = GlobalItemSpawner.Spawn(eaten.BoneTemplate, fish.Position, 40f);
+            if (bones != null) bones.transform.localScale = eaten.BoneScale;
+        }
+
+        /// <summary>A ring that grows and fades.</summary>
+        public static void Ring(Vector2 place, float radius, Color colour, float time = 0.5f, float width = 0.25f)
+        {
+            LineRenderer ring = Ring(null, 48, colour, width);
+            ring.gameObject.AddComponent<Runner>().StartCoroutine(Grow());
+
+            IEnumerator Grow()
+            {
+                for (float t = 0f; t < 1f; t += Time.deltaTime / time)
+                {
+                    float eased = 1f - (1f - t) * (1f - t);
+                    SetRing(ring, place, radius * eased);
+                    Color faded = colour;
+                    faded.a *= 1f - t;
+                    ring.startColor = ring.endColor = faded;
+                    ring.widthMultiplier = width * (1.2f - t);
+                    yield return null;
+                }
+                Object.Destroy(ring.gameObject);
+            }
+        }
+
+        public static LineRenderer Ring(Transform parent, int points, Color colour, float width)
+        {
+            var ring = new GameObject("Ring").AddComponent<LineRenderer>();
+            ring.transform.SetParent(parent, false);
+            ring.useWorldSpace = true;
+            ring.loop = true;
+            ring.positionCount = points;
+            ring.sharedMaterial = GameContent.Get<Material>("Glow Line");
+            ring.startColor = ring.endColor = colour;
+            ring.widthMultiplier = width;
+            ring.sortingLayerName = "Light";
+            ring.sortingOrder = 20;
+            return ring;
+        }
+
+        public static void SetRing(LineRenderer ring, Vector2 place, float radius, float wobble = 0f, float phase = 0f)
+        {
+            int count = ring.positionCount;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = i * 2f * Mathf.PI / count;
+                float reach = radius * (1f + wobble * Mathf.Sin(angle * 5f + phase));
+                ring.SetPosition(i, place + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach);
+            }
+        }
+
+        /// <summary>A flash of light in the water.</summary>
+        public static void Flash(Vector2 place, Color colour, float strength, float range, float time)
+        {
+            var lamp = new GameObject("Flash").AddComponent<WaterLamp>();
+            lamp.transform.position = place;
+            lamp.Configure(colour, strength, 1.2f, range);
+            lamp.gameObject.AddComponent<Runner>().StartCoroutine(Fade());
+
+            IEnumerator Fade()
+            {
+                for (float t = 0f; t < 1f; t += Time.deltaTime / time)
+                {
+                    lamp.Brightness = (1f - t) * (1f - t);
+                    yield return null;
+                }
+                Object.Destroy(lamp.gameObject);
+            }
+        }
+
+        /// <summary>Pieces of something that broke.</summary>
+        public static void Debris(Vector2 place, Color colour, int count, float speed, float size)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                SpriteRenderer piece = Pictures.Add(null, "item_pebble", place + Random.insideUnitCircle * size, Random.Range(0.25f, 0.9f) * size * 0.5f, 30);
+                piece.color = colour;
+                piece.gameObject.AddComponent<Runner>().StartCoroutine(Fall(piece, Random.insideUnitCircle * speed + Vector2.up * speed * 0.3f));
+            }
+
+            static IEnumerator Fall(SpriteRenderer piece, Vector2 velocity)
+            {
+                float spin = Random.Range(-240f, 240f), time = Random.Range(1.4f, 2.6f);
+                Color colour = piece.color;
+                for (float t = 0f; t < time; t += Time.deltaTime)
+                {
+                    velocity = Vector2.Lerp(velocity, Vector2.down * 2.5f, 1f - Mathf.Exp(-2.4f * Time.deltaTime));
+                    piece.transform.position += (Vector3)velocity * Time.deltaTime;
+                    piece.transform.Rotate(0f, 0f, spin * Time.deltaTime);
+                    colour.a = Mathf.Clamp01((time - t) * 2f);
+                    piece.color = colour;
+                    yield return null;
+                }
+                Object.Destroy(piece.gameObject);
+            }
+        }
+
+        /// <summary>Something to run coroutines on.</summary>
+        public sealed class Runner : MonoBehaviour
+        {
+        }
+    }
+}

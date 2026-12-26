@@ -33,6 +33,14 @@ namespace LightSnack.Levels
             return stage;
         }
 
+        /// <summary>Blows a hole in the rock.</summary>
+        public void Carve(Vector2 centre, float radius)
+        {
+            Map.Carve(centre, radius);
+            GetComponent<TerrainView>().Reshape(centre, radius + 2f);
+            Paths.Refresh();
+        }
+
         void AddRoof()
         {
             var roof = gameObject.AddComponent<BoxCollider2D>();

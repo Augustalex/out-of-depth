@@ -1,3 +1,4 @@
+using LightSnack.Levels;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -67,6 +68,7 @@ namespace LightSnack.Simulation
     {
         const float FleeLookAhead = 4.5f;
         const float AvoidLookAhead = 1f;
+        const float RockClearance = 1.6f;
         public const float LeaveRangeFactor = 1.1f;
 
         /// <summary>Priority: flee, then keep distance, then approach something tasty, then wander.</summary>
@@ -119,6 +121,65 @@ namespace LightSnack.Simulation
             float acceleration = isDashing ? motor.Acceleration * 2f : motor.Acceleration;
             float smoothTime = 1f / math.max(isSlowingDown ? motor.Deceleration : acceleration, 0.01f);
             return SmoothDamp(velocity, desired, ref brain.SmoothVelocity, smoothTime, deltaTime);
+        }
+
+        /// <summary>Speeds up towards what it wants, bending off before it swims into rock.</summary>
+        public static float2 SteerErrand(in FishMotor motor, in Errand errand, in Waters waters, float2 position,
+            float2 velocity, double now, float deltaTime, ref FishBrain brain)
+        {
+            bool isDashing = brain.IsDashing(now);
+            float2 desired = isDashing ? brain.DashHeading * motor.DashSpeed : ErrandVelocity(motor, errand, waters, position, now, ref brain);
+            if (!isDashing) desired += brain.Separation * math.max(errand.Speed, motor.IdleSpeed) * 0.8f;
+            if (waters.IsLevel) desired = KeepOffRock(waters, position, desired);
+            if (errand.Kind == ErrandKind.Wander) brain.WanderHeading = math.normalizesafe(desired, brain.WanderHeading);
+            brain.Wanted = desired;
+
+            bool isSlowingDown = math.lengthsq(desired) < math.lengthsq(velocity);
+            float smoothTime = 1f / math.max(isDashing ? motor.Acceleration * 3f : isSlowingDown ? motor.Deceleration : motor.Acceleration, 0.01f);
+            return SmoothDamp(velocity, desired, ref brain.SmoothVelocity, smoothTime, deltaTime);
+        }
+
+        static float2 ErrandVelocity(in FishMotor motor, in Errand errand, in Waters waters, float2 position, double now,
+            ref FishBrain brain)
+        {
+            float2 toTarget = errand.Target - position;
+            float distance = math.length(toTarget);
+            switch (errand.Kind)
+            {
+                case ErrandKind.Wander:
+                    if (now >= brain.NextWanderTime)
+                    {
+                        float2 heading = brain.Random.NextFloat2Direction() * new float2(1f, 0.55f);
+                        // The further out it is, the more it wants back.
+                        heading += math.normalizesafe(toTarget) * math.saturate(distance / math.max(errand.Radius, 1f) - 0.35f) * 2.2f;
+                        brain.WanderHeading = math.normalizesafe(heading, new float2(1f, 0f));
+                        brain.NextWanderTime = now + motor.WanderInterval * brain.Random.NextFloat(0.4f, 1.2f);
+                    }
+                    return brain.WanderHeading * errand.Speed;
+                case ErrandKind.Go:
+                    return math.normalizesafe(toTarget) * errand.Speed * math.saturate((distance - errand.Radius) / 1.5f);
+                case ErrandKind.Path:
+                    return waters.WayTo(errand.Goal, position) * errand.Speed;
+                default:
+                    return 0f;
+            }
+        }
+
+        /// <summary>Slides along rock and the surface in place of swimming into them.</summary>
+        public static float2 KeepOffRock(in Waters waters, float2 position, float2 desired)
+        {
+            float2 ahead = position + math.normalizesafe(desired) * 0.9f;
+            float room = waters.RoomAt(ahead);
+            if (room < RockClearance)
+            {
+                float2 away = waters.AwayFromRock(ahead);
+                float closeness = math.saturate((RockClearance - room) / RockClearance);
+                float into = math.min(math.dot(desired, away), 0f);
+                desired += away * (closeness * 1.6f - into * math.saturate(closeness * 1.8f));
+            }
+            float below = waters.Surface - ahead.y;
+            if (below < RockClearance && desired.y > 0f) desired.y *= math.saturate(below / RockClearance);
+            return desired;
         }
 
         static float2 DesiredSwimVelocity(in FishMotor motor, float2 position, double now, ref FishBrain brain)

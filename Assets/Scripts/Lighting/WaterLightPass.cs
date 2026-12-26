@@ -47,6 +47,7 @@ namespace LightSnack
         readonly WaterLightFeature.Settings settings;
         readonly Vector4[] places = new Vector4[MaxLights];
         readonly Vector4[] colours = new Vector4[MaxLights];
+        readonly float[] strengths = new float[MaxLights];
         readonly RTHandle[] light = new RTHandle[2];
         readonly RTHandle[] direction = new RTHandle[2];
         Camera historyCamera;
@@ -257,16 +258,35 @@ namespace LightSnack
             int count = 0;
             foreach (WaterLamp lamp in WaterLamp.Active)
             {
-                if (count == MaxLights) break;
                 Vector4 colour = lamp.Light;
-                if (colour.x + colour.y + colour.z <= 0.001f || !Reaches(lamp, area)) continue;
+                float strength = colour.x + colour.y + colour.z;
+                if (strength <= 0.001f || !Reaches(lamp, area)) continue;
+
+                // The ones that matter most to the picture, when there are more than fit.
+                strength *= lamp.Range / (5f + Vector2.Distance(lamp.Position, area.center));
+                int slot = count;
+                if (count < MaxLights) count++;
+                else
+                {
+                    slot = Weakest();
+                    if (strengths[slot] >= strength) continue;
+                }
                 Vector2 position = lamp.Position;
-                places[count] = new Vector4(position.x, position.y, lamp.Size, lamp.Range);
-                colours[count++] = colour;
+                places[slot] = new Vector4(position.x, position.y, lamp.Size, lamp.Range);
+                colours[slot] = colour;
+                strengths[slot] = strength;
             }
             material.SetInteger(Ids.LightCount, count);
             material.SetVectorArray(Ids.LightPlaces, places);
             material.SetVectorArray(Ids.LightColours, colours);
+        }
+
+        int Weakest()
+        {
+            int weakest = 0;
+            for (int i = 1; i < MaxLights; i++)
+                if (strengths[i] < strengths[weakest]) weakest = i;
+            return weakest;
         }
 
         static bool Reaches(WaterLamp lamp, Rect area)

@@ -18,13 +18,14 @@ namespace LightSnack
 
         MaterialPropertyBlock properties;
         float brightness = 1f;
+        float boost = 1f;
 
         public static IReadOnlyList<WaterLamp> Active => active;
 
         public Vector2 Position => transform.position;
         public float Size => size;
         public float Range => range;
-        public Vector4 Light => (Vector4)colour.linear * (intensity * brightness);
+        public Vector4 Light => (Vector4)colour.linear * (intensity * brightness * boost);
 
         /// <summary>Multiplies the light: 1 is normal and 0 is off.</summary>
         public float Brightness
@@ -34,6 +35,18 @@ namespace LightSnack
             {
                 if (Mathf.Approximately(brightness, value)) return;
                 brightness = value;
+                UpdateSprite();
+            }
+        }
+
+        /// <summary>Multiplies the brightness, for a while. Separate, so that hiding and shining don't fight over it.</summary>
+        public float Boost
+        {
+            get => boost;
+            set
+            {
+                if (Mathf.Approximately(boost, value)) return;
+                boost = value;
                 UpdateSprite();
             }
         }
@@ -63,7 +76,7 @@ namespace LightSnack
             if (glowingSprite == null) return;
             properties ??= new MaterialPropertyBlock();
             glowingSprite.GetPropertyBlock(properties);
-            properties.SetFloat(Emission, spriteGlow * brightness);
+            properties.SetFloat(Emission, spriteGlow * brightness * boost);
             glowingSprite.SetPropertyBlock(properties);
         }
     }

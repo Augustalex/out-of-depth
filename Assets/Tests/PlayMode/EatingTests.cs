@@ -135,7 +135,8 @@ namespace LightSnack.Tests
             Assert.IsFalse(bulb.activeSelf, "the light should go out");
             Assert.AreEqual(Vector3.one, Player.transform.localScale);
             yield return new WaitForFixedUpdate();
-            Assert.Greater(PlayerBody.linearVelocity.x, 8f, "should be spat out forwards");
+            float forwards = rig.FacesRight ? 1f : -1f; // It may have caught the player on its way back.
+            Assert.Greater(PlayerBody.linearVelocity.x * forwards, 8f, "should be spat out forwards");
 
             yield return new WaitForSeconds(1.2f);
             Assert.AreEqual(2, Health.Lives, "should be invulnerable for a while");

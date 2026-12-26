@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -23,12 +24,15 @@ namespace LightSnack.Levels
         Transform back;
         Transform eye;
         Camera view;
+        LevelMap map;
+        readonly Dictionary<int2, GameObject> pieces = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() => Shader.SetGlobalFloat(HasLevel, 0f);
 
         public void Show(LevelMap map, LevelPlan plan, Material rock, Material walls)
         {
+            this.map = map;
             Shader.SetGlobalTexture(Shape, map.Texture);
             Shader.SetGlobalVector(ShapeSize, new Vector4(map.Points.x, map.Points.y, map.Surface, 0f));
             Shader.SetGlobalColor(RockColour, plan.Rock);
@@ -42,7 +46,7 @@ namespace LightSnack.Levels
             back = CreateSheetObject("Cave Walls", sheet, walls, "Background", 5);
             for (int y = 0; y < map.Points.y - 1; y += TerrainOutline.PieceSize)
             for (int x = 0; x < map.Points.x - 1; x += TerrainOutline.PieceSize)
-                AddCollider(map, new int2(x, y));
+                AddCollider(new int2(x, y));
         }
 
         void OnDestroy() => Shader.SetGlobalFloat(HasLevel, 0f);
@@ -56,12 +60,26 @@ namespace LightSnack.Levels
             front.localScale = back.localScale = size;
         }
 
-        void AddCollider(LevelMap map, int2 corner)
+        /// <summary>Makes the rock around a place solid in its new shape.</summary>
+        public void Reshape(Vector2 centre, float radius)
+        {
+            int2 from = (int2)math.floor(((float2)centre - radius) / TerrainOutline.PieceSize) * TerrainOutline.PieceSize;
+            for (int y = from.y; y <= centre.y + radius; y += TerrainOutline.PieceSize)
+            for (int x = from.x; x <= centre.x + radius; x += TerrainOutline.PieceSize)
+            {
+                var corner = new int2(x, y);
+                if (pieces.Remove(corner, out GameObject old)) Destroy(old);
+                AddCollider(corner);
+            }
+        }
+
+        void AddCollider(int2 corner)
         {
             var loops = TerrainOutline.Trace(map, corner);
             if (loops.Count == 0) return;
             var piece = new GameObject($"Rock {corner.x} {corner.y}");
             piece.transform.SetParent(transform, false);
+            pieces[corner] = piece;
             var shape = piece.AddComponent<PolygonCollider2D>();
             shape.pathCount = loops.Count;
             for (int i = 0; i < loops.Count; i++) shape.SetPath(i, loops[i]);

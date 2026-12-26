@@ -77,6 +77,13 @@ namespace LightSnack.Levels
             Solve(goal);
         }
 
+        /// <summary>Looks at the level again after its rock has changed.</summary>
+        public void Refresh()
+        {
+            Survey();
+            SolveAll();
+        }
+
         /// <summary>Closes off a round area until the block is removed.</summary>
         public Block AddBlock(Vector2 centre, float radius)
         {

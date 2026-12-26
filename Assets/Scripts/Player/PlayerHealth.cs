@@ -24,6 +24,9 @@ namespace LightSnack
         public int Lives { get; private set; }
         public bool IsDead => Lives <= 0;
         public bool CanBeHurt => !IsDead && Time.time >= invulnerableUntil;
+        public bool CanHeal => !IsDead && Lives < maxLives;
+        /// <summary>Whether death shows the end screen. The deep has its own way of going on.</summary>
+        public bool EndsGame { get; set; } = true;
 
         public event Action Died;
 
@@ -56,6 +59,26 @@ namespace LightSnack
             return true;
         }
 
+        public void Heal()
+        {
+            if (!CanHeal) return;
+            Lives++;
+            uiLifeController.ShowLives(Lives);
+        }
+
+        /// <summary>Back to life, with all its lives.</summary>
+        public void Revive()
+        {
+            Lives = maxLives;
+            invulnerableUntil = Time.time + hurtCooldown;
+            objectToDisable.SetActive(true);
+            GetComponent<PlayerInputManager>().enabled = true;
+            uiLifeController.ShowLives(Lives);
+        }
+
+        /// <summary>Nothing hurts for this long.</summary>
+        public void Protect(float seconds) => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
+
         IEnumerator BlinkLight()
         {
             objectToDisable.SetActive(false);
@@ -68,8 +91,11 @@ namespace LightSnack
             StopAllCoroutines();
             objectToDisable.SetActive(false);
             GetComponent<PlayerInputManager>().enabled = false;
-            endScreen.SetActive(true);
-            musicController.SwitchMode(MusicController.GameMode.Intro);
+            if (EndsGame)
+            {
+                endScreen.SetActive(true);
+                musicController.SwitchMode(MusicController.GameMode.Intro);
+            }
             Died?.Invoke();
         }
     }

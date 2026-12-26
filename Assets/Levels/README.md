@@ -33,7 +33,9 @@ followed by the plants that grow there.
 | `raiders x y species count radius` | Enemies on patrol |
 | `camp x y species count` | An enemy home. More enemies come until it is destroyed |
 | `big x y` | A big fish that hunts everyone |
-| `boss x y kind` | The guard of the exit |
+| `boss x y kind` | The guard of the exit: `crab`, `jelly` or `warden` |
+| `gate x y radius` | A stone that breaks when the boss falls |
+| `cage x y number` | Somebody waits in there |
 | `farm x y crop places`, `home x y kind places` | Where followers can work and live |
 | `food x y kind`, `item x y kind count` | Things to find |
 | `crack x y radius` | A wall that explosives open |
