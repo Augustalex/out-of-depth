@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 81eea5d8b415f421eb64ec6d64e276a6
+guid: 31c551f7308aa4840b9f4aa7f89d7cc4
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5962139248363746689
-    second: home_shell_0
+      213: -4433096409961655645
+    second: icon_berry_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -48,7 +48,7 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
@@ -102,13 +102,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: home_shell_0
+      name: icon_berry_0
       rect:
         serializedVersion: 2
-        x: 24
-        y: 0
-        width: 646
-        height: 502
+        x: 19
+        y: 8
+        width: 92
+        height: 112
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 185b220ce06cdb250800000000000000
-      internalID: 5962139248363746689
+      spriteID: 3a21d2d7d4a7a72c0800000000000000
+      internalID: -4433096409961655645
       vertices: []
       indices: 
       edges: []
@@ -137,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      home_shell_0: 5962139248363746689
+      icon_berry_0: -4433096409961655645
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: drawn

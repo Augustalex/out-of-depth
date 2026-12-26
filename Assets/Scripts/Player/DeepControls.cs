@@ -16,7 +16,7 @@ namespace LightSnack
         InputAction spit;
         InputAction next;
         InputAction previous;
-        InputAction act;
+        InputAction ram;
         InputAction stay;
         InputAction map;
         InputAction zoom;
@@ -27,8 +27,7 @@ namespace LightSnack
         /// <summary>Whether the last thing touched was a gamepad.</summary>
         public static bool UsesGamepad { get; private set; }
 
-        /// <summary>Do what can be done here: feast, or ram a boulder.</summary>
-        public event Action Act;
+        public event Action Ram;
         public event Action Map;
 
         /// <summary>From -1 to 1: how fast to zoom out.</summary>
@@ -44,7 +43,7 @@ namespace LightSnack
             ("dodge", false) => "C", ("dodge", true) => "B",
             ("spit", false) => "V", ("spit", true) => "X",
             ("browse", false) => "Q", ("browse", true) => "LB",
-            ("act", false) => "E", ("act", true) => "Y",
+            ("ram", false) => "E", ("ram", true) => "Y",
             ("stay", false) => "R", ("stay", true) => "RT",
             ("map", false) => "M", ("map", true) => "SELECT",
             ("mouth", false) => "SPACE", ("mouth", true) => "A",
@@ -67,7 +66,7 @@ namespace LightSnack
             spit = Button("<Keyboard>/v", "<Keyboard>/j", "<Mouse>/leftButton", "<Gamepad>/buttonWest");
             next = Button("<Keyboard>/tab", "<Keyboard>/q", "<Gamepad>/leftShoulder", "<Gamepad>/dpad/right");
             previous = Button("<Gamepad>/dpad/left");
-            act = Button("<Keyboard>/e", "<Gamepad>/buttonNorth");
+            ram = Button("<Keyboard>/e", "<Gamepad>/buttonNorth");
             stay = Pressure("<Keyboard>/r", "<Mouse>/middleButton", "<Gamepad>/rightTrigger");
             map = Button("<Keyboard>/m", "<Gamepad>/select");
             happy = Button("<Keyboard>/h", "<Gamepad>/dpad/down");
@@ -81,7 +80,7 @@ namespace LightSnack
             spit.performed += _ => stomach.Spit();
             next.performed += _ => stomach.Browse(1);
             previous.performed += _ => stomach.Browse(-1);
-            act.performed += _ => Act?.Invoke();
+            ram.performed += _ => Ram?.Invoke();
             map.performed += _ => Map?.Invoke();
             happy.performed += _ => basics.PlayHappy();
         }
@@ -97,7 +96,7 @@ namespace LightSnack
             return action;
         }
 
-        InputAction[] All => new[] { shine, dodge, spit, next, previous, act, stay, map, zoom, happy };
+        InputAction[] All => new[] { shine, dodge, spit, next, previous, ram, stay, map, zoom, happy };
 
         static bool HasDepth(InputAction action) => action.activeControl?.device is Gamepad;
 

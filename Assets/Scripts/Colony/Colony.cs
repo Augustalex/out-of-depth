@@ -10,6 +10,8 @@ namespace LightSnack.Colonies
     {
         public const int MostFollowers = 40;
         const float PathInterval = 0.5f;
+        /// <summary>How close to berries the leader has to be for the others to go and eat, and to keep eating.</summary>
+        const float MealRange = 14f, LongestMealRange = 20f;
 
         readonly List<ColonyFish> followers = new();
         Rigidbody2D leader;
@@ -34,6 +36,8 @@ namespace LightSnack.Colonies
         public Vector2 Heading { get; private set; } = Vector2.right;
         /// <summary>The path finder's goal at the leader.</summary>
         public int LeaderGoal { get; private set; }
+        /// <summary>Where followers go to eat now, or null.</summary>
+        public BerryPatch Berries { get; private set; }
         /// <summary>A boulder or other thing that the followers have been told to attack.</summary>
         public Vitals Target { get; set; }
 
@@ -81,6 +85,7 @@ namespace LightSnack.Colonies
         {
             followers.Clear();
             Target = null;
+            Berries = null;
             Reputation.Forget();
             pathPlace = LeaderPosition;
             LeaderGoal = PathFinder.Current.AddGoal(LeaderPosition);
@@ -162,6 +167,8 @@ namespace LightSnack.Colonies
             if (LevelMap.Current == null || leader == null) return;
             Reputation.Update(Time.deltaTime);
             if (Target != null && Target.IsDead) Target = null;
+            if (Berries == null || !Berries.HasFood || Vector2.Distance(Berries.Middle, LeaderPosition) > LongestMealRange)
+                Berries = BerryPatch.Nearest(LeaderPosition, MealRange);
 
             if (LeaderVelocity.sqrMagnitude > 1f)
             {

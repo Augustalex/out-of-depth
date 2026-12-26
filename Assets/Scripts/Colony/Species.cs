@@ -6,7 +6,7 @@ namespace LightSnack.Colonies
     {
         /// <summary>Tiny, and mostly food.</summary>
         Bait,
-        /// <summary>Ordinary fish. They fill the homes and follow in numbers.</summary>
+        /// <summary>Ordinary fish. They follow in numbers.</summary>
         Worker,
         /// <summary>Bites whatever bites you. When it starves, that is you.</summary>
         Fighter,

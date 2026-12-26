@@ -80,12 +80,12 @@ namespace LightSnack.Tests
 
         protected void Hold(params Key[] keys) => InputSystem.QueueStateEvent(Keyboard, new KeyboardState(keys));
 
-        protected IEnumerator Tap(Key key)
+        protected IEnumerator Tap(Key key, params Key[] held)
         {
-            Hold(key);
+            Hold(held.Append(key).ToArray());
             yield return null;
             yield return null;
-            Hold();
+            Hold(held);
             yield return null;
             yield return null;
         }

@@ -13,13 +13,11 @@ namespace LightSnack.Colonies
         Following,
         /// <summary>Told to wait here. Fighters keep watch.</summary>
         Staying,
-        /// <summary>Lives in a home.</summary>
-        Nesting,
         /// <summary>Too hungry to stay. Goes looking for food.</summary>
         Leaving,
         /// <summary>So hungry that it attacks its own.</summary>
         Turned,
-        /// <summary>An enemy, at home or on its way to a raid.</summary>
+        /// <summary>An enemy that keeps to its own place.</summary>
         Raiding,
     }
 
@@ -36,7 +34,6 @@ namespace LightSnack.Colonies
         /// <summary>When a boss is open to attacks.</summary>
         const float RushSpeed = 13f;
         const float LungeTime = 0.2f;
-        const float GrowTime = 50f;
         const float RaiderSight = 14f;
         const float RaiderLeash = 36f;
         /// <summary>How long the light's spell lasts after it has passed. A calm fish is won over before that.</summary>
@@ -52,8 +49,6 @@ namespace LightSnack.Colonies
         Edible edible;
         FishSquisher squisher;
         BlowFishController puffer;
-        Vector3 fullScale;
-        float grown = 1f;
 
         float nextThink;
         float lastThink;
@@ -61,7 +56,7 @@ namespace LightSnack.Colonies
         float scaredUntil;
         float spellEnds;
         float nextMouthful;
-        Pasture.Plant meal;
+        BerryPatch.Berry meal;
         float stateSince;
         float nextComplaint;
         float stubbornness = 1f;
@@ -90,13 +85,8 @@ namespace LightSnack.Colonies
         public float Charm { get; private set; }
         /// <summary>In somebody's mouth, or dead.</summary>
         public bool IsGone { get; private set; }
-        public bool IsBaby => grown < 0.95f;
         /// <summary>Whether the light can make it follow.</summary>
-        public bool CanBeCalled => !IsGone && State is Life.Wild or Life.Leaving or Life.Turned or Life.Staying or Life.Nesting;
-        /// <summary>The home it lives in, or null.</summary>
-        public Nest Post { get; private set; }
-        /// <summary>For raiders on their way to something of the player's.</summary>
-        public Nest RaidTarget { get; private set; }
+        public bool CanBeCalled => !IsGone && State is Life.Wild or Life.Leaving or Life.Turned or Life.Staying;
         /// <summary>The icon that it is thinking of, or null.</summary>
         public string Thought => Time.time < thoughtEnd ? thought : null;
 
@@ -128,7 +118,6 @@ namespace LightSnack.Colonies
             body = GetComponent<Rigidbody2D>();
             squisher = GetComponentInChildren<FishSquisher>(true);
             puffer = GetComponent<BlowFishController>();
-            fullScale = transform.localScale;
             Food = Random.Range(0.75f, 1f);
             Vitals = gameObject.AddComponent<Vitals>().SetUp(species.Side, species.Health, species.Radius);
             Vitals.Hurt += OnHurt;
@@ -149,7 +138,6 @@ namespace LightSnack.Colonies
         {
             all.Remove(this);
             Choose(null);
-            Unsettle();
             if (Colony != null) Colony.Leave(this, false);
         }
 
@@ -165,7 +153,7 @@ namespace LightSnack.Colonies
             foe = null;
             Vitals.Side = life switch
             {
-                Life.Following or Life.Staying or Life.Nesting => Side.Colony,
+                Life.Following or Life.Staying => Side.Colony,
                 Life.Raiding => Side.Raiders,
                 Life.Turned => isStolen ? Side.Raiders : Side.Monsters,
                 _ => Side.Wild,
@@ -198,7 +186,7 @@ namespace LightSnack.Colonies
         {
             if (!CanBeCalled) return;
             // Friends come at once.
-            if (State is Life.Staying or Life.Nesting) TryFollow();
+            if (State == Life.Staying) TryFollow();
             else spellEnds = Time.time + SpellTime;
         }
 
@@ -225,7 +213,6 @@ namespace LightSnack.Colonies
         /// <summary>Joins the player, from wherever it is.</summary>
         public void Follow()
         {
-            Unsettle();
             // Someone who left out of hunger comes back a little fed.
             Food = Mathf.Max(Food, 0.45f);
             stubbornness = 1f;
@@ -235,12 +222,10 @@ namespace LightSnack.Colonies
             Squish(FishSquisher.SquishActionType.Dash);
         }
 
-        /// <summary>Waits here until the light calls it back, or moves into the home that the player is at.</summary>
+        /// <summary>Waits here until the light calls it back.</summary>
         public void Stay()
         {
             if (State != Life.Following) return;
-            Nest home = Site.Nearest<Nest>(Colony.LeaderPosition, Site.Reach);
-            if (home != null && home.TakeIn(this)) return;
             Colony.Leave(this, false);
             Home = LevelMap.Current.NearestOpen(Position, Species.Radius + 0.5f);
             HomeRadius = 2.2f;
@@ -249,25 +234,7 @@ namespace LightSnack.Colonies
             Sounds.Play("tick", Position, 0.35f, 0.8f);
         }
 
-        internal void MoveInto(Nest nest)
-        {
-            Colony.Leave(this, false);
-            Unsettle();
-            Post = nest;
-            Home = nest.Middle;
-            HomeRadius = 4f;
-            Enter(Life.Nesting);
-            Think("icon_home");
-            Sounds.Play("joined", Position, 0.4f, 0.8f);
-        }
-
         bool IsGuard => Species.Role is Role.Fighter or Role.Tank;
-
-        void Unsettle()
-        {
-            if (Post != null) Post.Forget(this);
-            Post = null;
-        }
 
         /// <summary>Saw somebody get eaten by the player.</summary>
         public void Witness(float standing)
@@ -289,7 +256,6 @@ namespace LightSnack.Colonies
         public void Betray()
         {
             Colony.Leave(this, false);
-            Unsettle();
             Food = Mathf.Max(Food, 0.3f);
             isStolen = true;
             Enter(Life.Turned);
@@ -302,7 +268,6 @@ namespace LightSnack.Colonies
         public void Disband()
         {
             Colony.Leave(this, false);
-            Unsettle();
             BecomeWild();
             Think("icon_shock", 2f);
         }
@@ -315,18 +280,6 @@ namespace LightSnack.Colonies
             body.position = place;
             body.linearVelocity = Vector2.zero;
             gameObject.SetActive(true);
-        }
-
-        public void SendToRaid(Nest target)
-        {
-            RaidTarget = target;
-            Think("icon_angry", 3f);
-        }
-
-        public void BeBorn()
-        {
-            grown = 0.35f;
-            transform.localScale = fullScale * grown;
         }
 
         /// <summary>Food also heals, by the same part.</summary>
@@ -364,7 +317,6 @@ namespace LightSnack.Colonies
             enabled = false;
             Choose(null);
             Vitals.enabled = false;
-            Unsettle();
             Colony.Leave(this, false);
         }
 
@@ -401,7 +353,6 @@ namespace LightSnack.Colonies
             Splash.Bones(this);
             Sounds.Play("hit_heavy", Position, 0.7f);
             if (Species.Side == Side.Raiders) Crumb.Scatter(Position, Species.Role == Role.Tank ? 6 : 3, transform.parent);
-            Unsettle();
             Colony.Leave(this, false);
             Destroy(gameObject);
         }
@@ -417,11 +368,6 @@ namespace LightSnack.Colonies
         {
             if (IsGone || Colony == null || LevelMap.Current == null) return;
             if (biteLands > 0f && Time.time >= biteLands) LandBite();
-            if (grown < 1f)
-            {
-                grown = Mathf.Min(1f, grown + Time.deltaTime / GrowTime);
-                transform.localScale = fullScale * grown;
-            }
             if (State is Life.Wild or Life.Leaving or Life.Turned) FeelSpell();
             if (Time.time < nextThink) return;
 
@@ -435,7 +381,6 @@ namespace LightSnack.Colonies
                 case Life.Wild: LiveWild(); break;
                 case Life.Following: FollowLeader(passed); break;
                 case Life.Staying: if (!Feast()) KeepWatch(); break;
-                case Life.Nesting: Vitals.Heal(passed * 0.1f); KeepWatch(); break;
                 case Life.Leaving: Wander(); if (Time.time > stateSince + 14f) BecomeWild(); break;
                 case Life.Turned: Turn(); break;
                 case Life.Raiding: Raid(passed); break;
@@ -553,40 +498,40 @@ namespace LightSnack.Colonies
             if (IsGuard && Fight(Home, 14f, 19f)) return;
             Vitals enemy = IsGuard ? null : Vitals.FindFoe(Vitals, Position, 8f);
             if (enemy != null) FleeFrom(enemy.Position);
-            else Wander(State == Life.Staying ? 0.8f : 1.2f);
+            else Wander(0.8f);
         }
 
-        void Choose(Pasture.Plant plant)
+        void Choose(BerryPatch.Berry berry)
         {
             if (meal != null) meal.Eaters--;
-            meal = plant;
+            meal = berry;
             if (meal != null) meal.Eaters++;
         }
 
-        /// <summary>Eats where the player allows it, until it is full and well.</summary>
+        /// <summary>Eats berries where the player is, until it is full and well.</summary>
         bool Feast()
         {
-            float enough = meal != null ? 0.99f : 0.92f;
-            if (Pasture.Open is not { } pasture || Food > enough && Vitals.Part > enough
-                || Vector2.Distance(Position, pasture.Middle) > 40f || Vitals.FindFoe(Vitals, Position, 9f) != null)
+            float enough = meal != null ? 0.99f : 0.88f;
+            if (Colony.Berries is not { } patch || Food > enough && Vitals.Part > enough
+                || Vector2.Distance(Position, patch.Middle) > 40f || Vitals.FindFoe(Vitals, Position, 9f) != null)
             {
                 if (meal != null && Food > 0.9f) Think("icon_heart", 1.5f);
                 Choose(null);
                 return false;
             }
-            if (meal is not { HasFood: true }) Choose(pasture.Serve(Position));
-            if (meal is not { } plant) return false;
+            if (meal is not { IsRipe: true }) Choose(patch.Serve(Position));
+            if (meal is not { } berry) return false;
 
-            // Around the plant, not all in one spot.
+            // Around the berry, not all in one spot.
             float angle = Slot * 2.4f;
-            Vector2 place = plant.Top + new Vector2(Mathf.Cos(angle), Mathf.Abs(Mathf.Sin(angle))) * (Species.Radius * 0.8f);
+            Vector2 place = berry.Place + new Vector2(Mathf.Cos(angle), Mathf.Abs(Mathf.Sin(angle)) * 0.6f) * (Species.Radius * 0.9f);
             float distance = Vector2.Distance(Position, place);
-            if (distance > 8f && !LevelMap.Current.CanSee(Position, place, 0.4f)) FollowPath(pasture.Goal, Species.Speed * 1.3f);
+            if (distance > 8f && !LevelMap.Current.CanSee(Position, place, 0.4f)) FollowPath(patch.Goal, Species.Speed * 1.3f);
             else GoTo(place, Mathf.Clamp(distance * 3f, 0.6f, Species.Speed * 1.3f), 0.2f);
             if (distance > Species.Radius + 1f || Time.time < nextMouthful) return true;
 
             nextMouthful = Time.time + ChewTime * Random.Range(0.8f, 1.3f);
-            pasture.Bite(plant);
+            patch.Bite(berry);
             Feed(Mouthful, isMouthful: true);
             Sounds.Play("Small_Gulp", Position, 0.25f, Random.Range(0.9f, 1.3f));
             return true;
@@ -608,24 +553,6 @@ namespace LightSnack.Colonies
             Colony colony = Colony;
             if (foe == null) Vitals.Heal(passed * 0.15f);
             float sight = RaiderSight * (colony.Light.IsShining ? 1.6f : 1f);
-            if (RaidTarget != null)
-            {
-                if (!RaidTarget.IsInUse)
-                {
-                    RaidTarget = null;
-                    return;
-                }
-                if (Fight(Position, sight, 100f)) return;
-                if (Vector2.Distance(Position, RaidTarget.Middle) > 7f)
-                {
-                    FollowPath(RaidTarget.Goal, Species.Speed * 0.9f);
-                    return;
-                }
-                RaidTarget.Ransack(passed);
-                Wander();
-                return;
-            }
-
             if (Fight(Home, sight, RaiderLeash)) return;
             if (Time.time < foeSeenUntil && Vector2.Distance(Position, Home) < RaiderLeash)
             {
@@ -694,7 +621,7 @@ namespace LightSnack.Colonies
         void LandBite()
         {
             biteLands = 0f;
-            float damage = Mathf.Max(Species.Damage, 0.4f) * (IsBaby ? 0.4f : 1f);
+            float damage = Mathf.Max(Species.Damage, 0.4f);
             if (foe == null || foe.IsDead) return;
             if (Vector2.Distance(foe.Position, Position) > Species.Radius + foe.Radius + 1.1f) return;
             float taken = foe.TakeHit(damage, Vitals, Position);
@@ -780,12 +707,8 @@ namespace LightSnack.Colonies
 
         // ---- Swimming ----
 
-        void Wander(float speed = 1.3f)
-        {
-            // Too far off to get there by swimming about.
-            if (Vector2.Distance(Position, Home) > HomeRadius * 1.5f + 6f && Post != null) FollowPath(Post.Goal, Mathf.Max(speed, 3.5f));
-            else agent.Go(new Errand { Kind = ErrandKind.Wander, Target = Home, Radius = HomeRadius, Speed = speed });
-        }
+        void Wander(float speed = 1.3f) =>
+            agent.Go(new Errand { Kind = ErrandKind.Wander, Target = Home, Radius = HomeRadius, Speed = speed });
 
         void GoTo(Vector2 place, float speed, float arrive) =>
             agent.Go(new Errand { Kind = ErrandKind.Go, Target = place, Speed = speed, Radius = arrive });

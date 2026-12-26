@@ -183,35 +183,36 @@ def anemone(seed, colour, width=300, height=250):
     return c
 
 
-def crops():
-    """What grows on the farms. Ripe pods can be bitten open."""
-    def pod(name, paint, glow=False):
-        c = Canvas(160, 160, 5)
-        paint(c)
-        c.save(f"Farm/pod_{name}")
+# Where the berries hang on the bush, in pixels. Also in BerryPatch.cs.
+BERRIES = [(66, 176), (112, 92), (186, 52), (258, 100), (300, 188), (184, 176)]
 
-    pod("kelp", lambda c: [c.stroke([(80, 158), (76, 120), (80, 96)], "4f5a35", 9),
-                           c.shape([(80, 16), (116, 46), (118, 88), (80, 116), (42, 88), (44, 46)], "a5a262"),
-                           c.shape([(66, 34), (74, 46), (66, 74), (56, 66), (56, 48)], "d5d192"),
-                           c.stroke([(80, 18), (92, 60), (82, 114)], "7c7d45", 4)])
-    pod("lettuce", lambda c: [c.shape([(80, 30), (118, 40), (138, 82), (116, 126), (80, 138), (44, 126), (22, 82), (42, 40)], "7fa857"),
-                              c.shape([(80, 44), (106, 58), (112, 92), (80, 122), (48, 92), (54, 58)], "a9c46c"),
-                              c.shape([(80, 62), (96, 80), (80, 108), (64, 80)], "d3e29a"),
-                              c.stroke([(80, 34), (74, 80), (80, 134)], "5d8545", 4)])
-    pod("glowcap", lambda c: [c.shape([(66, 150), (70, 104), (90, 104), (94, 150)], "8b9a94"),
-                              c.shape([(20, 104), (34, 54), (80, 26), (126, 54), (140, 104), (80, 92)], "58c4b4"),
-                              *[c.dot(x, y, s, "d8f6dc") for x, y, s in ((58, 62, 9), (92, 48, 7), (104, 76, 10), (76, 78, 6), (44, 86, 6))]])
-    pod("tubes", lambda c: [c.shape([(64, 154), (58, 96), (80, 78), (102, 96), (96, 154)], "c9c2a8"),
-                            *[c.brush([(80, 86), (80 + d * 26, 56), (80 + d * 42, 22 + abs(d) * 26)], mix("b8433a", "e08a6a", (i % 3) / 2), 13, 0.1)
-                              for i, d in enumerate((-1.2, 1.2, -0.7, 0.7, -0.25, 0.25))]])
 
-    c = Canvas(700, 130, 8)
+def berrybush(seed, width=360, height=380):
+    """What followers eat. Round and golden, which nothing else is, so that it can't be taken for decoration."""
+    c = Canvas(width, height, seed)
     r = c.random
-    for i in range(70):
-        x = r.uniform(40, 660)
-        y = 128 - r.uniform(0, 1) * 62 * np.sin((x - 20) / 660 * np.pi)
-        c.brush([(x - 46, y + 8), (x, y - 6), (x + 46, y + 8)], mix("3a3226", "6b5d42", r.random()), r.uniform(12, 22), 0.4)
-    c.save("Farm/bed")
+    for i, (x, y) in enumerate(BERRIES):
+        root = width / 2 + (x - width / 2) * 0.18
+        side = np.sign(x - width / 2) if abs(x - width / 2) > 20 else 0
+        c.line(curve([(root, height + 4), (root + (x - root) * 0.42, (height + y) / 2), (x - side * 20, y - 34), (x - side * 4, y - 40),
+                      (x, y - 18)] if side else [(root, height + 4), (x + 5, (height + y) / 2), (x, y - 18)]),
+               mix("46573a", "6d8050", i / 5), 9)
+    for side, x, y, long_, shade in ((-1, 176, 372, 150, "56683f"), (1, 184, 372, 156, "4b5c3a"), (-1, 180, 330, 104, "6f8450"),
+                                     (1, 182, 326, 108, "647848"), (-1, 176, 376, 96, "7d9159"), (1, 186, 376, 92, "728652")):
+        tip = (x + side * long_, y - long_ * r.uniform(0.28, 0.42), 1)
+        c.shape([(x, y, 1), (x + side * long_ * 0.45, y - long_ * 0.5), tip, (x + side * long_ * 0.5, y - long_ * 0.02)], shade)
+        c.stroke([(x, y), (x + side * long_ * 0.5, y - long_ * 0.24), tip[:2]], mix(shade, "f4e4ab", 0.35), 4)
+    return c
+
+
+def berry():
+    c = Canvas(120, 130, 3)
+    c.dot(60, 72, 50, "c9772e")
+    c.dot(60, 69, 47, "f2b13c")
+    c.shape([(30, 60), (46, 34), (76, 30), (94, 52), (78, 66), (48, 72)], "ffdf7a")
+    c.dot(45, 52, 9, "fff8dc", 12)
+    c.shape([(60, 30), (34, 20, 1), (54, 16), (60, 2, 1), (68, 16), (88, 20, 1)], "5f7046")
+    return c
 
 
 for i, picture in enumerate([grass(1), grass(2, 260, 180, 50), grass(3, 380, 150, 70, ["4d5a3c", "667a45", "7c8f4c"])]):
@@ -234,4 +235,5 @@ vines(81).save("Plants/vines_1")
 vines(83, 220, 340).save("Plants/vines_2")
 anemone(91, "c96a72").save("Plants/anemone_1")
 anemone(93, "d8a860").save("Plants/anemone_2")
-crops()
+berrybush(101).save("Plants/berrybush")
+berry().save("Items/berry")

@@ -42,7 +42,7 @@ namespace LightSnack
 
         void FixedUpdate()
         {
-            IsHidden = hiding.IsHidden && !player.IsSprinting || Cloud.IsInInk(transform.position);
+            IsHidden = hiding.IsHidden && !player.IsSprinting && !player.IsDashing || Cloud.IsInInk(transform.position);
             vitals.CanBeSeen = !IsHidden && !player.IsCaught && !health.IsDead;
         }
     }

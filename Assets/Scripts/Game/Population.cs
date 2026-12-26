@@ -25,8 +25,7 @@ namespace LightSnack
                         break;
                     case "camp": Camp.Create(parent, place, thing.Word(0), (int)thing.Number(1, 5f)); break;
                     case "big": DeepHunter.Create(parent, place); break;
-                    case "pasture": Pasture.Create(parent, place, thing.Word(0), (int)thing.Number(1, 3f)); break;
-                    case "home": Nest.Create(parent, place, thing.Word(0), (int)thing.Number(1, 4f)); break;
+                    case "berries": BerryPatch.Create(parent, place, (int)thing.Number(0, 2f)); break;
                     case "food": Provisions.Create(parent, OnFloor(place), thing.Word(0)); break;
                     case "item":
                         int count = (int)thing.Number(1, 1f);

@@ -26,10 +26,17 @@ namespace LightSnack
         [SerializeField] float boostSpeedMultiplier = 1.5f;
         [SerializeField] float boostTime = 5f;
 
+        [Header("Dash (a tap on sprint)")]
+        [SerializeField] float dashSpeed = 34f;
+        [SerializeField, Tooltip("Seconds")] float dashTime = 0.34f;
+        [SerializeField, Tooltip("A press shorter than this is a tap (seconds)")] float longestTap = 0.22f;
+        [SerializeField, Tooltip("Seconds before it can dash again. Sprinting comes back bit by bit")] float breathTime = 2.4f;
+
         [Header("Dodge")]
-        [SerializeField] float dodgeSpeed = 21f;
+        [SerializeField] float dodgeSpeed = 31f;
         [SerializeField, Tooltip("Seconds")] float dodgeTime = 0.26f;
         [SerializeField, Tooltip("Seconds from one dodge to the next")] float dodgeInterval = 0.85f;
+        [SerializeField, Tooltip("How far the nose points up or down in a dash (degrees)")] float maxDashPitch = 62f;
 
         [Header("References")]
         [SerializeField] FishSquisher fishSquisher;
@@ -48,6 +55,7 @@ namespace LightSnack
         PlayerCapture capture;
         PlayerHealth health;
         PlayerHiding hiding;
+        DashTrail trail;
         CreatureMarker bodyMarker;
         CreatureMarker mouthMarker;
 
@@ -60,6 +68,10 @@ namespace LightSnack
         Vector2 dodge;
         float dodgeEndTime;
         float nextDodgeTime;
+        Vector2 dash;
+        float dashEndTime;
+        float sprintPressedAt;
+        float breath = 1f;
 
         public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero;
         public bool IsBoosted => Time.time < boostEndTime;
@@ -69,6 +81,9 @@ namespace LightSnack
         public Vector2 MoveInput => moveInput;
         public Vector2 Facing => fishVisuals.FacesRight ? Vector2.right : Vector2.left;
         public bool IsDodging => Time.time < dodgeEndTime;
+        public bool IsDashing => Time.time < dashEndTime;
+        /// <summary>1 when it is rested, and 0 right after a dash.</summary>
+        public float Breath => breath;
 
         void Awake()
         {
@@ -78,6 +93,7 @@ namespace LightSnack
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             health = GetComponent<PlayerHealth>();
             hiding = GetComponent<PlayerHiding>();
+            trail = gameObject.AddComponent<DashTrail>();
         }
 
         void OnEnable()
@@ -101,7 +117,33 @@ namespace LightSnack
 
         public void CloseMouth() => mouth.Relax();
 
-        public void SetSprint(bool isHeld) => isSprintHeld = isHeld;
+        /// <summary>Sprints while it is held. Letting go at once dashes instead.</summary>
+        public void SetSprint(bool isHeld)
+        {
+            if (isHeld) sprintPressedAt = Time.time;
+            else if (isSprintHeld && Time.time - sprintPressedAt < longestTap) TryDash();
+            isSprintHeld = isHeld;
+        }
+
+        /// <summary>A burst of speed. It takes a while to get its breath back, and until then it sprints slower too.</summary>
+        public bool TryDash()
+        {
+            if (IsCaught || !body.simulated || breath < 1f || health.IsDead) return false;
+            breath = 0f;
+            dashEndTime = Time.time + dashTime;
+            dodgeEndTime = 0f;
+            dash = DashDirection();
+            knockbackEndTime = 0f;
+            trail.Play(dashTime, 1.5f, 0.4f);
+            fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Dash);
+            Sounds.Play("dodge", 0.8f, 0.72f);
+            return true;
+        }
+
+        /// <summary>Where it is steering, or else where it is moving.</summary>
+        Vector2 DashDirection() =>
+            moveInput.sqrMagnitude > 0.04f ? moveInput.normalized
+            : body.linearVelocity.sqrMagnitude > 1f ? body.linearVelocity.normalized : Facing;
 
         public void Boost()
         {
@@ -109,13 +151,15 @@ namespace LightSnack
             playerSoundController.PlayDashSound();
         }
 
-        /// <summary>A quick roll out of the way, in the direction it swims. Nothing can hurt it on the way.</summary>
+        /// <summary>A quick dart in the direction it is moving. Nothing can hurt it on the way.</summary>
         public bool TryDodge()
         {
             if (IsCaught || !body.simulated || Time.time < nextDodgeTime || health.IsDead) return false;
             nextDodgeTime = Time.time + dodgeInterval;
             dodgeEndTime = Time.time + dodgeTime;
-            dodge = (moveInput.sqrMagnitude > 0.04f ? moveInput.normalized : -Facing) * dodgeSpeed;
+            dashEndTime = 0f;
+            dodge = DashDirection();
+            trail.Play(dodgeTime, 0.9f, 0.25f);
             health.Protect(dodgeTime + 0.12f);
             knockbackEndTime = 0f;
             fishSquisher.TriggerSquish(FishSquisher.SquishActionType.Dash);
@@ -133,6 +177,7 @@ namespace LightSnack
         {
             moveInput = Vector2.zero;
             isSprintHeld = false;
+            dashEndTime = dodgeEndTime = 0f;
             mouth.Relax();
         }
 
@@ -142,7 +187,8 @@ namespace LightSnack
             wasSprinting = IsSprinting;
 
             fishVisuals.UpdateVisuals(moveInput);
-            eyeLidController.SetEyeState(IsSprinting || IsBoosted
+            breath = Mathf.MoveTowards(breath, 1f, Time.deltaTime / breathTime);
+            eyeLidController.SetEyeState(IsSprinting || IsBoosted || IsDashing || IsDodging
                 ? EyeLidController.EyeState.Open
                 : EyeLidController.EyeState.Normal);
             float speed = IsCaught ? PanicSpeed : body.linearVelocity.magnitude;
@@ -158,20 +204,30 @@ namespace LightSnack
             // Physics is paused in the happy animation and in the mouth of a big fish.
             if (!body.simulated) return;
             WaterSimulation.AddWake(body.position, body.linearVelocity, WakeRadius);
-            if (IsDodging)
+            if (IsDodging || IsDashing)
             {
-                // Rolls all the way around once.
-                body.linearVelocity = dodge * Mathf.Lerp(0.55f, 1f, (dodgeEndTime - Time.time) / dodgeTime);
-                body.angularVelocity = -Mathf.Sign(dodge.x) * 360f / dodgeTime;
+                Dart();
                 return;
             }
             body.angularVelocity = Mathf.DeltaAngle(body.rotation, WantedPitch()) * rotationStabilitySpeed;
             if (Time.time < knockbackEndTime) return;
 
-            float speed = IsSprinting ? sprintSpeed : moveSpeed;
+            // Tired fins come back slowly at first.
+            float speed = IsSprinting ? Mathf.Lerp(moveSpeed, sprintSpeed, breath * breath) : moveSpeed;
             if (IsBoosted) speed *= boostSpeedMultiplier;
             body.linearVelocity = Hydrodynamics.Swim(body.linearVelocity, moveInput * speed, swimResponse,
                 maxAcceleration, Time.fixedDeltaTime);
+        }
+
+        /// <summary>Straight ahead with the nose first, fastest at the start.</summary>
+        void Dart()
+        {
+            Vector2 direction = IsDodging ? dodge : dash;
+            float left = IsDodging ? (dodgeEndTime - Time.time) / dodgeTime : (dashEndTime - Time.time) / dashTime;
+            body.linearVelocity = direction * (IsDodging ? Mathf.Lerp(dodgeSpeed * 0.5f, dodgeSpeed, left) : Mathf.Lerp(sprintSpeed, dashSpeed, left));
+            float pitch = Mathf.Clamp(Mathf.Asin(direction.y) * Mathf.Rad2Deg, -maxDashPitch, maxDashPitch);
+            float wanted = fishVisuals.FacesRight ? pitch : -pitch;
+            body.angularVelocity = Mathf.DeltaAngle(body.rotation, wanted) * rotationStabilitySpeed * 2.5f;
         }
 
         float WantedPitch()

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: eced549712dcf496c96a6cd514984edb
+guid: e760bd6342cc9402f89b0a892c31ab79
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -6780837021780864495
-    second: pod_kelp_0
+      213: -7627651752551417209
+    second: berry_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -102,13 +102,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: pod_kelp_0
+      name: berry_0
       rect:
         serializedVersion: 2
-        x: 37
-        y: 0
-        width: 86
-        height: 145
+        x: 9
+        y: 6
+        width: 103
+        height: 123
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1121fe4b7a0a5e1a0800000000000000
-      internalID: -6780837021780864495
+      spriteID: 78a79c2e423252690800000000000000
+      internalID: -7627651752551417209
       vertices: []
       indices: 
       edges: []
@@ -137,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      pod_kelp_0: -6780837021780864495
+      berry_0: -7627651752551417209
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: drawn

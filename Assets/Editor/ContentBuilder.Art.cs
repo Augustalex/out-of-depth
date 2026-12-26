@@ -12,7 +12,7 @@ namespace LightSnack.Editing
         /// <summary>Folders with pictures from Tools/art, which all are imported in the same way.</summary>
         static readonly string[] DrawnFolders =
         {
-            "Species", "Plants", "Farm", "Homes", "Items", "Enemies", "Icons", "Monsters", "Environment",
+            "Species", "Plants", "Items", "Enemies", "Icons", "Monsters", "Environment",
         };
 
         static void ImportArt()

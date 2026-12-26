@@ -13,11 +13,11 @@ namespace LightSnack
         const float Brightness = 2.3f;
         const int Ripples = 3;
         /// <summary>Battery per second, for the shortest and the longest reach.</summary>
-        const float LeastUse = 0.05f, MostUse = 0.14f;
+        const float LeastUse = 0.1f, MostUse = 0.26f;
         /// <summary>In a boss fight it is a shield, and has to last.</summary>
-        const float UseInBossFight = 0.25f;
-        const float ChargeTime = 20f;
-        const float ChargeDelay = 0.7f;
+        const float UseInBossFight = 0.14f;
+        const float ChargeTime = 45f;
+        const float ChargeDelay = 1f;
         /// <summary>An empty battery needs this much before the light can be turned on again.</summary>
         const float LeastCharge = 0.06f;
         static readonly Color Glow = new(1f, 0.86f, 0.5f, 0.5f);

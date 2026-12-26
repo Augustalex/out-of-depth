@@ -65,7 +65,7 @@ def main():
     picture[(grid[..., 1] > surface)] = (10, 10, 10)
     image = Image.fromarray(picture[::-1]).resize((size[0] * zoom, size[1] * zoom))
     draw = ImageDraw.Draw(image)
-    colours = dict(camp="red", raiders="red", boss="magenta", big="orange", pasture="lime", home="yellow", exit="cyan", start="cyan")
+    colours = dict(camp="red", raiders="red", boss="magenta", big="orange", berries="lime", exit="cyan", start="cyan")
     for kind, x, y, more in things:
         colour = colours.get(kind, "white")
         at = (x * zoom, (size[1] - y) * zoom)

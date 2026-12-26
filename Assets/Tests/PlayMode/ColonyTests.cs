@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 
 namespace LightSnack.Tests
 {
-    /// <summary>Plays the deep: followers, hunger, feasts, homes, raiders, bosses and the way through the levels.</summary>
+    /// <summary>Plays the deep: followers, hunger, berries, raiders, bosses and the way through the levels.</summary>
     public sealed class ColonyTests : GameTest
     {
         const string SavedLevel = "deep.level";
@@ -73,11 +73,11 @@ namespace LightSnack.Tests
             return touched.Count == 0 ? "nothing" : string.Join(" and ", touched.Select(other => other.name));
         }
 
-        T Visit<T>() where T : Site
+        BerryPatch VisitBerries()
         {
-            T site = Site.All.OfType<T>().First();
-            game.Teleport(LevelMap.Current.NearestOpen(site.Middle + Vector2.up * 2f, 2f));
-            return site;
+            BerryPatch patch = BerryPatch.All[0];
+            game.Teleport(LevelMap.Current.NearestOpen(patch.Middle + Vector2.up * 2f, 2f));
+            return patch;
         }
 
         [UnityTest]
@@ -132,11 +132,12 @@ namespace LightSnack.Tests
         {
             yield return Begin();
             ClearFish();
-            Pasture pasture = Visit<Pasture>();
+            Vector2 ground = LevelMap.Current.FloorBelow(VisitBerries().Middle);
+            foreach (BerryPatch patch in BerryPatch.All.ToArray()) Object.DestroyImmediate(patch.gameObject);
             yield return new WaitForSeconds(0.5f);
             var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("striker", Vector2.right * 3f, true) };
             foreach (ColonyFish one in fish) one.Feed(0.3f - one.Food);
-            Crumb.Scatter(pasture.Ground + Vector2.up, 6, Content);
+            Crumb.Scatter(ground + Vector2.up, 6, Content);
             float end = Time.time + 12f;
             while (Time.time < end && !fish.All(one => one.Food > 0.65f)) yield return null;
             foreach (ColonyFish one in fish)
@@ -167,7 +168,7 @@ namespace LightSnack.Tests
             float fed = Hunger.Hunger;
             Hold(Key.F);
             yield return WaitUntil(() => !colony.Light.IsShining && colony.Light.Battery <= 0f, 14f, "should run out");
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(4.3f);
             Assert.IsFalse(colony.Light.IsShining, "should not flicker while the key is still held");
             Assert.Greater(colony.Light.Battery, 0.05f, "should charge");
             Assert.AreEqual(fed, Hunger.Hunger, 0.04f, "should not make it hungry");
@@ -233,41 +234,36 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
-        public IEnumerator FeastsFillAndHeal()
+        public IEnumerator BerriesAreEatenWithoutBeingTold()
         {
             yield return Begin();
             ClearFish();
-            Pasture pasture = Visit<Pasture>();
+            BerryPatch patch = VisitBerries();
             var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("striker", Vector2.right * 3f, true), Spawn("stonehead", Vector2.up * 2f, true) };
             foreach (ColonyFish one in fish)
             {
                 one.Feed(0.3f - one.Food);
                 one.Vitals.TakeHit(one.Vitals.MaxHealth * 0.6f, null, one.Position);
             }
-            yield return new WaitForSeconds(2f);
-            Assert.IsTrue(fish.All(one => one.Food < 0.35f), "should not eat before it may");
-            yield return Tap(Key.E);
-            Assert.AreEqual(pasture, Pasture.Open);
             yield return WaitUntil(() => fish.All(one => one.Food > 0.9f && one.Vitals.Part > 0.9f), 15f, "everyone should get full and well");
-            yield return WaitUntil(() => Pasture.Open == null, 6f, "should be over when everyone is full");
-            Assert.Less(pasture.Food, 0.95f, "should be eaten from");
+            Assert.IsTrue(patch.Berries.Any(berry => berry.Food < 1f), "should be eaten from");
+            Assert.IsTrue(fish.All(one => one.State == Life.Following), "should still follow");
         }
 
         [UnityTest]
-        public IEnumerator HomesRaiseYoung()
+        public IEnumerator WakesUpByTheBerriesItHasSeen()
         {
             yield return Begin();
             ClearFish();
-            Nest nest = Visit<Nest>();
-            Spawn("worker", Vector2.left * 3f, true);
-            Spawn("worker", Vector2.right * 3f, true);
-            yield return new WaitForSeconds(0.5f);
-            Hold(Key.R);
-            yield return WaitUntil(() => nest.Crew.Count == 2, 3f, "should move in when told to stay");
-            Hold();
-            Health.Protect(200f);
-            Time.timeScale = 6f;
-            yield return WaitUntil(() => colony.Followers.Count > 0, 60f, "young fish should follow whoever visits");
+            BerryPatch patch = VisitBerries();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(patch.IsKnown);
+            Hunger.Hunger = 0f;
+            Health.Protect(0f);
+            yield return WaitUntil(() => Health.IsDead, 2f, "should die");
+            yield return WaitUntil(() => !Health.IsDead && game.IsPlaying, 15f, "should wake up");
+            Assert.Less(Vector2.Distance(patch.Middle, colony.LeaderPosition), 6f);
         }
 
         [UnityTest]
@@ -308,7 +304,7 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
-        public IEnumerator AConqueredCampBecomesAHome()
+        public IEnumerator BerriesGrowWhereACampWas()
         {
             yield return Begin();
             Camp camp = Camp.All[0];
@@ -319,7 +315,7 @@ namespace LightSnack.Tests
             camp.Pole.TakeHit(1000f, colony.LeaderVitals, place);
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(0, Camp.All.Count);
-            Assert.IsTrue(Site.All.OfType<Nest>().Any(nest => nest.IsConquered && Vector2.Distance(nest.Middle, place) < 6f));
+            Assert.IsTrue(BerryPatch.All.Any(patch => Vector2.Distance(patch.Middle, place) < 6f));
         }
 
         [UnityTest]

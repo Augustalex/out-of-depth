@@ -101,7 +101,6 @@ namespace LightSnack
 
             Boss.Defeated += OnBossDefeated;
             Camp.Conquered += _ => hud.Say("this place is yours now", 3.5f, new Color(1f, 0.84f, 0.5f));
-            Camp.RaidStarted += (_, _) => hud.Say("raiders are going for a home!", 3.5f, new Color(0.86f, 0.42f, 0.34f));
         }
 
         void OnDestroy()
@@ -282,7 +281,7 @@ namespace LightSnack
             score.Play("", 1.5f);
             yield return new WaitForSeconds(0.8f);
             yield return Fade(0f, 1f, 1.4f);
-            Vector2 place = NearestBed();
+            Vector2 place = NearestRest();
             Teleport(place);
             // Those who are left come along. The dead stay dead.
             foreach (ColonyFish fish in colony.Followers)
@@ -294,22 +293,22 @@ namespace LightSnack
             SetControl(true);
             hud.IsQuiet = false;
             isPlaying = true;
-            hud.Say(place == startPlace ? "you wake up where you began" : "you wake up at home", 3.5f);
+            hud.Say(place == startPlace ? "you wake up where you began" : "you wake up by the berries", 3.5f);
             score.Play(plan.Music, 2f);
             yield return Fade(1f, 0f, 1.6f);
         }
 
-        /// <summary>The closest home where somebody lives, or where the level began.</summary>
-        Vector2 NearestBed()
+        /// <summary>The closest berries that the player has been to, or where the level began.</summary>
+        Vector2 NearestRest()
         {
             Vector2 best = startPlace;
-            float bestDistance = float.MaxValue;
-            foreach (Site site in Site.All)
+            float bestDistance = Vector2.Distance(startPlace, colony.LeaderPosition);
+            foreach (BerryPatch patch in BerryPatch.All)
             {
-                if (site is not Nest nest || !nest.IsInUse && !nest.IsConquered) continue;
-                float distance = Vector2.Distance(site.Middle, colony.LeaderPosition);
+                if (!patch.IsKnown) continue;
+                float distance = Vector2.Distance(patch.Middle, colony.LeaderPosition);
                 if (distance >= bestDistance) continue;
-                best = site.Middle;
+                best = patch.Middle;
                 bestDistance = distance;
             }
             return best;

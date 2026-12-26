@@ -60,12 +60,9 @@ shoal 60 128 bait 12 14
 shoal 95 135 bait 10 14
 shoal 70 138 worker 5 18
 shoal 112 128 worker 3 10
-pasture 74 110 kelp 3
-home 112 108 shell 4
+berries 74 110 3
 food 52 112 can
 food 24 126 snus
-hint 74 118 pasture
-hint 112 116 home
 shoal 58 52 bait 10 14
 shoal 134 40 worker 3 12
 item 62 18 bomb 2
@@ -83,8 +80,7 @@ shoal 270 112 worker 5 24
 shoal 240 124 striker 2 12
 shoal 296 118 striker 2 12
 shoal 262 140 puffer 2 14
-pasture 246 92 lettuce 4
-home 298 94 boot 4
+berries 246 92 4
 food 272 92 can
 food 316 100 snus
 item 226 98 pebble 3
@@ -101,8 +97,7 @@ shoal 524 150 bait 16 18
 shoal 510 90 worker 5 20
 shoal 540 100 stonehead 2 14
 shoal 500 110 striker 2 12
-pasture 512 66 kelp 4
-home 544 70 pot 5
+berries 512 66 4
 food 494 74 can
 food 530 68 snus
 item 552 78 smoke 2
@@ -110,3 +105,13 @@ boulder 584 77 7 6
 hint 572 80 boulder
 gate 688 42 8
 boss 654 46 crab
+
+# More to eat along the way
+berries 122 110 2
+berries 52 46 2
+berries 134 30 2
+berries 300 96 2
+berries 248 32 2
+berries 374 88 2
+berries 366 34 3
+berries 552 76 2

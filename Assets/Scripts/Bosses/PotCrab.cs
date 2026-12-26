@@ -322,8 +322,8 @@ namespace LightSnack.Bosses
             Splash.Debris(Middle, new Color(0.71f, 0.33f, 0.24f), 22, 12f, 1.6f);
             Splash.Ring(Middle, 20f, new Color(1f, 0.8f, 0.6f, 0.8f), 0.9f, 0.8f);
             Shake.Add(1f);
-            // The pot stays, and somebody can move in.
-            Nest.Create(transform.parent, Middle, "pot", 6);
+            // The pot stays.
+            Pictures.Add(transform.parent, "item_pot", Map.FloorBelow(Middle) + Vector2.up * 1.5f, 1.15f, 99).transform.rotation = Quaternion.Euler(0f, 0f, 24f);
         }
 
         // ---- Looks ----

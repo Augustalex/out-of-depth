@@ -362,7 +362,6 @@ namespace LightSnack
             }
             foreach (Camp camp in Camp.All)
                 if (camp.Pole.Part < 0.99f) ShowHealth(camp.Pole, scale);
-            foreach (Site site in Site.All) MarkSite(site, scale);
         }
 
         void ShowHealth(Vitals vitals, float scale)
@@ -380,50 +379,11 @@ namespace LightSnack
             }
         }
 
-        void MarkSite(Site site, float scale)
-        {
-            if (!CameraView.Contains(site.Middle, 6f)) return;
-            if (site is Pasture pasture)
-            {
-                if (pasture.Food < 0.97f) Ring(pasture.Food, site.Icon, 5f);
-                return;
-            }
-            if (site is not Nest nest) return;
-            for (int i = 0; i < nest.Places; i++)
-            {
-                Vector2 place = nest.Ground + Vector2.down * 0.9f;
-                var offset = new Vector2((i - (nest.Places - 1) * 0.5f) * 26f, 0f) * scale;
-                bool isTaken = i < nest.Crew.Count;
-                Mark(isTaken ? nest.Icon : "dot", place, (isTaken ? 26f : 8f) * scale, new Color(Chalk.r, Chalk.g, Chalk.b, isTaken ? 0.95f : 0.4f), offset);
-            }
-            if (nest.Expecting > 0f) Ring(nest.Expecting, "icon_star", 6f);
-
-            void Ring(float part, string icon, float height)
-            {
-                Vector2 place = site.Ground + Vector2.up * height;
-                Image ring = Mark("slot", place, 54f * scale, Gold);
-                ring.type = Image.Type.Filled;
-                ring.fillMethod = Image.FillMethod.Radial360;
-                ring.fillAmount = part;
-                Mark(icon, place, 28f * scale, Gold);
-            }
-        }
-
         void MarkMap(Colony colony)
         {
             MapView map = MapView.Current;
-            foreach (Site site in Site.All)
-            {
-                if (!map.HasSeen(site.Middle)) continue;
-                Color colour = site switch
-                {
-                    Nest { IsUnderAttack: true } when Mathf.Repeat(Time.time, 0.6f) < 0.3f => Coral,
-                    Nest { IsInUse: true } => Gold,
-                    Pasture { HasFood: false } => new Color(Chalk.r, Chalk.g, Chalk.b, 0.35f),
-                    _ => Chalk,
-                };
-                Mark(site.Icon, site.Middle, 40f, colour);
-            }
+            foreach (BerryPatch patch in BerryPatch.All)
+                if (patch.IsKnown || map.HasSeen(patch.Middle)) Mark("icon_berry", patch.Middle, 40f, patch.HasFood ? Gold : new Color(Chalk.r, Chalk.g, Chalk.b, 0.35f));
             foreach (Camp camp in Camp.All)
                 if (camp.IsKnown || map.HasSeen(camp.Middle)) Mark("icon_skull", camp.Middle, 46f, Coral);
             foreach (Boulder boulder in Boulder.All)
@@ -431,10 +391,7 @@ namespace LightSnack
             foreach (CrackedWall wall in CrackedWall.All)
                 if (map.HasSeen(wall.Place)) Mark("icon_star", wall.Place, 32f, Chalk);
             foreach (ColonyFish fish in ColonyFish.All)
-            {
-                if (fish.State == Life.Raiding && fish.RaidTarget != null) Mark("icon_angry", fish.Position, 30f, Coral);
-                else if (fish.State == Life.Staying) Mark("dot", fish.Position, 9f, Cool);
-            }
+                if (fish.State == Life.Staying) Mark("dot", fish.Position, 9f, Cool);
             if (DeepGame.Current != null && DeepGame.Current.IsExitKnown) Mark("icon_exit", DeepGame.Current.Exit, 48f, Gold);
             foreach (ColonyFish fish in colony.Followers) Mark("dot", fish.Position, 7f, Chalk);
             float pulse = 1f + 0.15f * Mathf.Sin(Time.time * 4f);

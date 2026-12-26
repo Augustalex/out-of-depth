@@ -48,15 +48,13 @@ start 32 208
 exit 757 124
 shoal 60 210 bait 10 14
 shoal 60 200 worker 3 12
-pasture 58 186 glowcap 3
-home 34 190 shell 4
+berries 58 186 3
 food 72 188 can
 shoal 200 186 bait 14 26
 shoal 186 172 worker 6 22
 shoal 222 192 striker 3 14
 shoal 170 184 puffer 2 10
-pasture 188 154 glowcap 4
-home 218 156 pot 5
+berries 176 160 4
 food 168 164 can
 food 236 164 jar
 item 204 154 needle 4
@@ -83,9 +81,8 @@ shoal 390 72 worker 7 26
 shoal 410 62 striker 3 14
 shoal 370 66 stonehead 2 12
 shoal 396 84 puffer 1 8
-pasture 380 46 tubes 4
-pasture 408 46 glowcap 4
-home 394 44 boot 5
+berries 380 46 4
+berries 408 46 4
 food 360 54 can
 food 424 54 snus
 camp 494 130 brute 8
@@ -100,3 +97,13 @@ boss 650 150 warden
 cage 746 137 0
 cage 757 141 1
 cage 768 137 2
+
+# More to eat along the way
+berries 36 192 2
+berries 222 160 2
+berries 348 236 3
+berries 210 50 2
+berries 242 50 2
+berries 328 136 2
+berries 438 58 2
+berries 482 134 2

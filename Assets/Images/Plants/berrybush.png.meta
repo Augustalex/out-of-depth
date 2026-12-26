@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: fd424fd29ce6d48b9b5c600503c966d7
+guid: 659a87a924e2140e4b9a770ced507883
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5278934166831685187
-    second: icon_home_0
+      213: 6951661590223633072
+    second: berrybush_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -48,8 +48,8 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 0
-  alignment: 0
+  spriteMeshType: 1
+  alignment: 7
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
@@ -102,13 +102,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: icon_home_0
+      name: berrybush_0
       rect:
         serializedVersion: 2
-        x: 9
-        y: 22
-        width: 115
-        height: 89
+        x: 24
+        y: 0
+        width: 318
+        height: 352
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 34edcaed7aa824940800000000000000
-      internalID: 5278934166831685187
+      spriteID: 0bab1048263497060800000000000000
+      internalID: 6951661590223633072
       vertices: []
       indices: 
       edges: []
@@ -137,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      icon_home_0: 5278934166831685187
+      berrybush_0: 6951661590223633072
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: drawn

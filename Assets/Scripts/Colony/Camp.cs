@@ -5,13 +5,12 @@ using UnityEngine;
 namespace LightSnack.Colonies
 {
     /// <summary>
-    /// The raiders' home, marked by a pole of skulls. More of them keep coming, and now and then they go out to raid,
-    /// until the pole is torn down. After that the place belongs to the player.
+    /// The raiders' home, marked by a pole of skulls. More of them keep coming until the pole is
+    /// torn down. After that berries grow there.
     /// </summary>
     public sealed class Camp : MonoBehaviour
     {
         const float RespawnTime = 13f;
-        const float RaidTime = 125f;
         const float PoleHealth = 34f;
 
         static readonly List<Camp> all = new();
@@ -23,7 +22,6 @@ namespace LightSnack.Colonies
         Transform drawing;
         float shake;
         float nextRaider;
-        float nextRaid;
         bool wasSeen;
 
         public static IReadOnlyList<Camp> All => all;
@@ -33,14 +31,12 @@ namespace LightSnack.Colonies
         public bool IsKnown => wasSeen;
 
         public static event System.Action<Camp> Conquered;
-        public static event System.Action<Camp, Nest> RaidStarted;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState()
         {
             all.Clear();
             Conquered = null;
-            RaidStarted = null;
         }
 
         public static Camp Create(Transform parent, Vector2 place, string species, int strength)
@@ -73,7 +69,6 @@ namespace LightSnack.Colonies
             lamp.Configure(new Color(1f, 0.32f, 0.2f), 1.1f, 0.5f, 20f);
 
             for (int i = 0; i < strength; i++) AddRaider();
-            nextRaid = Time.time + RaidTime * Random.Range(0.7f, 1f);
             all.Add(this);
         }
 
@@ -97,21 +92,6 @@ namespace LightSnack.Colonies
                 AddRaider();
                 Splash.Ring(Middle, 3f, new Color(1f, 0.3f, 0.2f, 0.4f));
             }
-            if (Time.time > nextRaid) Raid();
-        }
-
-        void Raid()
-        {
-            nextRaid = Time.time + RaidTime * Random.Range(0.8f, 1.3f);
-            var targets = new List<Nest>();
-            foreach (Site site in Site.All)
-                if (site is Nest { IsInUse: true } nest && PathFinder.Current.DistanceTo(site.Goal, Middle) < PathFinder.Unreachable) targets.Add(nest);
-            if (targets.Count == 0) return;
-
-            Nest target = targets[Random.Range(0, targets.Count)];
-            int party = Mathf.Min(raiders.Count, Random.Range(2, 4));
-            for (int i = 0; i < party; i++) raiders[i].SendToRaid(target);
-            if (party > 0) RaidStarted?.Invoke(this, target);
         }
 
         void Fall()
@@ -126,7 +106,7 @@ namespace LightSnack.Colonies
             foreach (ColonyFish raider in raiders)
                 if (raider != null && !raider.IsGone) raider.Vitals.TakeHit(raider.Vitals.MaxHealth * 0.55f, null, Middle);
             Crumb.Scatter(Middle, 8, transform.parent);
-            Nest.Create(transform.parent, Middle, "pot", 6).IsConquered = true;
+            BerryPatch.Create(transform.parent, Middle, 3).IsKnown = true;
             Conquered?.Invoke(this);
             Destroy(gameObject);
         }

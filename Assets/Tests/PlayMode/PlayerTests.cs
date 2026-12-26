@@ -39,6 +39,52 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator ATapOnSprintDashesAndTakesItsBreath()
+        {
+            yield return StartGame();
+            yield return ClearScenery();
+            PlayerBody.position += Vector2.up * 60f;
+            Hold(Key.D);
+            yield return new WaitForSeconds(0.8f);
+            yield return Tap(Key.LeftShift, Key.D);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(Player.IsDashing);
+            Assert.Greater(PlayerBody.linearVelocity.x, 25f, "should be much faster than a sprint");
+            yield return WaitUntil(() => !Player.IsDashing, 1f, "should be short");
+
+            yield return Tap(Key.LeftShift, Key.D);
+            Assert.IsFalse(Player.IsDashing, "should be out of breath");
+            Hold(Key.D, Key.LeftShift);
+            yield return new WaitForSeconds(0.5f);
+            Assert.Less(PlayerBody.linearVelocity.x, 8f, "sprinting should suffer too");
+            yield return new WaitForSeconds(2.5f);
+            Assert.AreEqual(11f, PlayerBody.linearVelocity.x, 0.6f, "should have caught its breath");
+            Hold(Key.D);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsFalse(Player.IsDashing, "a long press is no tap");
+        }
+
+        [UnityTest]
+        public IEnumerator DodgesTheWayItMovesWithoutRolling()
+        {
+            yield return StartGame();
+            yield return ClearScenery();
+            PlayerBody.position += Vector2.up * 60f;
+            Hold(Key.A, Key.W);
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(Player.TryDodge());
+            var way = new Vector2(-1f, 1f).normalized;
+            while (Player.IsDodging)
+            {
+                yield return new WaitForFixedUpdate();
+                if (!Player.IsDodging) break;
+                Assert.Greater(Vector2.Dot(PlayerBody.linearVelocity, way), 12f);
+                Assert.Less(Vector2.Angle(PlayerBody.linearVelocity, way), 5f);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(0f, PlayerBody.rotation)), 70f, "should not roll over");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SpeedChangesSmoothly()
         {
             yield return StartGame();

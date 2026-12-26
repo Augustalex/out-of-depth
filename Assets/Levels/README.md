@@ -36,8 +36,7 @@ followed by the plants that grow there.
 | `boss x y kind` | The guard of the exit: `crab`, `jelly` or `warden` |
 | `gate x y radius` | A stone that breaks when the boss falls |
 | `cage x y number` | Somebody waits in there |
-| `pasture x y crop size` | Plants where followers can feast |
-| `home x y kind places` | Where followers can live and raise young |
+| `berries x y bushes` | Berries that followers eat |
 | `food x y kind`, `item x y kind count` | Things to find |
 | `crack x y radius` | A wall that explosives open |
 | `boulder x y radius strength` | A stone that needs this many followers to move |

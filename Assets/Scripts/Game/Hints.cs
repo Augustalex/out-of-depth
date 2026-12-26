@@ -17,7 +17,7 @@ namespace LightSnack
         const float Pause = 1.2f;
         static readonly string[] names =
         {
-            "swim", "call", "eat", "bones", "witness", "sprint", "feast", "stay", "home", "hungry", "battery", "item", "dodge", "map", "crack",
+            "swim", "call", "eat", "bones", "witness", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack",
         };
 
         sealed class Lesson
@@ -41,7 +41,7 @@ namespace LightSnack
         float nextAt;
         float swum;
         float sprinted;
-        bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasFeasted, hasThrown;
+        bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasDashed, hasThrown;
 
         public static void Forget()
         {
@@ -72,10 +72,10 @@ namespace LightSnack
             Add("bones", () => mouth.HoldsBones, () => $"{Key("mouth")}: spit out the bones", () => hasSpat);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
             Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster", () => sprinted > 0.8f);
-            Add("feast", () => Near<Pasture>() && colony.Followers.Count > 0, () => $"{Key("act")}: let everyone feast. it heals them too", () => hasFeasted);
-            Add("home", () => Near<Nest>() && colony.Followers.Count > 1, () => $"two fish that stay at a home will raise more. {Key("stay")}: stay", () => SomeoneIs(Life.Nesting), 14f);
+            Add("dash", () => swum > 130f, () => $"tap {Key("sprint")}: a quick dash. then catch your breath", () => hasDashed, 14f);
+            Add("berries", () => BerryPatch.Nearest(colony.LeaderPosition, 14f) != null && colony.Followers.Count > 0, () => "berries fill and heal your followers. just stay near", () => false, 7f);
             Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f);
-            Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. find plants for them", () => hasFeasted, 7f);
+            Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. find golden berries", () => false, 7f);
             Add("battery", () => colony.Light.Battery < 0.25f, () => "the light charges by itself while it is off", () => false, 6f);
             Add("item", () => stomach.Items.Count > 0, () => $"{Key("spit")}: spit it at someone. {Key("browse")}: pick another", () => hasThrown, 14f);
             Add("dodge", () => EnemyNearby(20f), () => $"{Key("dodge")}: dodge", () => hasDodged, 14f);
@@ -99,11 +99,6 @@ namespace LightSnack
         }
 
         bool EnemyNearby(float range) => Vitals.FindFoe(colony.LeaderVitals, colony.LeaderPosition, range) != null;
-
-        bool Near<T>() where T : Site
-        {
-            return Site.Nearest<T>(colony.LeaderPosition, Site.Reach) != null;
-        }
 
         static bool SomeoneIs(Life life)
         {
@@ -143,7 +138,7 @@ namespace LightSnack
             swum += colony.LeaderVelocity.magnitude * Time.deltaTime;
             if (player.IsSprinting) sprinted += Time.deltaTime;
             hasDodged |= player.IsDodging;
-            hasFeasted |= Pasture.Open != null;
+            hasDashed |= player.IsDashing;
             hasSpat |= heldBones && !mouth.HoldsBones;
             heldBones = mouth.HoldsBones;
 
