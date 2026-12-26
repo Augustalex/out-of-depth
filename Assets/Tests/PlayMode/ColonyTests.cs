@@ -203,6 +203,36 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator FollowersAreNotEatenInAFight()
+        {
+            yield return Begin();
+            ClearFish();
+            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 5f));
+            Health.Protect(60f);
+            ColonyFish friend = Spawn("worker", Vector2.right * 2f, true);
+            ColonyFish enemy = Spawn("brute", Vector2.right * 8f, false);
+            enemy.Vitals.Side = Side.Raiders;
+            enemy.enabled = friend.enabled = false;
+            var mouth = Player.GetComponent<PlayerMouth>();
+            for (int bite = 0; bite < 2; bite++)
+            {
+                Hold(Key.Space);
+                yield return new WaitForSeconds(0.4f);
+                friend.BringTo(mouth.MouthPosition);
+                yield return new WaitForFixedUpdate();
+                Hold();
+                yield return new WaitForSeconds(0.3f);
+                if (bite == 0)
+                {
+                    Assert.IsFalse(friend.IsGone, "should be left alone next to an enemy");
+                    Object.Destroy(enemy.gameObject);
+                    yield return new WaitForSeconds(0.5f);
+                }
+            }
+            Assert.IsTrue(friend.IsGone, "can be eaten in peace");
+        }
+
+        [UnityTest]
         public IEnumerator DodgingAvoidsHarm()
         {
             yield return Begin();

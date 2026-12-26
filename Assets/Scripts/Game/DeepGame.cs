@@ -19,6 +19,8 @@ namespace LightSnack
         const float HungerAfterDeath = 0.6f;
         static readonly string[] Levels = { "1_shelf", "2_forest", "3_deep" };
         static readonly Vector3 CameraDamping = new(0.9f, 0.9f, 0f);
+        /// <summary>Where the fish is on the title screen, to the left of its name.</summary>
+        static readonly Vector2 TitlePlace = new(-0.31f, 0.1f);
 
         Transform content;
         LevelPlan plan;
@@ -30,6 +32,7 @@ namespace LightSnack
         GameObject prompt;
         GameObject bars;
         CinemachineCamera follower;
+        CinemachinePositionComposer composer;
         Rigidbody2D[] playerParts;
         Vector2 startPlace;
         bool isPlaying;
@@ -95,7 +98,7 @@ namespace LightSnack
             bars = canvas.Find("UI").gameObject;
             Camera.main.gameObject.AddComponent<Shake>();
             follower = FindAnyObjectByType<CinemachineCamera>();
-            if (follower.TryGetComponent(out CinemachinePositionComposer composer)) composer.Damping = CameraDamping;
+            if (follower.TryGetComponent(out composer)) composer.Damping = CameraDamping;
             playerParts = body.GetComponentsInChildren<Rigidbody2D>(true);
 
             Boss.Defeated += OnBossDefeated;
@@ -121,8 +124,10 @@ namespace LightSnack
             bool skipsTitle = StartAt.HasValue;
             StartAt = null;
             title.SetActive(!skipsTitle);
+            if (!skipsTitle) Frame(TitlePlace);
             yield return Load(first);
             if (!skipsTitle) yield return ShowTitle(first);
+            Frame(Vector2.zero);
             title.SetActive(false);
             FindAnyObjectByType<MusicController>().SwitchMode(MusicController.GameMode.Silent);
             hints.Begin(colony);
@@ -130,6 +135,12 @@ namespace LightSnack
         }
 
         // ---- Title ----
+
+        /// <summary>Where on the screen the camera keeps the player: 0 is the middle, 0.5 the edge.</summary>
+        void Frame(Vector2 place)
+        {
+            if (composer != null) composer.Composition.ScreenPosition = place;
+        }
 
         IEnumerator ShowTitle(int first)
         {

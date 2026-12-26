@@ -16,8 +16,9 @@ namespace LightSnack.Bosses
         const float LightRange = 27f;
         const float TurningTime = 1.7f;
         const float ShelterRange = 11f;
-        const int MostStolen = 4;
-        const int MostSwallowed = 2;
+        const float PathWidth = 9f;
+        const int MostStolen = 3;
+        const int MostSwallowed = 1;
         static readonly Color Red = new(1f, 0.2f, 0.13f);
 
         readonly Dictionary<ColonyFish, float> spell = new();
@@ -27,6 +28,8 @@ namespace LightSnack.Bosses
         SpriteRenderer crown;
         Vector2 place;
         Vector2 velocity;
+        /// <summary>The way it is about to charge, or zero.</summary>
+        Vector2 charge;
         float shine;
         float gulp;
         int calls;
@@ -57,8 +60,21 @@ namespace LightSnack.Bosses
             ShowRings();
         }
 
+        /// <summary>Everyone darts out of the way when it is about to charge.</summary>
+        public override Vector2 KeepClear(Vector2 where)
+        {
+            where = base.KeepClear(where);
+            if (charge == Vector2.zero) return where;
+            Vector2 offset = where - place;
+            Vector2 aside = new(-charge.y, charge.x);
+            float across = Vector2.Dot(offset, aside);
+            if (Vector2.Dot(offset, charge) < -4f || Mathf.Abs(across) > PathWidth) return where;
+            return Map.NearestOpen(where + aside * ((across < 0f ? -PathWidth : PathWidth) - across), 1.5f);
+        }
+
         protected override void Calm()
         {
+            charge = Vector2.zero;
             shine = 0f;
             calls = 0;
             spell.Clear();
@@ -125,6 +141,7 @@ namespace LightSnack.Bosses
             for (float t = 0f; t < warning; t += Time.deltaTime)
             {
                 if (t < warning - 0.15f) aim = Leader - place;
+                charge = aim.normalized;
                 Watch(place + aim);
                 angler.Mouth = Mathf.Clamp01(t / warning * 1.3f);
                 angler.Effort = 2.5f;
@@ -144,6 +161,7 @@ namespace LightSnack.Bosses
                 hasCrashed = Map.Distance(place + heading * 5f) < 0.4f;
                 yield return null;
             }
+            charge = Vector2.zero;
             angler.Mouth = 0f;
             angler.Effort = 1f;
             if (hasCrashed)

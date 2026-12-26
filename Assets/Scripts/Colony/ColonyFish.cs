@@ -479,7 +479,17 @@ namespace LightSnack.Colonies
             }
 
             Vector2 place = colony.PlaceFor(this);
-            if (Species.Role != Role.Tank && Boss.Current is { IsAwake: true, IsExposed: false } threat) place = threat.KeepClear(place);
+            if (Species.Role != Role.Tank && Boss.Current is { IsAwake: true, IsExposed: false } threat)
+            {
+                // Quickly away when it gets up again.
+                Vector2 away = threat.KeepClear(Position);
+                if (Vector2.Distance(Position, away) > 1f)
+                {
+                    GoTo(away, RushSpeed, 0f);
+                    return;
+                }
+                place = threat.KeepClear(place);
+            }
             float distance = Vector2.Distance(Position, place);
             float slow = Species.Role == Role.Tank && Food < Hungry ? Mathf.Lerp(0.4f, 1f, Food / Hungry) : 1f;
             float speed = Mathf.Clamp(distance * 1.7f, 0.8f, Mathf.Max(colony.LeaderVelocity.magnitude + 3f, Species.Speed * 1.3f)) * slow;

@@ -55,9 +55,9 @@ namespace LightSnack.Bosses
         float hurtShake;
         int potsHidden;
 
-        protected override Color LairColour => new(1f, 0.86f, 0.62f);
+        protected override Color LairColour => new(1.6f, 1.38f, 1f);
         protected override string Title => "the pot crab";
-        protected override float Health => 105f;
+        protected override float Health => 130f;
         protected override float Radius => 4.6f;
         protected override float WakeRange => 32f;
 
@@ -195,6 +195,7 @@ namespace LightSnack.Bosses
             Vector2 from = arm.Hand;
             Sounds.Play("zap", Middle, 0.25f, 0.5f);
             const float strikeTime = 0.15f;
+            Swing();
             bool hasHit = false, isStuck = false;
             for (float t = 0f; t < 1f && !isStuck; t += Time.deltaTime / strikeTime)
             {
@@ -240,6 +241,7 @@ namespace LightSnack.Bosses
             }
             shiver = 0f;
             float from = x, to = Mathf.Clamp(Leader.x, Lair.x - 34f, Lair.x + 34f);
+            Swing();
             float height = Mathf.Min(13f, Map.RoofAbove(Middle) is { } roof ? roof.y - Middle.y - 8f : 13f);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.85f)
             {

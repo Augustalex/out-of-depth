@@ -193,16 +193,39 @@ namespace LightSnack.Bosses
 
         // ---- Tools for attacks ----
 
-        /// <summary>Hurts everyone on the player's side near a place. The player loses a life, and others take the damage.</summary>
+        const int MostStruck = 3;
+        readonly System.Collections.Generic.HashSet<Vitals> struck = new();
+        readonly System.Collections.Generic.List<Vitals> reached = new();
+        int followersStruck;
+
+        /// <summary>A new blow. It hits nobody twice, and only so many followers, however many there are in the way.</summary>
+        protected void Swing()
+        {
+            struck.Clear();
+            followersStruck = 0;
+        }
+
+        /// <summary>
+        /// Hurts everyone on the player's side near a place. The player loses a life, and others take the damage.
+        /// Tanks take the hit for those behind them.
+        /// </summary>
         protected int Strike(Vector2 place, float radius, float damage)
         {
+            reached.Clear();
+            foreach (Vitals other in Vitals.Active)
+                if (!other.IsDead && Vitals.AreEnemies(Side, other.Side) && !struck.Contains(other)
+                    && Vector2.Distance(other.Position, place) <= radius + other.Radius) reached.Add(other);
+            reached.Sort((a, b) => a.Stealth.CompareTo(b.Stealth));
             int count = 0;
-            for (int i = Vitals.Active.Count - 1; i >= 0; i--)
+            foreach (Vitals other in reached)
             {
-                if (i >= Vitals.Active.Count) continue;
-                Vitals other = Vitals.Active[i];
-                if (other.IsDead || !Vitals.AreEnemies(Side, other.Side) || Vector2.Distance(other.Position, place) > radius + other.Radius) continue;
-                if (other.TakeHit(damage, Vitals, place) > 0f) count++;
+                if (other == null || other.IsDead) continue;
+                bool isLeader = other == Colony.LeaderVitals;
+                if (!isLeader && followersStruck >= MostStruck) continue;
+                if (other.TakeHit(damage, Vitals, place) <= 0f) continue;
+                struck.Add(other);
+                if (!isLeader) followersStruck++;
+                count++;
             }
             return count;
         }

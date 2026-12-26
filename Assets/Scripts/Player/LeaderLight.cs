@@ -66,7 +66,8 @@ namespace LightSnack
             Show();
             if (!IsShining || LevelMap.Current == null) return;
 
-            hunger.Hunger -= HungerPerSecond * Time.deltaTime;
+            // Free in a boss fight, where it is a shield.
+            if (Bosses.Boss.Current is not { IsAwake: true }) hunger.Hunger -= HungerPerSecond * Time.deltaTime;
             Vector2 place = Place;
             // Those that are won over leave their shoal, but stay in the list.
             for (int i = 0; i < ColonyFish.All.Count; i++)

@@ -28,6 +28,9 @@ namespace LightSnack
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class PlayerMouth : MonoBehaviour
     {
+        /// <summary>How close an enemy must be for the mouth to leave followers alone.</summary>
+        const float FightRange = 9f;
+
         [SerializeField, Tooltip("Food inside this circle is caught by a bite")] CircleCollider2D mouthCollider;
         [SerializeField] PlayerMouthRig rig;
         [SerializeField] FishSquisher squisher;
@@ -145,13 +148,17 @@ namespace LightSnack
             return (Vector2)rig.Lips.position + Forward * 0.6f;
         }
 
+        /// <summary>
+        /// Closes the mouth on whatever is in it. In a fight, followers crowd around the enemy, and nobody means to eat them then.
+        /// </summary>
         void BiteDown()
         {
             Physics2D.OverlapCircle(MouthPosition, MouthRadius, ContactFilter2D.noFilter, hits);
+            bool sparesFriends = EnemyWithin(FightRange) != null;
             foreach (Collider2D hit in hits)
             {
                 var food = hit.GetComponentInParent<Edible>();
-                if (food == null) continue;
+                if (food == null || sparesFriends && food.TryGetComponent(out Vitals eaten) && eaten.Side == Side.Colony) continue;
                 float length = food.Length;
                 if (!food.TryTake()) continue;
                 if (food.BreaksWhenBitten)
@@ -178,9 +185,16 @@ namespace LightSnack
         /// <summary>Hurts an enemy that is too big to swallow.</summary>
         void Nip()
         {
-            if (Colony.Current == null || !TryGetComponent(out Vitals self)) return;
+            Vitals nearest = EnemyWithin(MouthRadius + 0.6f);
+            if (nearest == null) return;
+            nearest.TakeHit(nipDamage, GetComponent<Vitals>(), MouthPosition);
+            body.linearVelocity -= Forward * recoil;
+        }
+
+        Vitals EnemyWithin(float reach)
+        {
+            if (Colony.Current == null || !TryGetComponent(out Vitals self)) return null;
             Vitals nearest = null;
-            float reach = MouthRadius + 0.6f;
             foreach (Vitals other in Vitals.Active)
             {
                 if (other.IsDead || !Vitals.AreEnemies(self.Side, other.Side)) continue;
@@ -189,9 +203,7 @@ namespace LightSnack
                 nearest = other;
                 reach = distance;
             }
-            if (nearest == null) return;
-            nearest.TakeHit(nipDamage, self, MouthPosition);
-            body.linearVelocity -= Forward * recoil;
+            return nearest;
         }
 
         void Snap(MouthState next)
