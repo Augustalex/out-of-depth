@@ -105,7 +105,7 @@ namespace LightSnack
             if (!isLit) return;
 
             Rect area = WaterLightFeature.ViewArea(camera, settings.margin);
-            int height = settings.resolution;
+            int height = Mathf.RoundToInt(settings.resolution * WaterLightFeature.Detail);
             int width = Mathf.Max(1, Mathf.RoundToInt(height * area.width / area.height));
             bool hasHistory = AllocateHistory(width, height) & historyCamera == camera & frame > 0;
             int previous = frame & 1, current = 1 - previous;

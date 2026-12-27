@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.DualShock;
-using UnityEngine.InputSystem.Switch;
 
 namespace LightSnack
 {
@@ -36,7 +35,8 @@ namespace LightSnack
         static Brand BrandInUse => Gamepad.current switch
         {
             DualShockGamepad => Brand.PlayStation,
-            SwitchProControllerHID => Brand.Switch,
+            // Not every system has a type of its own for these.
+            { } pad when pad.layout.StartsWith("Switch") || pad.description.product is { } name && name.Contains("Pro Controller") => Brand.Switch,
             _ => Brand.Usual,
         };
 

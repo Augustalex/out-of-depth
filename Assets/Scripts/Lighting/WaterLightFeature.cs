@@ -46,7 +46,14 @@ namespace LightSnack
         public static Environment Surroundings { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetState() => Surroundings = null;
+        static void ResetState()
+        {
+            Surroundings = null;
+            Detail = 1f;
+        }
+
+        /// <summary>How finely the light is traced: 1 is as set, and less spares the battery.</summary>
+        public static float Detail { get; set; } = 1f;
 
         [SerializeField] Shader shader;
         [SerializeField] Settings settings = new();
