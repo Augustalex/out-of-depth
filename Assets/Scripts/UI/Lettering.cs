@@ -88,6 +88,23 @@ namespace LightSnack
             return widest * size;
         }
 
+        /// <summary>The text with a new line wherever it would get wider than this.</summary>
+        public string Wrap(string words, float width)
+        {
+            string wrapped = "", line = "";
+            foreach (string word in words.ToUpperInvariant().Split(' '))
+            {
+                string longer = line == "" ? word : line + " " + word;
+                if (line != "" && MeasureLine(longer) * size > width)
+                {
+                    wrapped += line + "\n";
+                    longer = word;
+                }
+                line = longer;
+            }
+            return wrapped + line;
+        }
+
         static float MeasureLine(string line)
         {
             float width = 0f;

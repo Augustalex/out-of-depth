@@ -5,7 +5,10 @@ using UnityEngine.InputSystem;
 
 namespace LightSnack
 {
-    /// <summary>Every key and button in the game: what it is bound to, what it is called, and how it is held right now.</summary>
+    /// <summary>What the player uses to play.</summary>
+    public enum InputKind { Keyboard, Gamepad, Touch }
+
+    /// <summary>Every key and button in the game, and how it is held right now. <see cref="Bindings"/> says which they are.</summary>
     public sealed class Controls : IDisposable
     {
         /// <summary>A stick that doesn't quite return to the middle should not make the fish drift.</summary>
@@ -14,55 +17,6 @@ namespace LightSnack
         const float LeastAim = 0.35f;
         /// <summary>A mouse that moves less is only being bumped into (pixels).</summary>
         const float LeastMouseMove = 1.5f;
-
-        sealed class Binding
-        {
-            /// <summary>What hints call it, in as few letters as possible.</summary>
-            public string Key = "?", Pad = "?";
-            public string[] Paths = Array.Empty<string>();
-        }
-
-        static readonly Dictionary<string, Binding> bindings = new()
-        {
-            ["move"] = new() { Key = "WASD", Pad = "STICK" },
-            ["left"] = new() { Paths = new[] { "<Keyboard>/a", "<Keyboard>/leftArrow" } },
-            ["right"] = new() { Paths = new[] { "<Keyboard>/d", "<Keyboard>/rightArrow" } },
-            ["up"] = new() { Paths = new[] { "<Keyboard>/w", "<Keyboard>/upArrow" } },
-            ["down"] = new() { Paths = new[] { "<Keyboard>/s", "<Keyboard>/downArrow" } },
-            ["sprint"] = new()
-            {
-                Key = "SHIFT", Pad = "RB",
-                Paths = new[] { "<Keyboard>/leftShift", "<Keyboard>/rightShift", "<Gamepad>/rightShoulder", "<Touchscreen>/touch1/press" },
-            },
-            ["mouth"] = new()
-            {
-                Key = "SPACE", Pad = "A", Paths = new[] { "<Keyboard>/space", "<Gamepad>/buttonSouth", "<Touchscreen>/primaryTouch/press" },
-            },
-            ["shine"] = new()
-            {
-                Key = "F", Pad = "LT", Paths = new[] { "<Keyboard>/f", "<Keyboard>/l", "<Mouse>/rightButton", "<Gamepad>/leftTrigger" },
-            },
-            ["stay"] = new() { Key = "R", Pad = "X", Paths = new[] { "<Keyboard>/r", "<Mouse>/middleButton", "<Gamepad>/buttonWest" } },
-            // Not on control: together with an arrow key that switches desktops on a Mac, which takes the keyboard away.
-            ["dodge"] = new() { Key = "C", Pad = "B", Paths = new[] { "<Keyboard>/c", "<Keyboard>/k", "<Gamepad>/buttonEast" } },
-            ["aim"] = new() { Key = "MOUSE", Pad = "RIGHT STICK" },
-            ["spit"] = new() { Key = "CLICK", Pad = "RT", Paths = new[] { "<Mouse>/leftButton", "<Gamepad>/rightTrigger" } },
-            ["browse"] = new()
-            {
-                Key = "Q", Pad = "LB", Paths = new[] { "<Keyboard>/tab", "<Keyboard>/q", "<Gamepad>/leftShoulder", "<Gamepad>/dpad/right" },
-            },
-            ["browse back"] = new() { Paths = new[] { "<Gamepad>/dpad/left" } },
-            ["weapon 1"] = new() { Paths = new[] { "<Keyboard>/1" } },
-            ["weapon 2"] = new() { Paths = new[] { "<Keyboard>/2" } },
-            ["weapon 3"] = new() { Paths = new[] { "<Keyboard>/3" } },
-            ["weapon 4"] = new() { Paths = new[] { "<Keyboard>/4" } },
-            ["weapon 5"] = new() { Paths = new[] { "<Keyboard>/5" } },
-            ["ram"] = new() { Key = "E", Pad = "Y", Paths = new[] { "<Keyboard>/e", "<Gamepad>/buttonNorth" } },
-            ["map"] = new() { Key = "M", Pad = "SELECT", Paths = new[] { "<Keyboard>/m", "<Gamepad>/select" } },
-            ["happy"] = new() { Key = "H", Pad = "R3", Paths = new[] { "<Keyboard>/h", "<Gamepad>/rightStickPress" } },
-            ["zoom out"] = new() { Paths = new[] { "<Gamepad>/dpad/up" } },
-            ["zoom in"] = new() { Paths = new[] { "<Gamepad>/dpad/down" } },
-        };
 
         readonly List<GameButton> steering = new();
         readonly List<GameButton> others = new();
@@ -77,6 +31,7 @@ namespace LightSnack
             horizontal = new KeyPair(Add("left", steering), Add("right", steering));
             vertical = new KeyPair(Add("down", steering), Add("up", steering));
             Sprint = Add("sprint", steering);
+            Dash = Add("dash", others);
             Mouth = Add("mouth", others);
             Shine = Add("shine", others);
             Stay = Add("stay", others);
@@ -90,9 +45,14 @@ namespace LightSnack
             Happy = Add("happy", others);
             zoomOut = Add("zoom out", others);
             zoomIn = Add("zoom in", others);
+            Bindings.Changed += Bind;
         }
 
+        /// <summary>What the fingers do, which has to be filled in before <see cref="Read"/>.</summary>
+        public TouchPresses Touch { get; } = new();
+
         public GameButton Sprint { get; }
+        public GameButton Dash { get; }
         public GameButton Mouth { get; }
         public GameButton Shine { get; }
         public GameButton Stay { get; }
@@ -119,24 +79,58 @@ namespace LightSnack
         /// <summary>From -1 to 1: how fast to zoom out.</summary>
         public float ZoomOut { get; private set; }
 
-        /// <summary>Whether the last thing pressed was on a gamepad.</summary>
-        public static bool UsesGamepad { get; internal set; }
+        /// <summary>What was touched last.</summary>
+        public static InputKind InUse { get; internal set; }
+        public static bool UsesGamepad => InUse == InputKind.Gamepad;
+        public static bool UsesTouch => InUse == InputKind.Touch;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetState() => UsesGamepad = false;
+        static void ResetState() => InUse = Application.isMobilePlatform ? InputKind.Touch : InputKind.Keyboard;
 
-        /// <summary>What to press, for hints.</summary>
-        public static string Name(string button) => UsesGamepad ? bindings[button].Pad : bindings[button].Key;
-
-        static GameButton Add(string name, List<GameButton> group)
+        /// <summary>What to press, for hints. "move" is everything that it swims with, and "aim" what it points with.</summary>
+        public static string Name(string act) => InUse switch
         {
-            var button = new GameButton(bindings[name].Paths);
+            InputKind.Touch => act switch
+            {
+                "mouth" => "the teeth", "shine" => "the light", "stay" => "the anchor", "spit" => "the weapon", "move" => "the stick", "aim" => "the weapon",
+                _ => Bindings.Title(act),
+            },
+            InputKind.Gamepad => act switch
+            {
+                "move" => Bindings.AreSticksSwapped ? "right stick" : "left stick",
+                "aim" => Bindings.AreSticksSwapped ? "left stick" : "right stick",
+                _ => PadName(act),
+            },
+            _ => act switch { "move" => KeyNames.OfSteering(), "aim" => "mouse", _ => Known(KeyNames.Of(Bindings.Key(act))) },
+        };
+
+        static string PadName(string act)
+        {
+            foreach (Bindings.PadButton button in Bindings.Pad)
+                if (button.Act == act) return KeyNames.Of(button.Path);
+            return Known("");
+        }
+
+        /// <summary>For something that the player took all keys away from.</summary>
+        static string Known(string name) => name == "" ? "(no key)" : name;
+
+        static GameButton Add(string act, List<GameButton> group)
+        {
+            var button = new GameButton(act);
             group.Add(button);
             return button;
         }
 
+        void Bind()
+        {
+            foreach (GameButton button in steering) button.Bind();
+            foreach (GameButton button in others) button.Bind();
+            Mute();
+        }
+
         public void Dispose()
         {
+            Bindings.Changed -= Bind;
             foreach (GameButton button in steering) button.Dispose();
             foreach (GameButton button in others) button.Dispose();
         }
@@ -144,30 +138,38 @@ namespace LightSnack
         /// <summary>Once per frame, before anything uses them.</summary>
         public void Read()
         {
-            foreach (GameButton button in steering) button.Read();
-            foreach (GameButton button in others) button.Read();
+            foreach (GameButton button in steering) button.Read(Touch);
+            foreach (GameButton button in others) button.Read(Touch);
 
             var keys = new Vector2(horizontal.Read(), vertical.Read());
-            Vector2 stick = Gamepad.current is { } pad ? pad.leftStick.ReadValue() : Vector2.zero;
+            Vector2 stick = ReadStick(Bindings.AreSticksSwapped);
             float tilt = Mathf.InverseLerp(StickDrift, 1f, stick.magnitude);
             // Keys win, so that a gamepad on the table can't get in the way.
-            Move = keys != Vector2.zero ? Vector2.ClampMagnitude(keys, 1f) : stick.normalized * tilt;
-            if (keys == Vector2.zero && tilt > 0.5f) UsesGamepad = true;
+            Move = keys != Vector2.zero ? Vector2.ClampMagnitude(keys, 1f) : Touch.Stick != Vector2.zero ? Touch.Stick : stick.normalized * tilt;
+            if (keys == Vector2.zero && tilt > 0.5f) InUse = InputKind.Gamepad;
 
-            Scroll = Mouse.current?.scroll.y.ReadValue() ?? 0f;
+            Scroll = Touch.Zoom != 0f ? Touch.Zoom : Mouse.current?.scroll.y.ReadValue() ?? 0f;
             ZoomOut = (zoomOut.IsHeld ? 1f : 0f) - (zoomIn.IsHeld ? 1f : 0f);
             ReadAim();
         }
 
+        static Vector2 ReadStick(bool isRight) => Gamepad.current is not { } pad ? Vector2.zero
+            : isRight ? pad.rightStick.ReadValue() : pad.leftStick.ReadValue();
+
         void ReadAim()
         {
-            Vector2 stick = Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
+            Vector2 stick = ReadStick(!Bindings.AreSticksSwapped);
             AimStick = stick.magnitude < LeastAim ? Vector2.zero : stick.normalized;
-            if (AimStick != Vector2.zero) UsesGamepad = true;
+            if (AimStick != Vector2.zero) InUse = InputKind.Gamepad;
             Mouse mouse = Mouse.current;
-            IsPointing = mouse != null && (mouse.delta.ReadValue().magnitude > LeastMouseMove || mouse.leftButton.isPressed);
-            if (IsPointing) UsesGamepad = false;
-            Pointer = mouse == null || UsesGamepad ? null : mouse.position.ReadValue();
+            // Touching a screen can move the mouse too.
+            IsPointing = mouse != null && !UsesTouch && (mouse.delta.ReadValue().magnitude > LeastMouseMove || mouse.leftButton.isPressed);
+            if (IsPointing) InUse = InputKind.Keyboard;
+            Pointer = mouse == null || InUse != InputKind.Keyboard ? null : mouse.position.ReadValue();
+            if (!UsesTouch) return;
+            AimStick = Touch.Aim;
+            Pointer = Touch.Pointer;
+            IsPointing = Pointer.HasValue;
         }
 
         /// <summary>

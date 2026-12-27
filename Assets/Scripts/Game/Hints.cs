@@ -25,6 +25,8 @@ namespace LightSnack
             public string Name;
             public Func<bool> IsUseful;
             public Func<string> Text;
+            /// <summary>What is pressed for it, which touch screens point out.</summary>
+            public string Act;
             public Func<bool> IsDone;
             /// <summary>Seconds that it stays when there is nothing to do about it.</summary>
             public float Lasts = 60f;
@@ -42,6 +44,12 @@ namespace LightSnack
         float swum;
         float sprinted;
         bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasDashed, hasThrown, hasBrowsed;
+
+        /// <summary>What the player is being taught to press right now, or null.</summary>
+        public static string Teaching { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetState() => Teaching = null;
 
         public static void Forget()
         {
@@ -62,31 +70,33 @@ namespace LightSnack
             controls.Map += () => hasUsedMap = true;
             nextAt = Time.time + 2f;
 
-            Add("swim", () => true, () => $"{Key("move")}: swim", () => swum > 12f);
-            Add("call", () => WildNearby(17f), () => Growing("shine", "the closest fish follows", "all around"), () => colony.Followers.Count > 2);
-            Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"only fish keep you alive and well. hold {Key("mouth")}, then let go to bite", () => hasEaten);
-            Add("spit", () => mouth.IsLoaded, () => $"hold {Key("mouth")}, aim with the {Key("aim")}, let go to spit", () => hasSpat);
-            Add("item", () => stomach.Selected != null, () => $"aim with the {Key("aim")}. {Key("spit")}: spit {stomach.Selected?.Title}. hold: harder", () => hasThrown, 16f);
-            Add("browse", () => stomach.Kinds > 1, () => $"{Key("browse")}: pick another weapon", () => hasBrowsed, 14f);
+            Add("swim", () => true, () => Touch($"drag on the {(TouchLayout.IsLeftHanded ? "right" : "left")} side: swim") ?? $"{Key("move")}: swim", () => swum > 12f, act: "move");
+            Add("call", () => WildNearby(17f), () => Growing("shine", "the closest fish follows", "all around"), () => colony.Followers.Count > 2, act: "shine");
+            Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"only fish keep you alive and well. hold {Key("mouth")}, then let go to bite", () => hasEaten, act: "mouth");
+            Add("spit", () => mouth.IsLoaded, () => Touch(TouchLayout.ActOf("water") == "spit" ? "touch the water: spit the bones there" : "hold the teeth, drag to aim, let go to spit") ?? $"hold {Key("mouth")}, aim with the {Key("aim")}, let go to spit", () => hasSpat, act: "mouth");
+            Add("item", () => stomach.Selected != null, () => Touch($"{(TouchLayout.ActOf("water") == "spit" ? "touch the water: spit" : "touch the weapon: spit")} {stomach.Selected?.Title}. or drag from the weapon to aim") ?? $"aim with the {Key("aim")}. {Key("spit")}: spit {stomach.Selected?.Title}. hold: harder", () => hasThrown, 16f, "spit");
+            Add("browse", () => stomach.Kinds > 1, () => Touch("you have more than one weapon. touch the small one to take it") ?? $"{Key("browse")}: pick another weapon", () => hasBrowsed, 14f, "browse");
             Add("dead", () => MeatNearby(12f), () => "the dead are food for you, and for your meat eaters", () => false, 7f);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
-            Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster, for as long as your stamina lasts", () => sprinted > 0.8f);
-            Add("dash", () => swum > 130f, () => $"tap {Key("sprint")}: a quick dash, for a third of your stamina", () => hasDashed, 14f);
+            Add("sprint", () => swum > 60f, () => Touch(TouchLayout.ActOf("push") == "sprint" ? "push the stick far out: swim faster, for as long as your stamina lasts" : null) ?? $"hold {Key("sprint")}: swim faster, for as long as your stamina lasts", () => sprinted > 0.8f, act: "move");
+            Add("dash", () => swum > 130f, () => Touch(TouchLayout.ActOf("flick") == "dash" ? "flick the stick: a quick dash, for a third of your stamina" : null) ?? $"tap {Key("sprint")}: a quick dash, for a third of your stamina", () => hasDashed, 14f, "move");
             Add("berries", () => BerryPatch.Nearest(colony.LeaderPosition, 14f) != null && colony.Followers.Count > 0, () => "berries feed your followers, until they are gone. just stay near", () => false, 7f);
-            Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f);
+            Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f, "stay");
             Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. most eat berries, but strikers want meat", () => false, 7f);
             Add("battery", () => colony.Light.Battery < 0.25f, () => "the light charges by itself while it is off", () => false, 6f);
-            Add("dodge", () => EnemyNearby(20f), () => $"{Key("dodge")}: dodge", () => hasDodged, 14f);
-            Add("map", () => swum > 160f, () => $"{Key("map")}, or zoom out: the map", () => hasUsedMap, 14f);
+            Add("dodge", () => EnemyNearby(20f), () => Touch("the darting fish: dodge") ?? $"{Key("dodge")}: dodge", () => hasDodged, 14f, "dodge");
+            Add("map", () => swum > 160f, () => Touch("touch the map, or pinch: see where you have been") ?? $"{Key("map")}, or zoom out: the map", () => hasUsedMap, 14f, "map");
             Add("crack", () => CrackNearby(), () => "this wall is cracked. something explosive would do", () => false, 6f);
         }
 
-        void Add(string name, Func<bool> isUseful, Func<string> text, Func<bool> isDone, float lasts = 60f) => lessons.Add(new Lesson
+        void Add(string name, Func<bool> isUseful, Func<string> text, Func<bool> isDone, float lasts = 60f, string act = null) => lessons.Add(new Lesson
         {
-            Name = name, IsUseful = isUseful, Text = text, IsDone = isDone, Lasts = lasts, IsLearnt = PlayerPrefs.GetInt(SavedAs + name, 0) > 0,
+            Name = name, IsUseful = isUseful, Text = text, IsDone = isDone, Lasts = lasts, Act = act, IsLearnt = PlayerPrefs.GetInt(SavedAs + name, 0) > 0,
         });
 
-        static string Key(string action) => Controls.Name(action);
+        static string Key(string act) => Controls.Name(act);
+        /// <summary>The text for touch screens, or null on all others.</summary>
+        static string Touch(string text) => Controls.UsesTouch ? text : null;
         float Hunger => player.GetComponent<PlayerHunger>().Hunger;
 
         bool WildNearby(float range)
@@ -128,9 +138,12 @@ namespace LightSnack
 
         bool wasLoaded;
 
+        void OnDestroy() => Teaching = null;
+
         void Update()
         {
-            if (colony == null || LevelMap.Current == null || Hud.Current.IsQuiet)
+            Teaching = null;
+            if (colony == null || LevelMap.Current == null || Hud.Current.IsQuiet || !Settings.HasHints)
             {
                 Hud.Current?.ShowHint(null);
                 return;
@@ -157,6 +170,7 @@ namespace LightSnack
                 return;
             }
             shownFor += Time.deltaTime;
+            Teaching = current.Act;
             Hud.Current.ShowHint(current.Text());
             if (!current.IsDone() && shownFor < current.Lasts) return;
             current.IsLearnt = true;

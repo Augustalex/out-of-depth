@@ -48,6 +48,7 @@ namespace LightSnack
             stayCall.Press(controls.Stay.Depth, controls.Stay.HasDepth);
             dodge.Update(controls.Dodge.WasPressed);
             aim.Point(controls);
+            if (controls.Touch.IsCancelled) stomach.Relax();
             stomach.Hold(controls.Spit.IsHeld);
             if (controls.Browse.WasPressed) stomach.Browse(1);
             if (controls.BrowseBack.WasPressed) stomach.Browse(-1);

@@ -84,6 +84,8 @@ namespace LightSnack
         void Update()
         {
             float deltaTime = Time.deltaTime;
+            // Nothing can be smoothed while time stands still.
+            if (deltaTime <= 0f) return;
             float time = Target < openness ? snapTime : openTime;
             openness = Mathf.SmoothDamp(openness, Target, ref speed, time, Mathf.Infinity, deltaTime);
 

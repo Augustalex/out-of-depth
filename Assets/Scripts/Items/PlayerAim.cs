@@ -1,3 +1,4 @@
+using LightSnack.Colonies;
 using LightSnack.Levels;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace LightSnack.Items
         const float StickMemory = 0.25f;
         /// <summary>Keeps looking the same way for a moment after it has spat (seconds).</summary>
         const float LookOn = 0.3f;
+        const float FoeRange = 19f;
         static readonly Color Chalk = new(0.95f, 0.9f, 0.84f);
         static readonly Color Gold = new(1f, 0.84f, 0.5f);
 
@@ -36,7 +38,15 @@ namespace LightSnack.Items
             pointer is { } place && Time.time < pointedAt + MouseRest ? Camera.main.ScreenToWorldPoint(place) : null;
 
         /// <summary>The direction of the stick, or null when it is not in use.</summary>
-        public Vector2? Stick => Time.time < stickUntil ? stick : null;
+        public Vector2? Stick => Time.time < stickUntil ? stick : TowardsFoe();
+
+        /// <summary>A thumb that only holds the button leaves the aiming to the fish.</summary>
+        Vector2? TowardsFoe()
+        {
+            if (!Controls.UsesTouch || pointer != null || !stomach.IsAiming || Colony.Current is not { } colony) return null;
+            Vitals foe = Vitals.FindFoe(colony.LeaderVitals, colony.LeaderPosition, FoeRange);
+            return foe != null ? (foe.Position - colony.LeaderPosition).normalized : null;
+        }
 
         void Awake()
         {

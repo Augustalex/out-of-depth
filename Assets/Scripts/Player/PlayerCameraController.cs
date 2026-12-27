@@ -67,13 +67,16 @@ namespace LightSnack
             mapZoomUntil = Time.time + MapZoomTime * 4f;
         }
 
-        float Wanted => Mathf.Clamp(baseOrthographicSize + speedZoom + manualZoom, minOrthographicSize, maxOrthographicSize);
+        /// <summary>Its size at rest.</summary>
+        float Base => baseOrthographicSize * ScreenFit.ViewScale;
+
+        float Wanted => Mathf.Clamp(Base + speedZoom + manualZoom, minOrthographicSize, maxOrthographicSize);
 
         /// <summary>Zooms one step in for positive scroll and one step out for negative.</summary>
         public void Zoom(float scroll)
         {
             if (Mathf.Approximately(scroll, 0f)) return;
-            float unzoomed = baseOrthographicSize + speedZoom;
+            float unzoomed = Base + speedZoom;
             if (mapSize > 0f)
             {
                 manualZoom = mapSize - unzoomed;
@@ -86,6 +89,8 @@ namespace LightSnack
 
         void Update()
         {
+            // Nothing can be smoothed while time stands still.
+            if (Time.deltaTime <= 0f) return;
             float targetSpeedZoom = Mathf.Min(playerRigidbody.linearVelocity.magnitude * velocityZoomFactor, maxVelocityZoom);
             speedZoom = Mathf.SmoothDamp(speedZoom, targetSpeedZoom, ref speedZoomVelocity, velocityZoomSmoothTime);
 

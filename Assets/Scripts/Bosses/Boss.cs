@@ -186,9 +186,9 @@ namespace LightSnack.Bosses
             Sounds.Play("deep_boom", 0.8f);
             Shake.Add(1f);
             // The moment the last hit lands.
-            Time.timeScale = 0.25f;
-            yield return new WaitForSecondsRealtime(0.55f);
-            Time.timeScale = 1f;
+            GameSpeed.Slowness = 0.25f;
+            for (float t = 0f; t < 0.55f; t += GameSpeed.RealDeltaTime) yield return null;
+            GameSpeed.Slowness = 1f;
             yield return Die();
             Meat.Scatter(transform.position, 12, transform.parent);
             Sounds.Play("conquered", 0.9f);

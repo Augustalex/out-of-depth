@@ -16,10 +16,10 @@ namespace LightSnack
 
         void LateUpdate()
         {
-            if (strength <= 0f) return;
+            if (strength <= 0f || GameSpeed.IsPaused) return;
             strength = Mathf.Max(0f, strength - Time.deltaTime * 1.4f);
             float time = Time.time * 22f;
-            transform.position += new Vector3(Mathf.PerlinNoise(time, 0f) - 0.5f, Mathf.PerlinNoise(0f, time) - 0.5f) * (strength * strength * 2.6f);
+            transform.position += new Vector3(Mathf.PerlinNoise(time, 0f) - 0.5f, Mathf.PerlinNoise(0f, time) - 0.5f) * (strength * strength * 2.6f * Settings.Shake);
         }
     }
 }

@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using LightSnack.Colonies;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -39,6 +41,54 @@ namespace LightSnack.Tests
 
         [TearDown]
         public void RemoveKeyboard() => InputSystem.RemoveDevice(Keyboard);
+
+        // ---- What the player has saved must survive the tests, and not disturb them ----
+
+        readonly Dictionary<string, string> texts = new();
+        readonly Dictionary<string, int> numbers = new();
+
+        static IEnumerable<string> SavedTexts()
+        {
+            foreach (Bindings.Act act in Bindings.Acts)
+                for (int i = 0; i < Bindings.KeySlots; i++) yield return Bindings.SavedKeys + act.Name + i;
+            foreach (Bindings.PadButton button in Bindings.Pad) yield return Bindings.SavedPad + button.Path;
+            foreach (TouchLayout.Spot spot in TouchLayout.Spots) yield return TouchLayout.Saved + spot.Name;
+            foreach (TouchLayout.Gesture gesture in TouchLayout.Gestures) yield return TouchLayout.Saved + gesture.Name;
+        }
+
+        static readonly string[] savedNumbers =
+            { "deep.level", Family.SavedAs, Bindings.SavedSticks, TouchLayout.Saved + "left handed", TouchLayout.Saved + "size" };
+
+        [SetUp]
+        public void KeepWhatIsSaved()
+        {
+            texts.Clear();
+            numbers.Clear();
+            foreach (string name in SavedTexts())
+                if (PlayerPrefs.HasKey(name)) texts[name] = PlayerPrefs.GetString(name);
+            foreach (string name in savedNumbers)
+                if (PlayerPrefs.HasKey(name)) numbers[name] = PlayerPrefs.GetInt(name);
+            Forget();
+        }
+
+        [TearDown]
+        public void PutBackWhatWasSaved()
+        {
+            GameSpeed.Reset();
+            Forget();
+            foreach ((string name, string text) in texts) PlayerPrefs.SetString(name, text);
+            foreach ((string name, int number) in numbers) PlayerPrefs.SetInt(name, number);
+            Bindings.Load();
+            TouchLayout.Load();
+        }
+
+        static void Forget()
+        {
+            foreach (string name in SavedTexts()) PlayerPrefs.DeleteKey(name);
+            foreach (string name in savedNumbers) PlayerPrefs.DeleteKey(name);
+            Bindings.Load();
+            TouchLayout.Load();
+        }
 
         protected static IEnumerator LoadGame()
         {

@@ -33,6 +33,7 @@ namespace LightSnack
         LevelPlan plan;
         Stage stage;
         RectTransform title;
+        CanvasGroup titleGroup;
         Graphic prompt;
         Image bulbPicture, flash;
         Sky sky;
@@ -60,7 +61,8 @@ namespace LightSnack
         {
             stage = Stage.Current;
             plan = stage.Plan;
-            prompt = title.Find("Prompt").GetComponent<Graphic>();
+            prompt = FindPrompt();
+            if (!title.TryGetComponent(out titleGroup)) titleGroup = title.gameObject.AddComponent<CanvasGroup>();
             bulbPicture = title.Find("Bulb").GetComponent<Image>();
             flash = title.Find("Light").GetComponent<Image>();
             isCovered = !stage.IsOpenToTheSky;
@@ -89,6 +91,18 @@ namespace LightSnack
             See(top, ViewSize, 0f);
         }
 
+        /// <summary>The one that is painted asks for a key, which nobody has on a phone.</summary>
+        Graphic FindPrompt()
+        {
+            var painted = title.Find("Prompt").GetComponent<Graphic>();
+            if (!Controls.UsesTouch) return painted;
+            painted.enabled = false;
+            Lettering written = Lettering.Create(painted.transform, "touch\nto begin", 33f, Hud.Chalk);
+            written.Weight = 0.085f;
+            written.rectTransform.anchoredPosition = new Vector2(150f, 104f);
+            return written;
+        }
+
         void OnDestroy()
         {
             if (player != null) player.GetComponent<PlayerHunger>().enabled = true;
@@ -104,6 +118,8 @@ namespace LightSnack
         void LateUpdate()
         {
             Camera view = Camera.main;
+            // Makes room for the menu.
+            titleGroup.alpha = Mathf.MoveTowards(titleGroup.alpha, GameSpeed.IsPaused ? 0f : 1f, Time.unscaledDeltaTime * 5f);
             float canvasHeight = ((RectTransform)title.parent).rect.height;
             float zoom = ViewSize / view.orthographicSize;
             title.localScale = Vector3.one * zoom;
@@ -117,7 +133,7 @@ namespace LightSnack
             game.View.Place(size);
             if (isCovered) LightWater(part);
             float under = Mathf.InverseLerp(surface + 3f, surface - 5f, place.y);
-            air.volume = 0.55f * (1f - under);
+            air.volume = 0.55f * (1f - under) * Settings.Sound;
             if (ambience != null) ambience.Loudness = under;
             if (music != null) music.Muffled = under;
         }

@@ -80,6 +80,8 @@ namespace LightSnack
 
         void Tilt(Vector2 velocity)
         {
+            // Nothing can be smoothed while time stands still.
+            if (Time.deltaTime <= 0f) return;
             float speed = velocity.magnitude;
             float target = speed > movementVelocityThreshold ? velocity.y / speed * maxTiltAngle : 0f;
             tilt = Mathf.SmoothDamp(tilt, FacesRight ? target : -target, ref tiltVelocity, tiltSmoothTime);

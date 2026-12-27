@@ -15,8 +15,10 @@ namespace LightSnack
         /// <summary>Triggers count as pressed from here.</summary>
         const float LeastDepth = 0.06f;
 
-        readonly InputAction action = new(type: InputActionType.Button);
+        readonly string act;
+        InputAction action;
         bool isMuted;
+        bool wasTouched;
         float pressedAt;
 
         /// <summary>Held down. A press that is over within one frame still counts for that frame.</summary>
@@ -29,9 +31,19 @@ namespace LightSnack
         /// <summary>Whether it is a trigger, where the depth is more than on or off.</summary>
         public bool HasDepth { get; private set; }
 
-        internal GameButton(string[] paths)
+        /// <param name="act">See <see cref="Bindings"/>.</param>
+        internal GameButton(string act)
         {
-            foreach (string path in paths) action.AddBinding(path);
+            this.act = act;
+            Bind();
+        }
+
+        /// <summary>Looks up again which keys and buttons it is on.</summary>
+        internal void Bind()
+        {
+            action?.Dispose();
+            action = new InputAction(type: InputActionType.Button);
+            foreach (string path in Bindings.Paths(act)) action.AddBinding(path);
             action.Enable();
         }
 
@@ -51,16 +63,18 @@ namespace LightSnack
             isMuted = true;
         }
 
-        internal void Read()
+        internal void Read(TouchPresses touch)
         {
             bool wasHeld = IsHeld;
-            bool isDown = ReadControls(out float depth, out bool hasDepth);
-            bool isStillMuted = isMuted && isDown && !action.WasReleasedThisFrame();
+            bool isTouched = touch.Holds(act), isTouchedAnew = isTouched && !wasTouched;
+            wasTouched = isTouched;
+            bool isDown = ReadControls(out float depth, out bool hasDepth) || isTouched;
+            bool isStillMuted = isMuted && isDown && !action.WasReleasedThisFrame() && !isTouchedAnew;
             Forget();
             if (isStillMuted) return;
             isMuted = false;
 
-            WasPressed = action.WasPressedThisFrame();
+            WasPressed = action.WasPressedThisFrame() || isTouchedAnew;
             IsHeld = isDown || WasPressed;
             Depth = IsHeld ? Mathf.Max(depth, hasDepth ? 0f : 1f) : 0f;
             HasDepth = hasDepth;
@@ -68,7 +82,8 @@ namespace LightSnack
             // Nobody saw when it was pressed if it was already down, so it can't become a tap.
             if (WasPressed) pressedAt = Time.unscaledTime;
             else if (IsHeld && !wasHeld) pressedAt = float.NegativeInfinity;
-            if (WasPressed && action.activeControl is { } used) Controls.UsesGamepad = used.device is Gamepad;
+            if (isTouchedAnew) Controls.InUse = InputKind.Touch;
+            else if (WasPressed && action.activeControl is { } used) Controls.InUse = used.device is Gamepad ? InputKind.Gamepad : InputKind.Keyboard;
         }
 
         bool ReadControls(out float depth, out bool hasDepth)

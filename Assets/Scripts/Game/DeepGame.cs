@@ -22,6 +22,7 @@ namespace LightSnack
 
         Transform content;
         LevelPlan plan;
+        string levelName = "";
         Colony colony;
         Hud hud;
         Score score;
@@ -29,6 +30,7 @@ namespace LightSnack
         GameObject title;
         GameObject prompt;
         GameObject bars;
+        Menu menu;
         CinemachineCamera follower;
         Transform followed;
         CinemachinePositionComposer composer;
@@ -37,6 +39,7 @@ namespace LightSnack
         bool isOnTitle;
         bool isPlaying;
         bool isLeaving;
+        bool isReloading;
         bool hasFoundFamily;
         float dangerUntil;
         float nextReminder;
@@ -56,6 +59,10 @@ namespace LightSnack
         public Color LightOutside { get; private set; }
         public bool IsBossDefeated { get; private set; }
         public bool IsPlaying => isPlaying;
+        public bool IsOnTitle => isOnTitle;
+        /// <summary>Whether the menu can open. It can during scenes too, but not while there is no level.</summary>
+        public bool CanPause => LevelMap.Current != null && !isReloading;
+        public string LevelTitle => levelName + $", {Level + 1} of {Levels.Length}";
         /// <summary>Whether the map shows the way out.</summary>
         public bool IsExitKnown => IsBossDefeated || MapView.Current != null && MapView.Current.HasSeen(Exit);
         bool IsLast => Level == Levels.Length - 1;
@@ -104,6 +111,12 @@ namespace LightSnack
             title = canvas.Find("Intro").gameObject;
             prompt = title.transform.Find("Prompt").gameObject;
             bars = canvas.Find("UI").gameObject;
+            hud.Adopt(bars.transform);
+            menu = Menu.Create(this);
+            MouseFinger.CreateIfAsked();
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            // Phones would settle for 30 otherwise.
+            if (Application.isMobilePlatform) Application.targetFrameRate = 60;
             Camera.main.gameObject.AddComponent<Shake>();
             follower = FindAnyObjectByType<CinemachineCamera>();
             followed = follower.Follow;
@@ -120,7 +133,7 @@ namespace LightSnack
             Boss.Defeated -= OnBossDefeated;
             Cage.Opened -= OnCageOpened;
             if (Current == this) Current = null;
-            Time.timeScale = 1f;
+            GameSpeed.Reset();
             Cursor.visible = true;
         }
 
@@ -172,27 +185,14 @@ namespace LightSnack
         {
             isOnTitle = true;
             TitleScene scene = TitleScene.Create(this, title);
-            Lettering again = null;
             if (first > 0)
             {
-                again = Lettering.Create(title.transform, $"{plan.Name}, {first + 1} of {Levels.Length}\nn: start over", 20f, new Color(0.914f, 0.847f, 0.827f, 0.8f), TextAnchor.LowerRight);
-                again.rectTransform.anchoredPosition = new Vector2(790f, -476f);
+                Lettering place = Lettering.Create(title.transform, LevelTitle, 20f, new Color(0.914f, 0.847f, 0.827f, 0.8f), TextAnchor.LowerRight);
+                place.rectTransform.anchoredPosition = new Vector2(790f, -476f);
             }
-            Coroutine reveal = StartCoroutine(RevealTitle());
+            StartCoroutine(RevealTitle());
             while (!AnyInput.WasPressedThisFrame) yield return null;
             isOnTitle = false;
-            if (first > 0 && UnityEngine.InputSystem.Keyboard.current is { nKey: { wasPressedThisFrame: true } })
-            {
-                StartOver();
-                yield return reveal;
-                yield return Fade(0f, 1f, 0.5f);
-                Destroy(again.gameObject);
-                Destroy(scene.gameObject);
-                ReleaseCamera();
-                yield return Load(0, comesIn: false);
-                scene = TitleScene.Create(this, title);
-                yield return Fade(1f, 0f, 0.7f);
-            }
             yield return scene.Dive();
             Destroy(scene.gameObject);
             ReleaseCamera();
@@ -220,6 +220,7 @@ namespace LightSnack
         {
             Level = number;
             LevelPlan level = Read(Levels[number]);
+            levelName = level.Name;
             startPlace = level.Find("start").Position;
             Exit = level.Find("exit").Position;
             LightOutside = IsLast ? Homecoming.Glare : Read(Passages[number]).Water;
@@ -269,18 +270,18 @@ namespace LightSnack
             hud.IsQuiet = false;
             bars.SetActive(true);
             isPlaying = true;
-            if (showsName) hud.Say($"{plan.Name}, {Level + 1} of {Levels.Length}", 4f);
+            if (showsName) hud.Say(LevelTitle, 4f);
             if (isInView) yield return ShowBars();
             else if (!comesIn) yield return Fade(1f, 0f, 1.4f);
         }
 
-        /// <summary>The bars come up from below the screen.</summary>
+        /// <summary>The bars come in from the closest edge of the screen.</summary>
         IEnumerator ShowBars()
         {
             var place = (RectTransform)bars.transform;
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.8f)
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.8f)
             {
-                place.anchoredPosition = Vector2.down * (240f * Mathf.Pow(1f - t, 3f));
+                place.anchoredPosition = (Controls.UsesTouch ? Vector2.up : Vector2.down) * (240f * Mathf.Pow(1f - t, 3f));
                 yield return null;
             }
             place.anchoredPosition = Vector2.zero;
@@ -300,7 +301,7 @@ namespace LightSnack
 
         IEnumerator Fade(float from, float to, float time)
         {
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / time)
+            for (float t = 0f; t < 1f; t += Time.deltaTime / time)
             {
                 hud.Shade(Mathf.Lerp(from, to, t), Color.black);
                 yield return null;
@@ -334,7 +335,7 @@ namespace LightSnack
         {
             Shader.SetGlobalVector("_Disturbance", new Vector4(colony.LeaderPosition.x, colony.LeaderPosition.y, colony.LeaderVelocity.x, 0f));
             // The game draws a sight of its own in place of the arrow.
-            Cursor.visible = isOnTitle;
+            Cursor.visible = (isOnTitle || menu.IsOpen) && Controls.InUse == InputKind.Keyboard;
             if (LevelMap.Current == null) return;
             MapView.Current.Reveal(LevelMap.Current, colony.LeaderPosition);
             if (!isPlaying) return;
@@ -377,7 +378,7 @@ namespace LightSnack
             Player.GetComponent<PlayerHealth>().Revive();
             Player.GetComponent<LeaderLight>().Recharge();
             colony.Reputation.Forget();
-            yield return new WaitForSecondsRealtime(0.5f);
+            yield return new WaitForSeconds(0.5f);
             SetControl(true);
             hud.IsQuiet = false;
             isPlaying = true;
@@ -522,6 +523,36 @@ namespace LightSnack
             yield return Homecoming.Play(this);
 
             StartOver();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        // ---- From the menu ----
+
+        public void PlayLevelAgain() => Reload(Level);
+        public void LeaveToTitle() => Reload(null);
+
+        public void StartFromBeginning()
+        {
+            StartOver();
+            Reload(null);
+        }
+
+        /// <param name="level">To start right away in a level, or null for the title.</param>
+        void Reload(int? level)
+        {
+            StopAllCoroutines();
+            StartCoroutine(FadeAndReload(level));
+        }
+
+        IEnumerator FadeAndReload(int? level)
+        {
+            isReloading = true;
+            isPlaying = isOnTitle = false;
+            menu.Close();
+            SetControl(false);
+            Player.GetComponent<PlayerHealth>().Protect(10f);
+            yield return Fade(0f, 1f, 0.5f);
+            StartAt = level;
             UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }
 

@@ -58,6 +58,8 @@ namespace LightSnack
                 if (endsAt == float.MaxValue && (part > 0.93f || isSkipped || now > Longest)) endsAt = Time.time + FadeTime;
                 player.SetMoveInput(route.Steer(body.position));
                 player.SetSprint(part > 0.06f);
+                // Nobody chose this way, so nobody has to rest on it.
+                player.Stamina.Refill();
                 game.View.Hold = ViewSize.Evaluate(part);
                 hud.Shade(Mathf.Clamp01(Mathf.Max(1f - now / FadeTime, 1f - (endsAt - Time.time) / FadeTime)), Color.black);
                 Show(title, Mathf.InverseLerp(0.36f, 0.48f, part), part);

@@ -32,6 +32,7 @@ namespace LightSnack
             var counts = new GameObject("Followers", typeof(RectTransform)).AddComponent<FollowerCounts>();
             counts.transform.SetParent(parent, false);
             MapView.Stretch((RectTransform)counts.transform);
+            ((RectTransform)counts.transform).pivot = Vector2.one;
             counts.Add(Role.Tank, "icon_shield");
             counts.Add(Role.Fighter, "icon_bite");
             counts.Add(Role.Worker, "icon_leaf");

@@ -11,6 +11,8 @@ namespace LightSnack
         readonly Dictionary<string, AudioSource> pieces = new();
         float fadeTime = 2f;
         string playing = "";
+        AudioLowPassFilter water;
+        float muffled;
 
         public static Score Current { get; private set; }
 
@@ -41,12 +43,27 @@ namespace LightSnack
 
         void Update()
         {
-            float step = Loudness / Mathf.Max(fadeTime, 0.05f) * Time.unscaledDeltaTime;
+            Muffle();
+            // Changes in the menu are heard at once.
+            float step = Loudness / (GameSpeed.IsPaused ? 0.3f : Mathf.Max(fadeTime, 0.05f)) * Time.unscaledDeltaTime;
             foreach ((string piece, AudioSource source) in pieces)
             {
-                source.volume = Mathf.MoveTowards(source.volume, piece == playing ? Loudness : 0f, step);
+                source.volume = Mathf.MoveTowards(source.volume, piece == playing ? Loudness * Settings.Music : 0f, step);
                 if (source.volume <= 0f && source.isPlaying && piece != playing) source.Pause();
             }
+        }
+
+        /// <summary>It sounds as if from further down while the menu is open.</summary>
+        void Muffle()
+        {
+            muffled = Mathf.MoveTowards(muffled, GameSpeed.IsPaused ? 1f : 0f, Time.unscaledDeltaTime * 2.5f);
+            if (water == null)
+            {
+                if (muffled <= 0f || pieces.Count == 0) return;
+                water = gameObject.AddComponent<AudioLowPassFilter>();
+            }
+            water.enabled = muffled > 0f;
+            water.cutoffFrequency = 20000f * Mathf.Pow(0.045f, muffled);
         }
     }
 }

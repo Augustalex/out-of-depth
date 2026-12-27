@@ -16,20 +16,18 @@ namespace LightSnack
         [SerializeField] PlayerCameraController cameraController;
         [SerializeField] HappyAnimation happyAnimation;
 
-        [Header("Touch")]
-        [SerializeField, Tooltip("Distance from the screen center for full speed, as a fraction of half the screen height")]
-        float touchJoystickScreenFraction = 0.5f;
-        [SerializeField, Tooltip("Fraction of half the screen height around the center that doesn't move the fish")]
-        float touchDeadZone = 0.1f;
-
         Controls controls;
         EarlyPress dash;
         PlayerHealth health;
+        TouchControls touch;
         StuckKeys stuckKeys;
         bool isInControl;
         int untrustedUntilFrame = -1;
 
         public PlayerCameraController Camera => cameraController;
+        /// <summary>Whether what is pressed reaches the fish.</summary>
+        public bool IsInControl => isInControl && isActiveAndEnabled;
+        internal TouchPresses Touch => controls.Touch;
 
         /// <summary>Every frame that the player is in control.</summary>
         public event Action<Controls> Played;
@@ -44,11 +42,16 @@ namespace LightSnack
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
             stuckKeys = MacKeyboard.Watch();
 #endif
+            touch = TouchControls.Create(this);
         }
 
         void OnDisable() => Release();
 
-        void OnDestroy() => controls.Dispose();
+        void OnDestroy()
+        {
+            controls.Dispose();
+            if (touch != null) Destroy(touch.gameObject);
+        }
 
         void OnApplicationFocus(bool hasFocus)
         {
@@ -64,16 +67,17 @@ namespace LightSnack
             CheckKeys();
             if (Time.frameCount <= untrustedUntilFrame) controls.Mute();
             controls.Read();
-            if (health.IsDead)
+            // What closes the menu isn't meant for the fish either.
+            if (health.IsDead || GameSpeed.IsPaused || Menu.TakesInput)
             {
                 Release();
                 return;
             }
             isInControl = true;
 
-            playerController.SetMoveInput(TouchSteering() ?? controls.Move);
+            playerController.SetMoveInput(controls.Move);
             playerController.SetSprint(controls.Sprint.IsHeld);
-            dash.Update(controls.Sprint.WasTapped);
+            dash.Update(controls.Sprint.WasTapped || controls.Dash.WasPressed);
             playerController.SetMouthState(controls.Mouth.IsHeld);
             if (controls.Happy.WasPressed) PlayHappy();
             cameraController.Zoom(controls.Scroll);
@@ -103,15 +107,6 @@ namespace LightSnack
         public void PlayHappy()
         {
             if (!playerController.IsCaught) happyAnimation.PlayAnimation();
-        }
-
-        /// <summary>The whole screen is a joystick centered on the fish. Null when nobody touches it.</summary>
-        Vector2? TouchSteering()
-        {
-            if (Touchscreen.current is not { primaryTouch: { press: { isPressed: true } } } screen) return null;
-            float halfHeight = Screen.height * 0.5f;
-            Vector2 fromCenter = (screen.primaryTouch.position.ReadValue() - new Vector2(Screen.width, Screen.height) * 0.5f) / halfHeight;
-            return fromCenter.magnitude < touchDeadZone ? Vector2.zero : fromCenter / touchJoystickScreenFraction;
         }
     }
 }

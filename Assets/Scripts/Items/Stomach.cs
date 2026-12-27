@@ -112,6 +112,9 @@ namespace LightSnack.Items
             Browsed?.Invoke();
         }
 
+        /// <summary>What it would pick next, or null when there is only one kind.</summary>
+        public ItemKind Following => Kinds > 1 ? Next(1) : null;
+
         ItemKind Next(int step)
         {
             int count = ItemKind.All.Count;

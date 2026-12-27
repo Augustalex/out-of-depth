@@ -25,6 +25,10 @@ namespace LightSnack
         const float PickUpHintRange = 5f;
         const float FoodRange = 17f;
         const float SlotSpacing = 96f;
+        /// <summary>For touch screens: the size of the health, how much room it has, and the buttons in the other corner.</summary>
+        const float ThumbStatusSize = 0.74f, StatusHeight = 222f, ThumbButtonsWidth = 216f, ThumbCountsSize = 0.82f;
+        /// <summary>Longer hints get two lines there, between the health and the buttons.</summary>
+        const float ThumbHintWidth = 740f;
         static readonly Vector2 SlotPlace = new(200f, 66f);
 
         /// <summary>One kind of weapon.</summary>
@@ -44,7 +48,12 @@ namespace LightSnack
 
         int marksUsed;
         RectTransform area;
-        RectTransform bar;
+        RectTransform bar, corner, status;
+        GameObject battery;
+        float shownBar, menuFade = 1f;
+        CanvasGroup everything;
+        /// <summary>From 0, where it is on a computer, to 1: out of the way of thumbs.</summary>
+        float forThumbs;
         CanvasGroup barGroup;
         Image eye;
         Image fearRing;
@@ -86,14 +95,7 @@ namespace LightSnack
 
         public static Hud Create()
         {
-            var canvas = new GameObject("Hud", typeof(Canvas), typeof(CanvasScaler)).GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 5;
-            var scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 1f;
-            var hud = canvas.gameObject.AddComponent<Hud>();
+            var hud = ScreenFit.CreateCanvas("Hud", 5).gameObject.AddComponent<Hud>();
             hud.Build();
             return hud;
         }
@@ -116,14 +118,17 @@ namespace LightSnack
             MapView.Stretch(bar);
             barGroup = bar.gameObject.AddComponent<CanvasGroup>();
 
-            fearRing = AddImage(bar, "slot", new Vector2(1f, 1f), new Vector2(-78f, -78f), 118f, Coral);
+            everything = gameObject.AddComponent<CanvasGroup>();
+            corner = AddArea(bar, "Corner");
+            status = AddArea(bar, "Status");
+            fearRing = AddImage(corner, "slot", new Vector2(1f, 1f), new Vector2(-78f, -78f), 118f, Coral);
             fearRing.type = Image.Type.Filled;
             fearRing.fillMethod = Image.FillMethod.Radial360;
             fearRing.fillOrigin = (int)Image.Origin360.Bottom;
             fearRing.fillAmount = 0f;
-            eye = AddImage(bar, "icon_eye", new Vector2(1f, 1f), new Vector2(-78f, -78f), 82f, Chalk);
+            eye = AddImage(corner, "icon_eye", new Vector2(1f, 1f), new Vector2(-78f, -78f), 82f, Chalk);
             counts = FollowerCounts.Create(bar);
-            stamina = StaminaFin.Create(bar);
+            stamina = StaminaFin.Create(status);
 
             var bottom = new Vector2(0.5f, 0f);
             // Dark behind, so that they can be seen over anything.
@@ -204,7 +209,23 @@ namespace LightSnack
             if (Vector2.Distance(patch.Middle, Colony.Current.LeaderPosition) < FoodRange * 1.5f) Say("nothing left to eat here. it grows back, slowly", 3f);
         }
 
+        /// <summary>Takes the health and the battery from the scene, so that they can move together with the rest.</summary>
+        public void Adopt(Transform bars)
+        {
+            bars.SetParent(status, false);
+            MapView.Stretch((RectTransform)bars);
+            battery = bars.GetComponentInChildren<UiBattery>(true).gameObject;
+        }
+
         // ---- Building blocks ----
+
+        static RectTransform AddArea(Transform parent, string name)
+        {
+            var area = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            area.SetParent(parent, false);
+            MapView.Stretch(area);
+            return area;
+        }
 
         internal static Image AddImage(Transform parent, string picture, Vector2 corner, Vector2 place, float size, Color colour) =>
             AddImage(parent, picture, corner, place, Vector2.one * size, colour);
@@ -265,7 +286,7 @@ namespace LightSnack
             // The same hint for another kind of controller is not written out again.
             if (hintText == null || text == null) hintAge = 0f;
             hintText = text;
-            if (text != null) hint.Text = text;
+            if (text != null) hint.Text = Controls.UsesTouch ? hint.Wrap(text, Mathf.Min(ThumbHintWidth, area.rect.width - 760f)) : text;
         }
 
         /// <summary>A hint that stays over all others.</summary>
@@ -333,11 +354,41 @@ namespace LightSnack
 
         // ---- Every frame ----
 
+        /// <summary>
+        /// Thumbs cover the lower corners. There the health moves up, and the buttons themselves show the battery and the
+        /// weapons.
+        /// </summary>
+        void MakeRoom()
+        {
+            ScreenFit.Fill(bar);
+            forThumbs = Mathf.MoveTowards(forThumbs, Controls.UsesTouch ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+            float part = Mathf.SmoothStep(0f, 1f, forThumbs), size = Mathf.Lerp(1f, ThumbStatusSize, part);
+            status.pivot = Vector2.zero;
+            status.localScale = Vector3.one * size;
+            status.anchoredPosition = new Vector2(0f, (bar.rect.height - StatusHeight * size) * part);
+            corner.anchoredPosition = new Vector2(-ThumbButtonsWidth * part, 0f);
+            // Clear of the buttons below them.
+            counts.transform.localScale = Vector3.one * Mathf.Lerp(1f, ThumbCountsSize, part);
+            if (battery != null) battery.SetActive(part < 0.5f);
+            bool isTouch = Controls.UsesTouch;
+            hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(0.5f, isTouch ? 1f : 0f);
+            hint.rectTransform.anchoredPosition = isTouch ? new Vector2(24f, -76f) : new Vector2(0f, 206f);
+            message.rectTransform.anchoredPosition = new Vector2(0f, isTouch ? -230f : -190f);
+        }
+
         void LateUpdate()
         {
+            MakeRoom();
             Colony colony = Colony.Current;
-            bool isPlaying = !IsQuiet && colony != null && LevelMap.Current != null;
-            barGroup.alpha = Mathf.MoveTowards(barGroup.alpha, isPlaying ? 1f : 0f, Time.unscaledDeltaTime * 2f);
+            bool isPlaying = !IsQuiet && colony != null && LevelMap.Current != null, isPaused = GameSpeed.IsPaused;
+            // The menu has the screen for itself.
+            if (isPaused || menuFade < 1f)
+            {
+                menuFade = Mathf.MoveTowards(menuFade, isPaused ? 0f : 1f, Time.unscaledDeltaTime * 5f);
+                everything.alpha = menuFade;
+            }
+            shownBar = Mathf.MoveTowards(shownBar, isPlaying ? 1f : 0f, GameSpeed.RealDeltaTime * 2f);
+            barGroup.alpha = shownBar;
             if (isPlaying)
             {
                 bool isMap = MapView.Current.IsMap;
@@ -388,9 +439,9 @@ namespace LightSnack
             foreach (Slot slot in slots)
             {
                 int count = stomach.Count(slot.Kind);
-                bool isReady = slot.Kind == stomach.Selected, isHeld = count > 0;
+                bool isReady = slot.Kind == stomach.Selected, isHeld = count > 0 && !Controls.UsesTouch;
                 slot.Back.enabled = slot.Ring.enabled = slot.Picture.enabled = slot.Count.enabled = isHeld;
-                slot.Number.enabled = isHeld && stomach.Kinds > 1 && !Controls.UsesGamepad;
+                slot.Number.enabled = isHeld && stomach.Kinds > 1 && Controls.InUse == InputKind.Keyboard;
                 if (!isHeld) continue;
 
                 float size = isReady ? 1.18f + 0.35f * slotPop : 0.88f;
@@ -404,7 +455,7 @@ namespace LightSnack
                 slot.Picture.color = new Color(1f, 1f, 1f, isReady ? 1f : 0.7f);
                 slot.Count.color = slot.Number.color = isReady ? Gold : Chalk;
                 slot.Count.Text = count.ToString();
-                slot.Number.Text = slot.Kind.Number.ToString();
+                slot.Number.Text = KeyNames.Of(Bindings.Key($"weapon {slot.Kind.Number}"));
                 if (slot.Kind.IsPebble) ShowLives(x, size, stomach.PebbleLives, colour);
                 x += SlotSpacing;
 
@@ -414,7 +465,7 @@ namespace LightSnack
                     part.rectTransform.localScale = Vector3.one * size;
                 }
             }
-            itemName.enabled = stomach.Selected != null;
+            itemName.enabled = stomach.Selected != null && !Controls.UsesTouch;
             if (!itemName.enabled) return;
             string next = stomach.Kinds > 1 ? $"   {Controls.Name("browse")}: next" : "";
             itemName.Text = $"{Controls.Name("spit")}: spit {stomach.Selected.Title}{next}";
@@ -539,7 +590,7 @@ namespace LightSnack
 
         void ShowMessage()
         {
-            messageAge += Time.unscaledDeltaTime;
+            messageAge += GameSpeed.RealDeltaTime;
             if (messageAge > messageTime && messages.Count > 0)
             {
                 (string text, Color colour) = messages.Dequeue();

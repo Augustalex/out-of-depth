@@ -15,9 +15,14 @@ namespace LightSnack
         /// <summary>The Mac's own numbers for where the keys sit.</summary>
         static readonly Dictionary<Key, ushort> numbers = new()
         {
-            [Key.A] = 0, [Key.S] = 1, [Key.D] = 2, [Key.F] = 3, [Key.H] = 4, [Key.C] = 8, [Key.V] = 9, [Key.Q] = 12, [Key.W] = 13,
-            [Key.E] = 14, [Key.R] = 15, [Key.L] = 37, [Key.J] = 38, [Key.K] = 40, [Key.M] = 46, [Key.Tab] = 48, [Key.Space] = 49,
-            [Key.Digit1] = 18, [Key.Digit2] = 19, [Key.Digit3] = 20, [Key.Digit4] = 21, [Key.Digit5] = 23,
+            [Key.A] = 0, [Key.S] = 1, [Key.D] = 2, [Key.F] = 3, [Key.H] = 4, [Key.G] = 5, [Key.Z] = 6, [Key.X] = 7, [Key.C] = 8,
+            [Key.V] = 9, [Key.B] = 11, [Key.Q] = 12, [Key.W] = 13, [Key.E] = 14, [Key.R] = 15, [Key.Y] = 16, [Key.T] = 17,
+            [Key.O] = 31, [Key.U] = 32, [Key.I] = 34, [Key.P] = 35, [Key.L] = 37, [Key.J] = 38, [Key.K] = 40, [Key.N] = 45, [Key.M] = 46,
+            [Key.Digit1] = 18, [Key.Digit2] = 19, [Key.Digit3] = 20, [Key.Digit4] = 21, [Key.Digit5] = 23, [Key.Digit6] = 22,
+            [Key.Digit7] = 26, [Key.Digit8] = 28, [Key.Digit9] = 25, [Key.Digit0] = 29, [Key.Equals] = 24, [Key.Minus] = 27,
+            [Key.RightBracket] = 30, [Key.LeftBracket] = 33, [Key.Quote] = 39, [Key.Semicolon] = 41, [Key.Backslash] = 42,
+            [Key.Comma] = 43, [Key.Slash] = 44, [Key.Period] = 47, [Key.Enter] = 36, [Key.Tab] = 48, [Key.Space] = 49, [Key.Backspace] = 51,
+            [Key.LeftAlt] = 58, [Key.LeftCtrl] = 59, [Key.RightAlt] = 61, [Key.RightCtrl] = 62,
             [Key.LeftArrow] = 123, [Key.RightArrow] = 124, [Key.DownArrow] = 125, [Key.UpArrow] = 126,
         };
 

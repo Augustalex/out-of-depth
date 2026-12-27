@@ -53,7 +53,7 @@ namespace LightSnack
             AudioSource voice = voices[next];
             next = (next + 1) % Voices;
             voice.clip = clip;
-            voice.volume = volume;
+            voice.volume = volume * Settings.Sound;
             voice.pitch = pitch;
             voice.panStereo = pan;
             voice.Play();

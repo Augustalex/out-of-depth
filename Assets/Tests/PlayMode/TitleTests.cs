@@ -17,30 +17,7 @@ namespace LightSnack.Tests
         /// <summary>Faster than the camera ever falls (units per second).</summary>
         const float TopSpeed = 48f;
 
-        int savedLevel, savedFamily;
         DeepGame game;
-
-        // The game saves how far the player has come, and that must survive the tests.
-        [SetUp]
-        public void KeepProgress()
-        {
-            savedLevel = PlayerPrefs.GetInt(SavedLevel, -1);
-            savedFamily = PlayerPrefs.GetInt(Family.SavedAs, -1);
-            PlayerPrefs.DeleteKey(Family.SavedAs);
-        }
-
-        [TearDown]
-        public void RestoreProgress()
-        {
-            Restore(SavedLevel, savedLevel);
-            Restore(Family.SavedAs, savedFamily);
-
-            static void Restore(string name, int value)
-            {
-                if (value < 0) PlayerPrefs.DeleteKey(name);
-                else PlayerPrefs.SetInt(name, value);
-            }
-        }
 
         static float SkySurface => Shader.GetGlobalVector("_Sky").x;
         static bool HasShaft => Shader.GetGlobalVector("_Shaft").w > 0f;
@@ -119,7 +96,16 @@ namespace LightSnack.Tests
         public IEnumerator StartingOverGoesDownIntoTheFirstLevel()
         {
             yield return BeginTitle(1);
-            yield return Tap(Key.N);
+            DeepGame before = game;
+            yield return Tap(Key.Escape);
+            for (int i = 0; i < 3; i++) yield return Tap(Key.DownArrow);
+            yield return Tap(Key.Enter);
+            yield return Tap(Key.DownArrow);
+            yield return Tap(Key.Enter);
+            yield return WaitUntil(() => DeepGame.Current != null && DeepGame.Current != before && DeepGame.Current.IsOnTitle, 10f, "the title never came back");
+            game = DeepGame.Current;
+            FindPlayer();
+            yield return Tap(Key.Space);
             yield return WaitUntil(() => game.IsPlaying, 15f, "the game never began");
             yield return null;
             Assert.AreEqual(0, game.Level);

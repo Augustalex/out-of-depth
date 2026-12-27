@@ -187,16 +187,17 @@ namespace LightSnack.Tests
             var screen = InputSystem.AddDevice<Touchscreen>();
             try
             {
-                var right = new Vector2(Screen.width * 0.5f + Screen.height * 0.4f, Screen.height * 0.5f);
-                Touch(screen, UnityEngine.InputSystem.TouchPhase.Began, right);
+                var place = new Vector2(Screen.width * 0.2f, Screen.height * 0.35f);
+                Vector2 right = place + Vector2.right * (Screen.height * 0.09f);
+                Touch(screen, UnityEngine.InputSystem.TouchPhase.Began, place);
+                yield return null;
+                Touch(screen, UnityEngine.InputSystem.TouchPhase.Moved, right);
                 yield return new WaitForSeconds(0.8f);
-                Assert.Greater(PlayerBody.linearVelocity.x, 4f, "should swim towards the finger");
-                Assert.IsTrue(Player.IsMouthOpen);
+                Assert.Greater(PlayerBody.linearVelocity.x, 4f, "should swim where the thumb points");
 
                 Touch(screen, UnityEngine.InputSystem.TouchPhase.Ended, right);
                 yield return new WaitForSeconds(0.8f);
                 Assert.Less(PlayerBody.linearVelocity.magnitude, 0.5f, "should stop when the finger lifts");
-                Assert.IsFalse(Player.IsMouthOpen);
             }
             finally
             {

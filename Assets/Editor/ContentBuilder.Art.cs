@@ -12,7 +12,7 @@ namespace LightSnack.Editing
         /// <summary>Folders with pictures from Tools/art, which all are imported in the same way.</summary>
         static readonly string[] DrawnFolders =
         {
-            "Species", "Plants", "Items", "Enemies", "Icons", "Monsters", "Environment",
+            "Species", "Plants", "Items", "Enemies", "Icons", "Monsters", "Environment", "Menu",
         };
 
         static void ImportArt()
@@ -53,15 +53,17 @@ namespace LightSnack.Editing
             importer.mipmapEnabled = true;
             importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
-            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.textureCompression = folder == "Menu" ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             string name = Path.GetFileNameWithoutExtension(path);
             bool isStanding = folder == "Plants";
-            settings.spriteMeshType = folder == "Icons" ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+            settings.spriteMeshType = folder is "Icons" or "Menu" ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
             settings.spriteAlignment = (int)(!isStanding ? SpriteAlignment.Center
                 : name.StartsWith("vines") ? SpriteAlignment.TopCenter : SpriteAlignment.BottomCenter);
+            // These are stretched without their corners.
+            if (name is "key_cap" or "plate" or "frame") settings.spriteBorder = Vector4.one * 36f;
             settings.spriteGenerateFallbackPhysicsShape = folder == "Species";
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();

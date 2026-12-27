@@ -52,7 +52,7 @@ namespace LightSnack
 
             Mode = startMode;
             AudioSource first = tracks[(int)startMode];
-            first.volume = maxMusicVolume;
+            first.volume = maxMusicVolume * Settings.Music;
             first.Play();
         }
 
@@ -60,14 +60,14 @@ namespace LightSnack
         {
             if (Mode is not (GameMode.Intro or GameMode.Silent)) SwitchMode(IsDangerNear ? GameMode.Danger : GameMode.Normal);
 
-            float step = maxMusicVolume / crossfadeDuration * Time.deltaTime;
-            for (int i = 0; i < tracks.Length; i++) Fade(tracks[i], i == (int)Mode ? maxMusicVolume : 0f, step);
+            float step = maxMusicVolume / crossfadeDuration * Time.unscaledDeltaTime;
+            for (int i = 0; i < tracks.Length; i++) Fade(tracks[i], i == (int)Mode ? maxMusicVolume * Settings.Music : 0f, step);
         }
 
         public void EndIntroMode()
         {
             if (Mode != GameMode.Intro) return;
-            if (startSound != null) effects.PlayOneShot(startSound, startSoundVolume);
+            if (startSound != null) effects.PlayOneShot(startSound, startSoundVolume * Settings.Sound);
             SwitchMode(GameMode.Normal);
         }
 

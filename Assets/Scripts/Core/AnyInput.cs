@@ -5,8 +5,10 @@ namespace LightSnack
 {
     public static class AnyInput
     {
-        /// <summary>True on the frame a key, mouse button, gamepad button or finger goes down.</summary>
-        public static bool WasPressedThisFrame =>
+        /// <summary>True on the frame a key, mouse button, gamepad button or finger goes down, unless that was meant for the menu.</summary>
+        public static bool WasPressedThisFrame => !Menu.TakesInput && IsPressedAnew;
+
+        static bool IsPressedAnew =>
             Keyboard.current is { anyKey: { wasPressedThisFrame: true } } ||
             Mouse.current is { leftButton: { wasPressedThisFrame: true } } ||
             Touchscreen.current is { primaryTouch: { press: { wasPressedThisFrame: true } } } ||

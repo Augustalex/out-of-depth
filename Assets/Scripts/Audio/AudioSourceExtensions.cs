@@ -9,7 +9,7 @@ namespace LightSnack
         {
             if (clips.Count == 0) return;
             AudioClip clip = clips[Random.Range(0, clips.Count)];
-            if (clip != null) source.PlayOneShot(clip, volume);
+            if (clip != null) source.PlayOneShot(clip, volume * Settings.Sound);
         }
     }
 }

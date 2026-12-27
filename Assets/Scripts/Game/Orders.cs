@@ -11,6 +11,9 @@ namespace LightSnack
         DeepControls controls;
         Boulder boulder;
 
+        /// <summary>The boulder that the followers could ram now, or null.</summary>
+        public Boulder Rammable => boulder != null && !boulder.IsRammed && Colony.Current.Followers.Count >= boulder.Strength ? boulder : null;
+
         void Awake()
         {
             controls = GetComponent<DeepControls>();

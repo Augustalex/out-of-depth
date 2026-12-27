@@ -19,36 +19,10 @@ namespace LightSnack.Tests
     /// <summary>Plays the deep: followers, hunger, berries, raiders, bosses and the way through the levels.</summary>
     public sealed class ColonyTests : GameTest
     {
-        const string SavedLevel = "deep.level";
-
-        int savedLevel, savedFamily;
         DeepGame game;
         Colony colony;
 
         Transform Content => GameObject.Find("Content").transform;
-
-        // The game saves how far the player has come, and that must survive the tests.
-        [SetUp]
-        public void KeepProgress()
-        {
-            savedLevel = PlayerPrefs.GetInt(SavedLevel, -1);
-            savedFamily = PlayerPrefs.GetInt(Family.SavedAs, -1);
-            PlayerPrefs.DeleteKey(Family.SavedAs);
-        }
-
-        [TearDown]
-        public void RestoreProgress()
-        {
-            Time.timeScale = 1f;
-            Restore(SavedLevel, savedLevel);
-            Restore(Family.SavedAs, savedFamily);
-
-            static void Restore(string name, int value)
-            {
-                if (value < 0) PlayerPrefs.DeleteKey(name);
-                else PlayerPrefs.SetInt(name, value);
-            }
-        }
 
         IEnumerator Begin(int level = 0)
         {

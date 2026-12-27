@@ -11,13 +11,15 @@ namespace LightSnack
         AudioSource source;
         float loudness = 1f;
 
+        float Volume => maxAmbienceVolume * loudness * Settings.Sound;
+
         /// <summary>From 0, which is silent, to 1.</summary>
         public float Loudness
         {
             set
             {
                 loudness = value;
-                if (source != null) source.volume = maxAmbienceVolume * loudness;
+                SetVolume();
             }
         }
 
@@ -25,9 +27,17 @@ namespace LightSnack
         {
             source = gameObject.AddComponent<AudioSource>();
             source.clip = backgroundAmbienceClip;
-            source.volume = maxAmbienceVolume * loudness;
             source.loop = true;
+            SetVolume();
             source.Play();
+            Settings.Changed += SetVolume;
+        }
+
+        void OnDestroy() => Settings.Changed -= SetVolume;
+
+        void SetVolume()
+        {
+            if (source != null) source.volume = Volume;
         }
     }
 }

@@ -24,6 +24,7 @@ namespace LightSnack.Items
         public Vector2 Place => transform.position;
         /// <summary>How many followers it takes.</summary>
         public int Strength { get; private set; }
+        public float Radius => radius;
         public bool IsRammed => Colony.Current.Target == vitals;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
