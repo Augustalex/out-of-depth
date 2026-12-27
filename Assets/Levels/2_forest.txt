@@ -3,6 +3,7 @@ subtitle Something glows down here
 size 820 306
 surface 420
 sun 0.8
+night 0.5
 water 0.22 0.62 0.62
 stone 0.34 0.48 0.62
 seed 11

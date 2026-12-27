@@ -19,8 +19,6 @@ namespace LightSnack
         /// <summary>What lies between each level and the next.</summary>
         static readonly string[] Passages = { "between_1", "between_2" };
         static readonly Vector3 CameraDamping = new(0.9f, 0.9f, 0f);
-        /// <summary>Where the fish is on the title screen, to the left of its name.</summary>
-        static readonly Vector2 TitlePlace = new(-0.31f, 0.1f);
 
         Transform content;
         LevelPlan plan;
@@ -32,9 +30,11 @@ namespace LightSnack
         GameObject prompt;
         GameObject bars;
         CinemachineCamera follower;
+        Transform followed;
         CinemachinePositionComposer composer;
         Rigidbody2D[] playerParts;
         Vector2 startPlace;
+        bool isOnTitle;
         bool isPlaying;
         bool isLeaving;
         bool hasFoundFamily;
@@ -106,6 +106,7 @@ namespace LightSnack
             bars = canvas.Find("UI").gameObject;
             Camera.main.gameObject.AddComponent<Shake>();
             follower = FindAnyObjectByType<CinemachineCamera>();
+            followed = follower.Follow;
             if (follower.TryGetComponent(out composer)) composer.Damping = CameraDamping;
             playerParts = body.GetComponentsInChildren<Rigidbody2D>(true);
 
@@ -133,15 +134,13 @@ namespace LightSnack
             bool skipsTitle = StartAt.HasValue;
             StartAt = null;
             title.SetActive(!skipsTitle);
-            if (!skipsTitle) Frame(TitlePlace);
             Family.Recall(first);
             yield return Load(first, comesIn: false);
             if (!skipsTitle) yield return ShowTitle(first);
-            Frame(Vector2.zero);
             title.SetActive(false);
             FindAnyObjectByType<MusicController>().SwitchMode(MusicController.GameMode.Silent);
             hints.Begin(colony);
-            yield return Enter(!skipsTitle, comesIn: false);
+            yield return Enter(!skipsTitle, comesIn: false, isInView: !skipsTitle);
         }
 
         // ---- Title ----
@@ -152,31 +151,64 @@ namespace LightSnack
             if (composer != null) composer.Composition.ScreenPosition = place;
         }
 
+        /// <summary>Moves the camera by hand, until <see cref="ReleaseCamera"/>.</summary>
+        public void LeadCamera(Vector2 place)
+        {
+            follower.Follow = null;
+            follower.transform.position = new Vector3(place.x, place.y, follower.transform.position.z);
+        }
+
+        /// <summary>Lets the camera follow the player again, from where it is.</summary>
+        public void ReleaseCamera()
+        {
+            follower.Follow = followed;
+            View.Hold = 0f;
+        }
+
+        /// <summary>Where the camera comes to rest when it follows the player.</summary>
+        public Vector2 CameraHome => followed.position;
+
         IEnumerator ShowTitle(int first)
         {
+            isOnTitle = true;
+            TitleScene scene = TitleScene.Create(this, title);
             Lettering again = null;
             if (first > 0)
             {
-                again = Lettering.Create(hud.transform, $"{plan.Name}\n{first + 1} of {Levels.Length}\nn: start over", 20f, new Color(0.914f, 0.847f, 0.827f, 0.8f), TextAnchor.LowerRight);
-                RectTransform corner = again.rectTransform;
-                corner.anchorMin = corner.anchorMax = new Vector2(1f, 0f);
-                corner.anchoredPosition = new Vector2(-90f, 90f);
+                again = Lettering.Create(title.transform, $"{plan.Name}, {first + 1} of {Levels.Length}\nn: start over", 20f, new Color(0.914f, 0.847f, 0.827f, 0.8f), TextAnchor.LowerRight);
+                again.rectTransform.anchoredPosition = new Vector2(790f, -476f);
             }
-            for (float t = 0f; t < 1f; t += Time.deltaTime / 1.6f)
+            Coroutine reveal = StartCoroutine(RevealTitle());
+            while (!AnyInput.WasPressedThisFrame) yield return null;
+            isOnTitle = false;
+            if (first > 0 && UnityEngine.InputSystem.Keyboard.current is { nKey: { wasPressedThisFrame: true } })
+            {
+                StartOver();
+                yield return reveal;
+                yield return Fade(0f, 1f, 0.5f);
+                Destroy(again.gameObject);
+                Destroy(scene.gameObject);
+                ReleaseCamera();
+                yield return Load(0, comesIn: false);
+                scene = TitleScene.Create(this, title);
+                yield return Fade(1f, 0f, 0.7f);
+            }
+            yield return scene.Dive();
+            Destroy(scene.gameObject);
+            ReleaseCamera();
+            Player.GetComponent<PlayerHealth>().Revive();
+        }
+
+        /// <summary>Someone who can't wait doesn't have to: it hurries once something was pressed.</summary>
+        IEnumerator RevealTitle()
+        {
+            for (float t = 0f; t < 1f; t += Time.deltaTime / (isOnTitle ? 1.6f : 0.4f))
             {
                 hud.Shade(1f - t, Color.black);
                 yield return null;
             }
             hud.Shade(0f, Color.black);
-            prompt.SetActive(true);
-            while (!AnyInput.WasPressedThisFrame) yield return null;
-            if (first > 0 && UnityEngine.InputSystem.Keyboard.current is { nKey: { wasPressedThisFrame: true } })
-            {
-                StartOver();
-                yield return Fade(0f, 1f, 0.5f);
-                yield return Load(0, comesIn: false);
-            }
-            if (again != null) Destroy(again.gameObject);
+            if (isOnTitle) prompt.SetActive(true);
         }
 
         // ---- Levels ----
@@ -221,7 +253,8 @@ namespace LightSnack
             content = null;
         }
 
-        IEnumerator Enter(bool showsName, bool comesIn)
+        /// <param name="isInView">It is on the screen already, and doesn't have to come out of the dark.</param>
+        IEnumerator Enter(bool showsName, bool comesIn, bool isInView = false)
         {
             score.Play(plan.Music, 3f, fromStart: true);
             PlayerPrefs.SetInt(SavedLevel, Level);
@@ -237,7 +270,20 @@ namespace LightSnack
             bars.SetActive(true);
             isPlaying = true;
             if (showsName) hud.Say($"{plan.Name}, {Level + 1} of {Levels.Length}", 4f);
-            if (!comesIn) yield return Fade(1f, 0f, 1.4f);
+            if (isInView) yield return ShowBars();
+            else if (!comesIn) yield return Fade(1f, 0f, 1.4f);
+        }
+
+        /// <summary>The bars come up from below the screen.</summary>
+        IEnumerator ShowBars()
+        {
+            var place = (RectTransform)bars.transform;
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.8f)
+            {
+                place.anchoredPosition = Vector2.down * (240f * Mathf.Pow(1f - t, 3f));
+                yield return null;
+            }
+            place.anchoredPosition = Vector2.zero;
         }
 
         /// <summary>Swims along a line until the end of it, or until the time is up.</summary>
@@ -288,7 +334,7 @@ namespace LightSnack
         {
             Shader.SetGlobalVector("_Disturbance", new Vector4(colony.LeaderPosition.x, colony.LeaderPosition.y, colony.LeaderVelocity.x, 0f));
             // The game draws a sight of its own in place of the arrow.
-            Cursor.visible = title.activeSelf;
+            Cursor.visible = isOnTitle;
             if (LevelMap.Current == null) return;
             MapView.Current.Reveal(LevelMap.Current, colony.LeaderPosition);
             if (!isPlaying) return;

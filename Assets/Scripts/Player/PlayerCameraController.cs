@@ -46,6 +46,17 @@ namespace LightSnack
         public float Size => virtualCamera.Lens.OrthographicSize;
         public bool IsShowingMap => mapSize > 0f;
 
+        /// <summary>The size that the view goes back to when nothing holds it.</summary>
+        public float Resting => Mathf.Max(Wanted, AtLeast);
+
+        /// <summary>Holds the view at a size right away, without zooming there.</summary>
+        public void Place(float size)
+        {
+            Hold = size;
+            virtualCamera.Lens.OrthographicSize = size;
+            zoomVelocity = 0f;
+        }
+
         /// <summary>Zooms all the way out to the map, or back in to where it was.</summary>
         public void ToggleMap(float size)
         {

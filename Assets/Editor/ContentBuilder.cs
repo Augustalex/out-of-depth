@@ -83,6 +83,7 @@ namespace LightSnack.Editing
             terrain.SetTexture("_Paint", paint);
             terrain.SetFloat("_Depth", 2.2f);
             MakeMaterial("Cave Walls", "Light Snack/Cave Walls").SetTexture("_Paint", paint);
+            MakeMaterial("Sky", "Light Snack/Sky").SetTexture("_Paint", paint);
         }
 
         static Material MakeMaterial(string name, string shader)

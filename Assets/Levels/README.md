@@ -21,7 +21,7 @@ Everything is rock until it is carved out. Edges are roughened and tunnels bent 
 
 ## The looks
 
-`name`, `subtitle`, `sun` (brightness), `water` and `stone` (red green blue), `seed`, `roughness`, `music`, and `flora`
+`name`, `subtitle`, `sun` (brightness), `night` (the sky behind the title: 0 at dawn, 0.5 at dusk, 1 at night), `water` and `stone` (red green blue), `seed`, `roughness`, `music`, and `flora`
 followed by the plants that grow there.
 
 ## What lives there

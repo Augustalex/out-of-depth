@@ -51,6 +51,9 @@ namespace LightSnack.Levels
 
         void OnDestroy() => Shader.SetGlobalFloat(HasLevel, 0f);
 
+        /// <summary>The height that daylight comes from, for the walls behind.</summary>
+        public void ShowSurface(float height) => Shader.SetGlobalVector(ShapeSize, new Vector4(map.Points.x, map.Points.y, height, 0f));
+
         void LateUpdate()
         {
             if (front == null) return;
@@ -97,7 +100,8 @@ namespace LightSnack.Levels
             return sheet.transform;
         }
 
-        static Mesh CreateSheet() => new()
+        /// <summary>A square of one by one.</summary>
+        internal static Mesh CreateSheet() => new()
         {
             name = "Sheet",
             vertices = new Vector3[] { new(-0.5f, -0.5f), new(-0.5f, 0.5f), new(0.5f, 0.5f), new(0.5f, -0.5f) },

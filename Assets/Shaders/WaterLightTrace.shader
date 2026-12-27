@@ -12,6 +12,7 @@ Shader "Hidden/Light Snack/Water Light Trace"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
         #include "WaterLighting.hlsl"
         #include "Sunlight.hlsl"
+        #include "Surface.hlsl"
         #include "LevelShape.hlsl"
 
         TEXTURE2D(_Occluders);
@@ -311,6 +312,9 @@ Shader "Hidden/Light Snack/Water Light Trace"
                     + Specks(centre * 0.75 + (position - centre) * 1.15, 1.1, 0.035, 2) * 0.6
                     + Specks(centre * 0.5 + (position - centre) * 1.4, 0.9, 0.02, 3) * 0.35;
                 water += min(traced.rgb, 3) * specks * _SpeckStrength;
+
+                // No water in the air.
+                if (_Sky.y > 0.5) water *= saturate((WaveHeight(position.x) - position.y) * 5);
 
                 // A little noise hides the bands that dark gradients would show.
                 float dither = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715)))) - 0.5;

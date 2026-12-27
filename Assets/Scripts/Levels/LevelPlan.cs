@@ -49,6 +49,8 @@ namespace LightSnack.Levels
         /// <summary>Height of the water's surface. Levels deep down have it far above their roof.</summary>
         public float Surface { get; private set; } = 400f;
         public float SunBrightness { get; private set; } = 1f;
+        /// <summary>The sky above it: 0 at dawn, 0.5 at dusk and 1 at night.</summary>
+        public float Night { get; private set; }
         public Color Water { get; private set; } = new(0.35f, 0.75f, 0.9f);
         public Color Rock { get; private set; } = new(0.36f, 0.62f, 0.55f);
         public float Roughness { get; private set; } = 1f;
@@ -121,6 +123,7 @@ namespace LightSnack.Levels
                 case "size": Size = Point(1); break;
                 case "surface": Surface = Number(1); break;
                 case "sun": SunBrightness = Number(1); break;
+                case "night": Night = Number(1); break;
                 case "water": Water = new Color(Number(1), Number(2), Number(3)); break;
                 case "stone": Rock = new Color(Number(1), Number(2), Number(3)); break;
                 case "roughness": Roughness = Number(1); break;

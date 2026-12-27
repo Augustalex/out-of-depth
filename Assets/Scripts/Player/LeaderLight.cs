@@ -36,6 +36,17 @@ namespace LightSnack
         /// <summary>From 0 to 1.</summary>
         public float Battery { get; private set; } = 1f;
         public Vector2 Place => lamp.Position;
+        public WaterLamp Lamp => lamp;
+
+        /// <summary>Without its bulb only an empty line hangs from the fish.</summary>
+        public bool HasBulb
+        {
+            set
+            {
+                lamp.enabled = value;
+                lamp.Picture.enabled = value;
+            }
+        }
 
         void Awake()
         {

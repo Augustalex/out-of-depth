@@ -3,6 +3,7 @@ subtitle Nothing comes back from here
 size 860 290
 surface 700
 sun 0
+night 1
 water 0.40 0.36 0.62
 stone 0.50 0.40 0.46
 seed 23

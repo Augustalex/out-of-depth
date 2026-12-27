@@ -29,6 +29,18 @@ namespace LightSnack
 
         AudioSource[] tracks;
         AudioSource effects;
+        AudioLowPassFilter water;
+
+        /// <summary>How much water is between the music and the listener, from 0 to 1.</summary>
+        public float Muffled
+        {
+            set
+            {
+                if (water == null) water = gameObject.AddComponent<AudioLowPassFilter>();
+                water.enabled = value > 0f;
+                water.cutoffFrequency = 20000f * Mathf.Pow(0.025f, value);
+            }
+        }
 
         public GameMode Mode { get; private set; }
 

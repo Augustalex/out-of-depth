@@ -22,6 +22,8 @@ namespace LightSnack
 
         public static IReadOnlyList<WaterLamp> Active => active;
 
+        /// <summary>The sprite that glows with it, if there is one.</summary>
+        public SpriteRenderer Picture => glowingSprite;
         public Vector2 Position => transform.position;
         public float Size => size;
         public float Range => range;
@@ -69,6 +71,15 @@ namespace LightSnack
             intensity = newIntensity;
             size = newSize;
             range = newRange;
+        }
+
+        /// <summary>Shines just like another one, from a picture of its own.</summary>
+        public void Copy(WaterLamp other, SpriteRenderer picture)
+        {
+            Configure(other.colour, other.intensity, other.size, other.range);
+            glowingSprite = picture;
+            spriteGlow = other.spriteGlow;
+            UpdateSprite();
         }
 
         void UpdateSprite()

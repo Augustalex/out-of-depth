@@ -12,6 +12,8 @@ namespace LightSnack.Levels
         public LevelPlan Plan { get; private set; }
         public LevelMap Map { get; private set; }
         public PathFinder Paths { get; private set; }
+        /// <summary>Whether the surface is within the level.</summary>
+        public bool IsOpenToTheSky => Plan.Surface <= Map.Size.y;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() => Current = null;
@@ -26,6 +28,7 @@ namespace LightSnack.Levels
             stage.gameObject.AddComponent<TerrainView>().Show(stage.Map, plan,
                 GameContent.Get<Material>("Terrain"), GameContent.Get<Material>("Cave Walls"));
             stage.AddRoof();
+            if (stage.IsOpenToTheSky) Sky.Create(stage.transform, plan.Surface, plan.Night);
             WaterLightFeature.Surroundings = new WaterLightFeature.Environment
             {
                 SurfaceHeight = plan.Surface, SunBrightness = plan.SunBrightness, Tint = plan.Water,
