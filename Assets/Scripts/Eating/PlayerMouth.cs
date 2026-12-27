@@ -197,8 +197,12 @@ namespace LightSnack
         {
             Vitals nearest = EnemyWithin(MouthRadius + 0.6f);
             if (nearest == null) return;
-            nearest.TakeHit(nipDamage, GetComponent<Vitals>(), MouthPosition);
+            float taken = nearest.TakeHit(nipDamage * nearest.BiteBoost, GetComponent<Vitals>(), MouthPosition);
             body.linearVelocity -= Forward * recoil;
+            if (taken <= 0f) return;
+            Splash.Blood(MouthPosition, nearest.IsOpening ? 3f : 1.5f);
+            Sounds.Play(nearest.IsOpening ? "hit_heavy" : "hit_2", MouthPosition, 0.6f, Random.Range(0.95f, 1.2f));
+            Shake.Add(nearest.IsOpening ? 0.3f : 0.15f);
         }
 
         Vitals EnemyWithin(float reach)
@@ -208,7 +212,7 @@ namespace LightSnack
             foreach (Vitals other in Vitals.Active)
             {
                 if (other.IsDead || !Vitals.AreEnemies(self.Side, other.Side)) continue;
-                float distance = Vector2.Distance(MouthPosition, other.Position) - other.Radius;
+                float distance = other.Gap(MouthPosition);
                 if (distance >= reach) continue;
                 nearest = other;
                 reach = distance;

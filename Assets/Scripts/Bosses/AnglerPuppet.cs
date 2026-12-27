@@ -10,7 +10,11 @@ namespace LightSnack.Bosses
     public sealed class AnglerPuppet : MonoBehaviour
     {
         const float ShutJawAngle = 38f;
-        const float LipsMeet = 0.22f;
+        /// <summary>Where it changes between the drawings. Not the same both ways, so that it never flickers.</summary>
+        const float LipsPart = 0.24f, LipsMeet = 0.14f;
+        /// <summary>The mouth's lining is squeezed along its slope as the jaw shuts (degrees).</summary>
+        const float InsideSlope = 31f;
+        const float LineSlope = 53.6f;
         const float TurnTime = 0.35f;
 
         Transform pivot;
@@ -24,6 +28,9 @@ namespace LightSnack.Bosses
         SpriteRenderer lids;
         LineRenderer cord;
         float openness;
+        bool isOpen;
+        float squash;
+        float squashSpeed;
         float turn = 1f;
         float beat;
         float size;
@@ -70,6 +77,7 @@ namespace LightSnack.Bosses
             };
             SpriteRenderer line = Part("angler_line", pivot, new Vector2(1.449f, 1.989f), 1, tint);
             line.transform.localScale = new Vector3(0.471f, 0.5f, 1f);
+            line.transform.localRotation = Quaternion.Euler(0f, 0f, LineSlope);
 
             pupils = new Transform[2];
             Part("angler_body_2", closed, Vector2.zero, 2, tint);
@@ -80,7 +88,8 @@ namespace LightSnack.Bosses
 
             inside = Group("Inside", open);
             inside.localPosition = new Vector3(-0.47f, -0.86f);
-            Part("inside", inside, new Vector2(0.846f, 0.495f), 0, Color.white);
+            inside.localRotation = Quaternion.Euler(0f, 0f, InsideSlope);
+            Part("inside", inside, new Vector2(0.846f, 0.495f), 0, Color.white).transform.localRotation = Quaternion.Euler(0f, 0f, -InsideSlope);
             Part("skull", open, Vector2.zero, 2, tint);
             Part("angler_pattern_mouth_open", open, new Vector2(-0.055f, 0.023f), 3, tint);
             Part("teeth_upper", open, Vector2.zero, 12, Color.white);
@@ -127,13 +136,26 @@ namespace LightSnack.Bosses
             return group;
         }
 
+        /// <summary>Squashes it for a moment, as when something hits it.</summary>
+        public void Flinch(float strength) => squashSpeed += strength;
+
+        void Settle(float deltaTime)
+        {
+            for (float left = Mathf.Min(deltaTime, 0.05f); left > 0f; left -= 0.005f)
+            {
+                float step = Mathf.Min(left, 0.005f);
+                squashSpeed += (-squash * 500f - squashSpeed * 16f) * step;
+                squash = Mathf.Clamp(squash + squashSpeed * step, -0.2f, 0.2f);
+            }
+        }
+
         public void SetLids(bool shown) => lids.enabled = shown;
 
         void LateUpdate()
         {
             float deltaTime = Time.deltaTime;
             openness = Mathf.MoveTowards(openness, Mouth, deltaTime * 7f);
-            bool isOpen = openness > LipsMeet;
+            isOpen = openness > (isOpen ? LipsMeet : LipsPart);
             open.gameObject.SetActive(isOpen);
             closed.gameObject.SetActive(!isOpen);
             jaw.localRotation = Quaternion.Euler(0f, 0f, ShutJawAngle * (1f - openness));
@@ -144,7 +166,8 @@ namespace LightSnack.Bosses
             if (Mathf.Abs(width) < 0.08f) width = width < 0f ? -0.08f : 0.08f;
             beat += deltaTime * (2f + 5f * Effort);
             float breath = 0.025f * Mathf.Sin(Time.time * 2f);
-            pivot.localScale = new Vector3(width * (1f + breath), 1f - breath, 1f);
+            Settle(deltaTime);
+            pivot.localScale = new Vector3(width * (1f + breath + squash), 1f - breath - squash, 1f);
             pivot.localRotation = Quaternion.Euler(0f, 0f, Pitch * Mathf.Sign(width));
             for (int i = 0; i < fins.Length; i++)
                 fins[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(beat - i * 0.8f) * (6f + 8f * Effort));
@@ -159,7 +182,7 @@ namespace LightSnack.Bosses
         /// <summary>The bulb hangs from the tip of its line and swings when the fish moves.</summary>
         void Dangle(float deltaTime)
         {
-            Vector2 tip = pivot.TransformPoint(new Vector3(2.08f, 2.75f));
+            Vector2 tip = pivot.TransformPoint(new Vector3(2.08f, 2.798f));
             float length = 1.15f * size;
             for (float left = Mathf.Min(deltaTime, 0.05f); left > 0f; left -= 0.01f)
             {

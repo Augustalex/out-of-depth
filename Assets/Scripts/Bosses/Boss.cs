@@ -32,12 +32,18 @@ namespace LightSnack.Bosses
                 {
                     Splash.Ring(transform.position, Radius * 2.6f, new Color(1f, 0.84f, 0.5f, 0.9f), 0.55f, 0.5f);
                     Sounds.Play("exposed", transform.position, 0.7f, 1.7f);
-                    Hud.Current.Say("now!", 0.7f, new Color(1f, 0.84f, 0.5f));
+                    Hud.Current.Say("bite!", 0.7f, new Color(1f, 0.84f, 0.5f));
                 }
                 Vitals.IsOpening = value;
-                Vitals.IsGuarded = !value;
             }
         }
+
+        /// <summary>Followers keep away from it now, instead of going for it.</summary>
+        public virtual bool IsDangerous => !IsExposed;
+        /// <summary>What the player should do now, shown below its health.</summary>
+        protected abstract string Advice { get; }
+        /// <summary>Its health is marked in so many parts.</summary>
+        protected virtual int Stages => 1;
 
         /// <summary>Nothing gets through at all.</summary>
         protected bool IsUntouchable
@@ -58,6 +64,8 @@ namespace LightSnack.Bosses
         protected abstract float Radius { get; }
         protected virtual Side Side => Side.Monsters;
         protected virtual float Armour => 0.35f;
+        /// <summary>See <see cref="Vitals.BiteBoost"/>.</summary>
+        protected virtual float BiteBoost => 2.5f;
         protected virtual float WakeRange => 30f;
         protected virtual Color LairColour => new(0.75f, 0.85f, 1f);
         protected virtual string Music => "boss";
@@ -92,16 +100,20 @@ namespace LightSnack.Bosses
             Current = this;
             Lair = place;
             Vitals = gameObject.AddComponent<Vitals>().SetUp(Side, Health, Radius);
-            Vitals.Armour = (damage, _) =>
+            Vitals.BiteBoost = BiteBoost;
+            Vitals.Armour = (damage, by) =>
             {
                 if (IsUntouchable) Sounds.Play("tick", transform.position, 0.5f, 0.5f);
-                return !IsAwake || IsUntouchable ? 0f : IsExposed ? damage : damage * Armour;
+                return !IsAwake || IsUntouchable ? 0f : Soften(damage, by);
             };
             Vitals.IsGuarded = true;
             Vitals.Died += _ => StartCoroutine(Fall());
             LightLair(parent: transform.parent);
             Build();
         }
+
+        /// <summary>How much of the damage gets through.</summary>
+        protected virtual float Soften(float damage, Vitals by) => IsExposed ? damage : damage * Armour;
 
         /// <summary>So that something this big can be seen in the dark.</summary>
         void LightLair(Transform parent)
@@ -129,6 +141,8 @@ namespace LightSnack.Bosses
         protected virtual void Update()
         {
             if (Vitals.IsDead || Colony == null) return;
+            Vitals.IsGuarded = !IsAwake || IsDangerous;
+            if (IsAwake) Hud.Current.AdviseOnBoss(IsExposed ? "it can't fight back. bite!" : Advice);
             float distance = Vector2.Distance(Leader, transform.position);
             var health = Colony.Player.GetComponent<PlayerHealth>();
             if (!IsAwake && !health.IsDead && distance < WakeRange && Map.CanSee(Leader, transform.position, 0f)) Wake();
@@ -137,7 +151,7 @@ namespace LightSnack.Bosses
 
         void Wake()
         {
-            Hud.Current.ShowBoss(Vitals, Title);
+            Hud.Current.ShowBoss(Vitals, Title, Stages);
             Score.Current.Play(Music, 0.8f, fromStart: true);
             Colony.Player.GetComponent<PlayerInputManager>().Camera.AtLeast = ViewSize;
             Sounds.Play("roar", transform.position);

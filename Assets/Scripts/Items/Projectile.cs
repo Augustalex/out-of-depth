@@ -73,7 +73,7 @@ namespace LightSnack.Items
         {
             foreach (Vitals other in Vitals.Active)
                 if (!other.IsDead && !alreadyHit.Contains(other) && Vitals.AreEnemies(Side.Colony, other.Side)
-                    && Vector2.Distance(other.Position, place) < other.Radius + 0.3f)
+                    && other.Gap(place) < 0.3f)
                     return other;
             return null;
         }
@@ -136,7 +136,7 @@ namespace LightSnack.Items
             {
                 if (i >= Vitals.Active.Count) continue;
                 Vitals other = Vitals.Active[i];
-                float distance = Vector2.Distance(other.Position, place) - other.Radius;
+                float distance = other.Gap(place);
                 if (distance > BlastRadius) continue;
                 float strength = Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(distance / BlastRadius));
                 bool isFriend = other.Side == Side.Colony;

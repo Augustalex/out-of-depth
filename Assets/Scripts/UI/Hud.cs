@@ -21,6 +21,8 @@ namespace LightSnack
         readonly List<Image> marks = new();
         readonly List<Image> slots = new();
         readonly List<Image> slotItems = new();
+        const float BossBarWidth = 710f;
+
         readonly Queue<(string text, Color colour)> messages = new();
         readonly Dictionary<Role, (Image icon, Lettering count)> counts = new();
 
@@ -40,7 +42,13 @@ namespace LightSnack
         float hintAge;
         Lettering bossName;
         Image bossBar;
+        Image bossLoss;
+        readonly Image[] bossNotches = new Image[2];
         Image bossBack;
+        Lettering bossAdvice;
+        float bossPart;
+        float bossLossPart;
+        float bossLossWaits;
         Image shade;
         float messageAge = 99f;
         float messageTime;
@@ -108,8 +116,22 @@ namespace LightSnack
             bossBack = AddImage(transform, "dot", new Vector2(0.5f, 1f), new Vector2(0f, -72f), 10f, new Color(0.05f, 0.08f, 0.1f, 0.75f));
             bossBack.sprite = null;
             bossBack.rectTransform.sizeDelta = new Vector2(716f, 20f);
+            bossLoss = AddImage(transform, "dot", new Vector2(0.5f, 1f), new Vector2(0f, -72f), 10f, Chalk);
             bossBar = AddImage(transform, "dot", new Vector2(0.5f, 1f), new Vector2(0f, -72f), 10f, Coral);
-            bossBar.sprite = null;
+            bossBar.sprite = bossLoss.sprite = null;
+            // Shrinks from the right, so that the marks stay in place.
+            foreach (Image bar in new[] { bossBar, bossLoss })
+            {
+                bar.rectTransform.pivot = new Vector2(0f, 0.5f);
+                bar.rectTransform.anchoredPosition = new Vector2(-BossBarWidth * 0.5f, -72f);
+            }
+            for (int i = 0; i < bossNotches.Length; i++)
+            {
+                bossNotches[i] = AddImage(transform, "dot", new Vector2(0.5f, 1f), Vector2.zero, 10f, new Color(0.05f, 0.08f, 0.1f));
+                bossNotches[i].sprite = null;
+                bossNotches[i].rectTransform.sizeDelta = new Vector2(5f, 20f);
+            }
+            bossAdvice = AddText(transform, 21f, Gold, new Vector2(0.5f, 1f), new Vector2(0f, -106f));
             bossName = AddText(transform, 24f, Chalk, new Vector2(0.5f, 1f), new Vector2(0f, -34f));
             shade = AddImage(transform, "dot", new Vector2(0.5f, 0.5f), Vector2.zero, 10f, Color.clear);
             shade.sprite = null;
@@ -222,13 +244,25 @@ namespace LightSnack
         /// <summary>Only the thoughts above fish, for scenes.</summary>
         public void MarkThoughts() => showsThoughts = true;
 
-        public void ShowBoss(Vitals boss, string title)
+        /// <param name="stages">Its health is marked in so many parts.</param>
+        public void ShowBoss(Vitals boss, string title, int stages = 1)
         {
             Boss = boss;
+            bossAdvice.Text = "";
+            bossAdvice.enabled = bossLoss.enabled = boss != null;
+            if (boss != null) bossLossPart = boss.Part;
+            for (int i = 0; i < bossNotches.Length; i++)
+            {
+                bossNotches[i].enabled = boss != null && i < stages - 1;
+                bossNotches[i].rectTransform.anchoredPosition = new Vector2(BossBarWidth * ((i + 1f) / stages - 0.5f), -72f);
+            }
             bossName.Text = title;
             bossName.Written = 0f;
             bossName.enabled = bossBack.enabled = bossBar.enabled = boss != null;
         }
+
+        /// <summary>What to do about the boss right now.</summary>
+        public void AdviseOnBoss(string text) => bossAdvice.Text = text;
 
         /// <summary>Darkens everything: 0 is clear and 1 is black.</summary>
         public void Shade(float amount, Color colour)
@@ -266,7 +300,6 @@ namespace LightSnack
 
         void LateUpdate()
         {
-            marksUsed = 0;
             Colony colony = Colony.Current;
             bool isPlaying = !IsQuiet && colony != null && LevelMap.Current != null;
             barGroup.alpha = Mathf.MoveTowards(barGroup.alpha, isPlaying ? 1f : 0f, Time.unscaledDeltaTime * 2f);
@@ -284,6 +317,8 @@ namespace LightSnack
             }
             showsThoughts = false;
             for (int i = marksUsed; i < marks.Count; i++) marks[i].enabled = false;
+            // From here on they count for the next frame.
+            marksUsed = 0;
             ShowMessage();
             ShowPrompt();
             hintAge += Time.deltaTime;
@@ -438,7 +473,13 @@ namespace LightSnack
                 return;
             }
             bossName.Written = Mathf.MoveTowards(bossName.Written, 1f, Time.deltaTime * 1.2f);
-            bossBar.rectTransform.sizeDelta = new Vector2(710f * Boss.Part, 13f);
+            // What it just lost stays for a moment, so that every bite can be seen.
+            if (Boss.Part < bossPart) bossLossWaits = Time.time + 0.45f;
+            bossPart = Boss.Part;
+            if (Time.time > bossLossWaits) bossLossPart = Mathf.MoveTowards(bossLossPart, bossPart, 0.5f * Time.deltaTime);
+            bossLossPart = Mathf.Max(bossLossPart, bossPart);
+            bossLoss.rectTransform.sizeDelta = new Vector2(BossBarWidth * bossLossPart, 13f);
+            bossBar.rectTransform.sizeDelta = new Vector2(BossBarWidth * bossPart, 13f);
             bossBar.color = Color.Lerp(bossBar.color, Boss.IsOpening ? Gold : Coral, 10f * Time.deltaTime);
         }
 

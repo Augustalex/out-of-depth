@@ -42,6 +42,10 @@ namespace LightSnack.Colonies
         public bool IsGuarded { get; set; }
         /// <summary>Bosses only: open to attacks, but not for long.</summary>
         public bool IsOpening { get; set; }
+        /// <summary>How much more the player's bite does. Big ones have more to bite.</summary>
+        public float BiteBoost { get; set; } = 1f;
+        /// <summary>How far a place is from its skin, for those that aren't round.</summary>
+        public Func<Vector2, float> Shape { get; set; }
         /// <summary>Changes the damage before it is taken, such as armour does.</summary>
         public Func<float, Vitals, float> Armour { get; set; }
 
@@ -50,6 +54,9 @@ namespace LightSnack.Colonies
         public event Action<Vitals> Died;
 
         public Vector2 Position => transform.position;
+
+        /// <summary>How far a place is from its skin. Negative inside.</summary>
+        public float Gap(Vector2 place) => Shape?.Invoke(place) ?? Vector2.Distance(place, Position) - Radius;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() => active.Clear();

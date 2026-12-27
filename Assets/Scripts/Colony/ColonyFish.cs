@@ -33,6 +33,8 @@ namespace LightSnack.Colonies
         const float Hungry = 0.35f;
         /// <summary>When a boss is open to attacks.</summary>
         const float RushSpeed = 13f;
+        /// <summary>How far from the player followers go to attack a boss.</summary>
+        const float BossRange = 45f;
         const float LungeTime = 0.2f;
         const float RaiderSight = 14f;
         const float RaiderLeash = 36f;
@@ -452,38 +454,41 @@ namespace LightSnack.Colonies
             if ((Food < 0.7f || Vitals.Part < 0.7f) && SeekFood()) return;
 
             Vector2 leader = colony.LeaderPosition;
+            if (colony.Target != null && Vector2.Distance(leader, colony.Target.Position) < 26f && Species.Role != Role.Bait)
+            {
+                Attack(colony.Target);
+                return;
+            }
+            Boss boss = Boss.Current is { IsAwake: true } awake ? awake : null;
+            bool canReachBoss = boss != null && !boss.IsDangerous && Vector2.Distance(leader, boss.Vitals.Position) < BossRange
+                && LevelMap.Current.CanSee(Position, boss.Vitals.Position, 0f);
+            // Everyone but the tiniest joins in while it can't fight back.
+            if (canReachBoss && boss.IsExposed && Species.Role != Role.Bait)
+            {
+                Attack(boss.Vitals);
+                return;
+            }
             if (IsGuard)
             {
-                if (colony.Target != null && Vector2.Distance(leader, colony.Target.Position) < 26f)
-                {
-                    Attack(colony.Target);
-                    return;
-                }
                 if (Vector2.Distance(Position, leader) < 22f && Fight(leader, 12f, 17f)) return;
-                if (Boss.Current is { IsExposed: true } boss && Vector2.Distance(leader, boss.Vitals.Position) < 30f
-                    && LevelMap.Current.CanSee(Position, boss.Vitals.Position, 0f))
+                if (canReachBoss)
                 {
                     Attack(boss.Vitals);
                     return;
                 }
             }
-            else if (colony.Target != null && Vector2.Distance(leader, colony.Target.Position) < 26f && Species.Role == Role.Worker)
-            {
-                Attack(colony.Target);
-                return;
-            }
 
             Vector2 place = colony.PlaceFor(this);
-            if (Species.Role != Role.Tank && Boss.Current is { IsAwake: true, IsExposed: false } threat)
+            if (Species.Role != Role.Tank && boss != null && (boss.IsDangerous || !IsGuard))
             {
                 // Quickly away when it gets up again.
-                Vector2 away = threat.KeepClear(Position);
+                Vector2 away = boss.KeepClear(Position);
                 if (Vector2.Distance(Position, away) > 1f)
                 {
                     GoTo(away, RushSpeed, 0f);
                     return;
                 }
-                place = threat.KeepClear(place);
+                place = boss.KeepClear(place);
             }
             float distance = Vector2.Distance(Position, place);
             float slow = Species.Role == Role.Tank && Food < Hungry ? Mathf.Lerp(0.4f, 1f, Food / Hungry) : 1f;
@@ -592,7 +597,7 @@ namespace LightSnack.Colonies
             Vector2 offset = target.Position - Position;
             float distance = offset.magnitude;
             float reach = Species.Radius + target.Radius;
-            float gap = distance - reach;
+            float gap = target.Gap(Position) - Species.Radius;
             if (gap < 2.2f && Time.time >= nextBite && biteLands <= 0f && LevelMap.Current.CanSee(Position, target.Position, 0f))
             {
                 foe = target;
@@ -623,7 +628,7 @@ namespace LightSnack.Colonies
             biteLands = 0f;
             float damage = Mathf.Max(Species.Damage, 0.4f);
             if (foe == null || foe.IsDead) return;
-            if (Vector2.Distance(foe.Position, Position) > Species.Radius + foe.Radius + 1.1f) return;
+            if (foe.Gap(Position) > Species.Radius + 1.1f) return;
             float taken = foe.TakeHit(damage, Vitals, Position);
             Squish(FishSquisher.SquishActionType.Attack);
             Sounds.Play(taken > 0f ? "hit_1" : "tick", Position, 0.5f, Random.Range(0.85f, 1.25f));

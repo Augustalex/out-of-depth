@@ -378,6 +378,58 @@ namespace LightSnack.Tests
             Assert.AreEqual(0, colony.Followers.Count, "followers stay behind");
         }
 
+        /// <summary>To the Warden, who is awake and about to do something.</summary>
+        IEnumerator MeetTheWarden()
+        {
+            yield return Begin(2);
+            Boss boss = Boss.Current;
+            Health.Protect(300f);
+            game.Teleport(LevelMap.Current.NearestOpen((Vector2)boss.transform.position + Vector2.left * 14f, 3f));
+            yield return WaitUntil(() => boss.IsAwake, 4f, "should wake up");
+        }
+
+        [UnityTest]
+        public IEnumerator TheWardenIsDizzyAfterACharge()
+        {
+            yield return MeetTheWarden();
+            Boss boss = Boss.Current;
+            var fish = new[] { Spawn("striker", Vector2.up * 3f, true), Spawn("worker", Vector2.down * 3f, true) };
+            var biters = new HashSet<Vitals>();
+            boss.Vitals.Hurt += (_, by, _) => biters.Add(by);
+            // The player can't be hurt, so the charge can't end in a bite.
+            yield return WaitUntil(() => boss.IsExposed, 14f, "should run into something");
+            biters.Clear();
+            yield return WaitUntil(() => fish.All(one => one == null || biters.Contains(one.Vitals)), 5f, "all followers should bite it");
+            Assert.IsTrue(fish.Any(one => one != null));
+        }
+
+        [UnityTest]
+        public IEnumerator ShiningBackBurstsTheWardensBulb()
+        {
+            yield return MeetTheWarden();
+            Boss boss = Boss.Current;
+            yield return WaitUntil(() => boss.IsExposed, 14f, "should charge first");
+            yield return WaitUntil(() => !boss.IsExposed, 8f, "should get up");
+            Hold(Key.F);
+            // It would have charged again only after the light.
+            yield return WaitUntil(() => boss.IsExposed, 9f, "should be dizzy from the light");
+        }
+
+        [UnityTest]
+        public IEnumerator ABiteIntoTheWardenCanBeFelt()
+        {
+            yield return MeetTheWarden();
+            Boss boss = Boss.Current;
+            yield return WaitUntil(() => boss.IsExposed, 14f, "should run into something");
+            // At its tail, far from the middle.
+            game.Teleport((Vector2)boss.GetComponentInChildren<AnglerPuppet>().Body.TransformPoint(new Vector3(-2.2f, -0.4f)));
+            float before = boss.Vitals.Health;
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.1f);
+            Hold();
+            yield return WaitUntil(() => boss.Vitals.Health < before - 0.025f * boss.Vitals.MaxHealth, 0.3f, "should take a visible bite");
+        }
+
         [UnityTest]
         public IEnumerator TheFamilyIsBehindTheLastGuard()
         {
@@ -387,8 +439,13 @@ namespace LightSnack.Tests
             Assert.IsFalse(Boss.Current.Vitals.IsDead, "nothing hurts it in its sleep");
             game.Teleport(LevelMap.Current.NearestOpen((Vector2)Boss.Current.transform.position + Vector2.left * 14f, 3f));
             yield return WaitUntil(() => Boss.Current.IsAwake, 4f, "should wake up");
-            Boss.Current.Vitals.TakeHit(1000f, colony.LeaderVitals, PlayerBody.position);
             Time.timeScale = 3f;
+            for (int stage = 0; stage < 3; stage++)
+            {
+                Boss.Current.Vitals.TakeHit(1000f, colony.LeaderVitals, PlayerBody.position);
+                Assert.AreEqual(stage == 2, Boss.Current.Vitals.IsDead, "a third at a time");
+                if (stage < 2) yield return WaitUntil(() => Boss.Current.Vitals.TakeHit(0.01f, colony.LeaderVitals, PlayerBody.position) > 0f, 25f, "should go on");
+            }
             yield return WaitUntil(() => game.IsBossDefeated, 20f, "should fall");
             Assert.AreEqual(3, Cage.All.Count);
             game.Teleport(LevelMap.Current.NearestOpen(Cage.All[0].transform.position + Vector3.left * 6f, 2f));
