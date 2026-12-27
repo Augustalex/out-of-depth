@@ -7,10 +7,10 @@ namespace LightSnack
     public sealed class StaminaFin : MonoBehaviour
     {
         /// <summary>Left of the fish that shows the health. The layout of the scene leaves room for it.</summary>
-        static readonly Vector2 Place = new(148f, 100f);
-        const float Size = 156f;
+        static readonly Vector2 Place = new(110f, 105f);
+        const float Size = 94f;
         /// <summary>The end of its stem, which it wags around.</summary>
-        static readonly Vector2 Root = new(0.5f, 0.1f);
+        static readonly Vector2 Root = new(0.5f, 0.02f);
         /// <summary>What was spent stays for a moment, and then runs out (seconds, tails per second).</summary>
         const float LossWaits = 0.35f, LossSpeed = 0.7f;
         static readonly Color Spent = new(1f, 1f, 1f, 0.45f), Tired = new(0.62f, 0.62f, 0.62f), Alarm = new(1f, 0.36f, 0.3f);
