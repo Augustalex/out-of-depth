@@ -104,8 +104,6 @@ namespace LightSnack
             title = canvas.Find("Intro").gameObject;
             prompt = title.transform.Find("Prompt").gameObject;
             bars = canvas.Find("UI").gameObject;
-            // Makes room for the stamina below.
-            ((RectTransform)bars.transform.Find("Bar")).anchoredPosition += Vector2.up * StaminaBar.Height;
             Camera.main.gameObject.AddComponent<Shake>();
             follower = FindAnyObjectByType<CinemachineCamera>();
             followed = follower.Follow;

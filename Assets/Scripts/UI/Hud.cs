@@ -49,7 +49,7 @@ namespace LightSnack
         Image eye;
         Image fearRing;
         FollowerCounts counts;
-        StaminaBar stamina;
+        StaminaFin stamina;
         Image painEdge;
         float pain;
         Lettering message;
@@ -123,7 +123,7 @@ namespace LightSnack
             fearRing.fillAmount = 0f;
             eye = AddImage(bar, "icon_eye", new Vector2(1f, 1f), new Vector2(-78f, -78f), 82f, Chalk);
             counts = FollowerCounts.Create(bar);
-            stamina = StaminaBar.Create(bar);
+            stamina = StaminaFin.Create(bar);
 
             var bottom = new Vector2(0.5f, 0f);
             // Dark behind, so that they can be seen over anything.
@@ -136,7 +136,7 @@ namespace LightSnack
             for (int i = 0; i < lives.Length; i++) lives[i] = AddImage(bar, "dot", bottom, SlotPlace, 8f, Gold);
             itemName = AddText(bar, 19f, Chalk, bottom, SlotPlace + new Vector2(0f, 66f));
             message = AddText(transform, 34f, Chalk, new Vector2(0.5f, 1f), new Vector2(0f, -190f));
-            hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 240f));
+            hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 206f));
             prompt = AddText(transform, 22f, Chalk, new Vector2(0f, 0f), Vector2.zero);
             bossBack = AddImage(transform, "dot", new Vector2(0.5f, 1f), new Vector2(0f, -72f), 10f, new Color(0.05f, 0.08f, 0.1f, 0.75f));
             bossBack.sprite = null;
@@ -564,7 +564,7 @@ namespace LightSnack
                 prompt.Text = promptText;
                 Vector2 place = ToView(promptPlace);
                 // Clear of the hints and the hunger in the corner.
-                prompt.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(place.x, 260f, area.rect.width - 260f), Mathf.Max(place.y, 296f));
+                prompt.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(place.x, 260f, area.rect.width - 260f), Mathf.Max(place.y, 262f));
             }
             promptText = null;
         }
