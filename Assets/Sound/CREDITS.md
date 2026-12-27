@@ -1,6 +1,6 @@
 # Sound credits
 
-The underwater effects and dedicated action sounds were generated with OpenAI Sound and edited for the game. The splash and the air over the sea come from `Tools/title_sounds.py`. The explosion is a remastered version of the original library effect.
+The underwater effects and dedicated action sounds were generated with OpenAI Sound and edited for the game. The splash, the air over the sea, being hurt and the death of a friend come from `Tools/sounds.py`. The explosion is a remastered version of the original library effect.
 
 ## Soundgarden library
 

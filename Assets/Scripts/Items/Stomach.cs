@@ -19,6 +19,8 @@ namespace LightSnack.Items
         const float NeedleSpread = 11f;
 
         readonly Dictionary<ItemKind, int> counts = new();
+        /// <summary>How many times each pebble can still hit someone, the most worn first.</summary>
+        readonly List<int> pebbles = new();
         PlayerMouth mouth;
         PlayerController player;
         PlayerAim aim;
@@ -77,10 +79,19 @@ namespace LightSnack.Items
 
         public int Count(ItemKind kind) => counts.TryGetValue(kind, out int count) ? count : 0;
 
-        public void Add(ItemKind kind)
+        /// <summary>How many times the next pebble can still hit someone.</summary>
+        public int PebbleLives => pebbles.Count > 0 ? pebbles[0] : 0;
+
+        /// <param name="lives">For pebbles: see <see cref="Pickup.Lives"/>.</param>
+        public void Add(ItemKind kind, int lives = Pickup.PebbleLives)
         {
             if (Count(kind) >= kind.Most) return;
             counts[kind] = Count(kind) + 1;
+            if (kind.IsPebble)
+            {
+                pebbles.Add(lives);
+                pebbles.Sort();
+            }
             Selected ??= kind;
             Sounds.Play("bubble", 0.45f, kind.IsPebble ? 1.1f : 0.8f);
             Changed?.Invoke();
@@ -196,9 +207,11 @@ namespace LightSnack.Items
         {
             Vector2 lips = mouth.LipsPlace;
             Vector2 velocity = LaunchVelocity(kind, lips, shot, out Vector2 way);
+            LineOfFire.Fire(lips, SpitAim.EndOf(lips, velocity, shot));
             if (kind.IsPebble)
             {
-                Pickup.Spit(DeepGame.Content, lips, shot, velocity, body);
+                Pickup.Spit(DeepGame.Content, lips, pebbles[0], shot, velocity, body);
+                pebbles.RemoveAt(0);
             }
             else
             {

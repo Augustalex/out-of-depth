@@ -11,6 +11,8 @@ namespace LightSnack
         const float Spacing = 0.95f;
         /// <summary>About how far apart the piles are.</summary>
         const float PileSpacing = 26f;
+        /// <summary>How many of the places that would do have any. Boulders are the better source.</summary>
+        const double Chance = 0.4;
         /// <summary>Room that the player needs above them.</summary>
         const float Headroom = 2.4f;
 
@@ -40,7 +42,7 @@ namespace LightSnack
                     Vector2 floor = map.FloorBelow(place);
                     if (place.y - floor.y > PileSpacing || map.AwayFromRock(floor + Vector2.up * 0.2f).y < 0.85f) continue;
                     if (!map.IsOpen(floor + Vector2.up * Headroom, Headroom * 0.8f) || IsUnderStone(stage.Plan, floor)) continue;
-                    Pile(parent, floor, random.Next(2, 5));
+                    if (random.NextDouble() < Chance) Pile(parent, floor, random.Next(1, 3));
                     break;
                 }
             }

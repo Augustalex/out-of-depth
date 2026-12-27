@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LightSnack.Bosses;
+using LightSnack.Items;
 using LightSnack.Levels;
 using LightSnack.Simulation;
 using UnityEngine;
@@ -48,6 +49,9 @@ namespace LightSnack.Colonies
         const float Bloodthirst = 1.7f;
         /// <summary>Family this badly hurt keeps out of fights.</summary>
         const float Weak = 0.35f;
+        /// <summary>How long it jumps when a shot comes its way.</summary>
+        const float DuckTime = 0.16f;
+        static readonly Color Grief = new(0.86f, 0.42f, 0.34f);
 
         static readonly List<ColonyFish> all = new();
 
@@ -78,6 +82,7 @@ namespace LightSnack.Colonies
         Vitals lastHurtBy;
         int circling = 1;
         bool isStolen;
+        int shotsDucked;
 
         public static IReadOnlyList<ColonyFish> All => all;
 
@@ -281,6 +286,15 @@ namespace LightSnack.Colonies
             }
         }
 
+        /// <summary>Something shot past it. Only the wild ones mind.</summary>
+        public void Startle(Vector2 from)
+        {
+            if (State != Life.Wild || IsGone || IsStunned || IsUnderSpell) return;
+            scare = from;
+            scaredUntil = Time.time + Random.Range(0.8f, 1.5f);
+            nextThink = 0f;
+        }
+
         /// <summary>Under somebody else's spell. The player's light can win it back.</summary>
         public void Betray()
         {
@@ -365,6 +379,7 @@ namespace LightSnack.Colonies
         public void Vanish()
         {
             if (IsGone) return;
+            if (IsMine) Mourn();
             edible.TakeByForce();
         }
 
@@ -406,6 +421,7 @@ namespace LightSnack.Colonies
             enabled = false;
             Splash.Blood(Position, 4f);
             Sounds.Play("hit_heavy", Position, 0.7f);
+            if (IsMine) Mourn();
             if (State == Life.Wild && lastHurtBy == Colony.LeaderVitals) Colony.Reputation.OnKilled(this);
             Choose(null);
             Colony.Leave(this, false);
@@ -414,6 +430,20 @@ namespace LightSnack.Colonies
             edible.Resists = null;
             if (puffer != null) puffer.SetPuffed(false);
             Carcass.Make(this);
+        }
+
+        bool IsMine => State is Life.Following or Life.Staying;
+
+        /// <summary>The player should notice, wherever it was.</summary>
+        void Mourn()
+        {
+            float near = Mathf.InverseLerp(45f, 12f, Vector2.Distance(Position, Colony.LeaderPosition));
+            // Small ones have high voices.
+            Sounds.Play("friend_dies", Mathf.Lerp(0.5f, 0.95f, near), Mathf.Clamp(1.35f - 0.28f * Species.Radius, 0.75f, 1.25f));
+            Splash.Ring(Position, 4.5f, Grief, 0.8f, 0.3f);
+            Splash.Flash(Position, Grief, 3f, 18f, 0.7f);
+            Shake.Add(0.3f * near);
+            Colony.Mourn(this);
         }
 
         /// <summary>Its body stays, but nobody counts on it any more.</summary>
@@ -435,7 +465,7 @@ namespace LightSnack.Colonies
             if (IsGone || Colony == null || LevelMap.Current == null) return;
             if (biteLands > 0f && Time.time >= biteLands) LandBite();
             if (State is Life.Wild or Life.Leaving or Life.Turned) FeelSpell();
-            if (Time.time < nextThink) return;
+            if (IsMine && ClearLineOfFire() || Time.time < nextThink) return;
 
             float passed = Time.time - lastThink;
             lastThink = Time.time;
@@ -451,6 +481,18 @@ namespace LightSnack.Colonies
                 case Life.Turned: Turn(); break;
                 case Life.Raiding: Raid(passed); break;
             }
+        }
+
+        /// <summary>Moves aside when the player wants to shoot right through it. Returns whether it has to.</summary>
+        bool ClearLineOfFire()
+        {
+            if (!LineOfFire.IsBlockedBy(Position, Species.Radius, circling, out Vector2 goal)) return false;
+            GoTo(goal, Species.Speed * 1.9f, 0f);
+            if (!LineOfFire.IsShotFlying || shotsDucked == LineOfFire.Shots) return true;
+            shotsDucked = LineOfFire.Shots;
+            agent.Dash(goal - Position, DuckTime);
+            Squish(FishSquisher.SquishActionType.Dash);
+            return true;
         }
 
         /// <summary>

@@ -45,6 +45,8 @@ namespace LightSnack.Colonies
         public event Action<ColonyFish> Joined;
         /// <summary>A follower is gone, and whether it left by its own will.</summary>
         public event Action<ColonyFish, bool> Lost;
+        /// <summary>One of the player's own was killed.</summary>
+        public event Action<ColonyFish> Died;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() => Current = null;
@@ -114,6 +116,8 @@ namespace LightSnack.Colonies
             Renumber();
             Lost?.Invoke(fish, byItself);
         }
+
+        internal void Mourn(ColonyFish fish) => Died?.Invoke(fish);
 
         /// <summary>Everyone keeps its place among those with the same role.</summary>
         void Renumber()

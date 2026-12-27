@@ -50,7 +50,9 @@ namespace LightSnack
         [SerializeField] float spitTime = 0.2f;
 
         [Header("Biting")]
-        [SerializeField, Tooltip("Damage to an enemy that is too big to swallow")] float nipDamage = 1.5f;
+        [SerializeField, Tooltip("Damage to an enemy that is too big to swallow")] float nipDamage = 2.5f;
+        [SerializeField, Tooltip("How long it stays shut after a bite, so that quick taps are no attack (seconds)")] float restAfterBite = 0.55f;
+        [SerializeField, Tooltip("The same after a meal or a spit")] float restAfterMeal = 0.25f;
 
         [Header("Chewing")]
         [SerializeField, Tooltip("Chews for each unit of the food's length")] float chewsPerLength = 0.9f;
@@ -73,6 +75,7 @@ namespace LightSnack
         EatingSounds meal = EatingSounds.Small;
         bool isFullPower;
         float sipUntil;
+        float restedAt;
 
         /// <summary>Raised for each thing swallowed, just before it is destroyed.</summary>
         public event Action<Edible> Ate;
@@ -112,7 +115,8 @@ namespace LightSnack
             isHeld = held;
             switch (State)
             {
-                case MouthState.Closed when held:
+                // Held on to too early, it opens as soon as it can.
+                case MouthState.Closed when held && IsRested:
                     Enter(MouthState.Open);
                     break;
                 case MouthState.Open when !held:
@@ -126,6 +130,8 @@ namespace LightSnack
                     break;
             }
         }
+
+        bool IsRested => Time.time >= restedAt;
 
         /// <summary>Lets go of the button without biting or spitting.</summary>
         public void Relax()
@@ -224,6 +230,7 @@ namespace LightSnack
                 return;
             }
             Snap(MouthState.Closed);
+            restedAt = Time.time + (hasBroken ? restAfterMeal : restAfterBite);
             sounds.PlayMouthClose();
         }
 
@@ -264,6 +271,13 @@ namespace LightSnack
                 reach = distance;
             }
             return nearest;
+        }
+
+        /// <summary>Done with something. Holding on to the button opens up again after a moment.</summary>
+        void Close()
+        {
+            Enter(MouthState.Closed);
+            restedAt = Time.time + restAfterMeal;
         }
 
         void Snap(MouthState next)
@@ -317,8 +331,10 @@ namespace LightSnack
                     Aim();
                     break;
                 case MouthState.Spitting when stateTime >= spitTime:
-                    // Holding on after spitting opens up for the next bite.
-                    Enter(isHeld ? MouthState.Open : MouthState.Closed);
+                    Close();
+                    break;
+                case MouthState.Closed when isHeld && IsRested:
+                    Enter(MouthState.Open);
                     break;
                 case MouthState.Closed:
                     rig.Target = Time.time < sipUntil ? SipOpening : 0f;
@@ -418,7 +434,7 @@ namespace LightSnack
 
             if (load.IsEmpty)
             {
-                Enter(isHeld ? MouthState.Open : MouthState.Closed);
+                Close();
                 return;
             }
             Enter(MouthState.Loaded);
@@ -454,6 +470,7 @@ namespace LightSnack
             Shot shot = Shot.Bones(power);
             Vector2 lips = rig.Lips.position;
             Vector2 aim = SpitAim.Direction(player, lips, shot, body.linearVelocity * MouthLoad.CarriedSpeed, true);
+            LineOfFire.Fire(lips, SpitAim.EndOf(lips, aim * shot.Speed + body.linearVelocity * MouthLoad.CarriedSpeed, shot));
             load.Launch(shot, lips, aim, body);
             load.Show(rig);
             Enter(MouthState.Spitting);

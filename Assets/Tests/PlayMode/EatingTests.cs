@@ -81,9 +81,27 @@ namespace LightSnack.Tests
             Assert.Greater(bones.Average(bone => bone.position.x), PlayerBody.position.x + 3.5f);
 
             Hold(Key.Space);
+            yield return WaitUntil(() => Player.IsMouthOpen, 0.5f, "should open again without the bones");
+        }
+
+        [UnityTest]
+        public IEnumerator TheMouthRestsAfterABite()
+        {
+            yield return StartInOpenWater();
+            yield return Bite();
+            float bitten = Time.time;
+            Assert.IsFalse(Player.IsMouthOpen);
+            // Tapping away does nothing.
+            yield return Tap(Key.Space);
+            Assert.IsFalse(Player.IsMouthOpen, "should not open again at once");
+            Hold(Key.Space);
             yield return null;
             yield return null;
-            Assert.IsTrue(Player.IsMouthOpen, "should open again without the bones");
+            Assert.IsFalse(Player.IsMouthOpen, "too early");
+            yield return WaitUntil(() => Player.IsMouthOpen, 1f, "should open by itself when the button is held on to");
+            Assert.That(Time.time - bitten, Is.InRange(0.4f, 0.75f));
+            Hold();
+            yield return null;
         }
 
         [UnityTest]

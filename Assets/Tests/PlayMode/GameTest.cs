@@ -29,6 +29,7 @@ namespace LightSnack.Tests
         public void AddKeyboard()
         {
             Application.runInBackground = true;
+            AudioListener.volume = 0f;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;

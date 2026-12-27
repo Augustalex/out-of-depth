@@ -13,9 +13,10 @@ namespace LightSnack
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
-        static readonly Color Chalk = new(0.914f, 0.847f, 0.827f);
+        internal static readonly Color Chalk = new(0.914f, 0.847f, 0.827f);
         internal static readonly Color Coral = new(0.86f, 0.42f, 0.34f);
         internal static readonly Color Gold = new(1f, 0.84f, 0.5f);
+        static readonly Color PainColour = new(0.8f, 0.1f, 0.08f);
         static readonly Color Cool = new(0.55f, 0.85f, 1f);
 
         readonly List<Image> marks = new();
@@ -38,7 +39,8 @@ namespace LightSnack
         }
 
         readonly Queue<(string text, Color colour)> messages = new();
-        readonly Dictionary<Role, (Image icon, Lettering count)> counts = new();
+        readonly Farewells farewells = new();
+        readonly Image[] lives = new Image[Pickup.PebbleLives];
 
         int marksUsed;
         RectTransform area;
@@ -46,6 +48,10 @@ namespace LightSnack
         CanvasGroup barGroup;
         Image eye;
         Image fearRing;
+        FollowerCounts counts;
+        StaminaBar stamina;
+        Image painEdge;
+        float pain;
         Lettering message;
         Lettering prompt;
         Lettering itemName;
@@ -96,6 +102,9 @@ namespace LightSnack
         {
             Current = this;
             area = (RectTransform)transform;
+            painEdge = AddImage(transform, "pain", Vector2.zero, Vector2.zero, 10f, Color.clear);
+            painEdge.preserveAspect = false;
+            MapView.Stretch(painEdge.rectTransform);
             MapView.Create(transform);
             var layer = new GameObject("Marks", typeof(RectTransform));
             layer.transform.SetParent(transform, false);
@@ -113,11 +122,8 @@ namespace LightSnack
             fearRing.fillOrigin = (int)Image.Origin360.Bottom;
             fearRing.fillAmount = 0f;
             eye = AddImage(bar, "icon_eye", new Vector2(1f, 1f), new Vector2(-78f, -78f), 82f, Chalk);
-            AddCount(Role.Tank, "icon_shield", 0);
-            AddCount(Role.Fighter, "icon_bite", 1);
-            AddCount(Role.Worker, "icon_leaf", 2);
-
-            AddCount(Role.Family, "icon_heart", 3);
+            counts = FollowerCounts.Create(bar);
+            stamina = StaminaBar.Create(bar);
 
             var bottom = new Vector2(0.5f, 0f);
             // Dark behind, so that they can be seen over anything.
@@ -127,9 +133,10 @@ namespace LightSnack
                     Kind = kind, Back = AddImage(bar, "dot", bottom, SlotPlace, 72f, new Color(0.03f, 0.06f, 0.09f, 0.6f)), Ring = AddImage(bar, "slot", bottom, SlotPlace, 72f, Chalk), Picture = AddImage(bar, kind.Picture, bottom, SlotPlace, 46f, Color.white),
                     Count = AddText(bar, 22f, Chalk, bottom, SlotPlace), Number = AddText(bar, 17f, Chalk, bottom, SlotPlace),
                 });
+            for (int i = 0; i < lives.Length; i++) lives[i] = AddImage(bar, "dot", bottom, SlotPlace, 8f, Gold);
             itemName = AddText(bar, 19f, Chalk, bottom, SlotPlace + new Vector2(0f, 66f));
             message = AddText(transform, 34f, Chalk, new Vector2(0.5f, 1f), new Vector2(0f, -190f));
-            hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 206f));
+            hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 240f));
             prompt = AddText(transform, 22f, Chalk, new Vector2(0f, 0f), Vector2.zero);
             bossBack = AddImage(transform, "dot", new Vector2(0.5f, 1f), new Vector2(0f, -72f), 10f, new Color(0.05f, 0.08f, 0.1f, 0.75f));
             bossBack.sprite = null;
@@ -169,6 +176,14 @@ namespace LightSnack
             };
             stomach.Refused += () => Say("nothing to spit", 1.4f);
             BerryPatch.Emptied += OnEmptied;
+            stamina.Show(colony.Player);
+            colony.Player.GetComponent<PlayerHealth>().Hurt += () => pain = 1f;
+            colony.Died += fish =>
+            {
+                counts.OnDied(fish);
+                farewells.Add(fish.Position);
+                Say(fish.IsFamily ? "one of your family died" : $"a {fish.Species.Name} of yours died", 2.4f, Coral);
+            };
             colony.Lost += (fish, byItself) =>
             {
                 if (!byItself || fish.Species.Role == Role.Bait) return;
@@ -191,7 +206,10 @@ namespace LightSnack
 
         // ---- Building blocks ----
 
-        static Image AddImage(Transform parent, string picture, Vector2 corner, Vector2 place, float size, Color colour)
+        internal static Image AddImage(Transform parent, string picture, Vector2 corner, Vector2 place, float size, Color colour) =>
+            AddImage(parent, picture, corner, place, Vector2.one * size, colour);
+
+        internal static Image AddImage(Transform parent, string picture, Vector2 corner, Vector2 place, Vector2 size, Color colour)
         {
             var made = new GameObject(picture, typeof(RectTransform)).AddComponent<Image>();
             made.transform.SetParent(parent, false);
@@ -202,24 +220,17 @@ namespace LightSnack
             RectTransform rect = made.rectTransform;
             rect.anchorMin = rect.anchorMax = corner;
             rect.anchoredPosition = place;
-            rect.sizeDelta = Vector2.one * size;
+            rect.sizeDelta = size;
             return made;
         }
 
-        static Lettering AddText(Transform parent, float size, Color colour, Vector2 corner, Vector2 place)
+        internal static Lettering AddText(Transform parent, float size, Color colour, Vector2 corner, Vector2 place)
         {
             Lettering made = Lettering.Create(parent, "", size, colour);
             RectTransform rect = made.rectTransform;
             rect.anchorMin = rect.anchorMax = corner;
             rect.anchoredPosition = place;
             return made;
-        }
-
-        void AddCount(Role role, string icon, int row)
-        {
-            Image picture = AddImage(bar, icon, new Vector2(1f, 1f), new Vector2(-112f, -176f - row * 56f), 42f, Chalk);
-            Lettering count = AddText(bar, 26f, Chalk, new Vector2(1f, 1f), new Vector2(-62f, -176f - row * 56f));
-            counts[role] = (picture, count);
         }
 
         // ---- What others can show ----
@@ -331,15 +342,19 @@ namespace LightSnack
             {
                 bool isMap = MapView.Current.IsMap;
                 ShowReputation(colony);
-                ShowCounts(colony);
+                counts.Show(colony);
                 ShowItems();
                 if (isMap) MarkMap(colony);
                 else MarkWater(colony);
             }
-            else if (showsThoughts)
+            else
             {
-                MarkWater(colony);
+                counts.Skip();
+                if (showsThoughts) MarkWater(colony);
             }
+            pain = Mathf.MoveTowards(pain, 0f, Time.deltaTime * 1.5f);
+            painEdge.color = new Color(PainColour.r, PainColour.g, PainColour.b, pain * pain);
+            painEdge.enabled = pain > 0f;
             showsThoughts = false;
             for (int i = marksUsed; i < marks.Count; i++) marks[i].enabled = false;
             // From here on they count for the next frame.
@@ -363,23 +378,13 @@ namespace LightSnack
             fearRing.fillAmount = Mathf.MoveTowards(fearRing.fillAmount, colony.Reputation.Fear, Time.deltaTime * 0.5f);
         }
 
-        void ShowCounts(Colony colony)
-        {
-            foreach ((Role role, (Image icon, Lettering count)) in counts)
-            {
-                int number = colony.Count(role) + (role == Role.Worker ? colony.Count(Role.Bait) : 0);
-                count.Text = number.ToString();
-                Color colour = role == Role.Family ? Gold : Chalk;
-                icon.color = count.color = new Color(colour.r, colour.g, colour.b, number > 0 ? 1f : role == Role.Family ? 0f : 0.3f);
-            }
-        }
-
         /// <summary>Only the kinds that the player has, always in the same order, with the one that is ready in gold.</summary>
         void ShowItems()
         {
             Stomach stomach = Stomach.Current;
             slotPop = Mathf.MoveTowards(slotPop, 0f, Time.deltaTime * 3.5f);
             float x = SlotPlace.x - (stomach.Kinds - 1) * 0.5f * SlotSpacing;
+            foreach (Image life in lives) life.enabled = false;
             foreach (Slot slot in slots)
             {
                 int count = stomach.Count(slot.Kind);
@@ -400,6 +405,7 @@ namespace LightSnack
                 slot.Count.color = slot.Number.color = isReady ? Gold : Chalk;
                 slot.Count.Text = count.ToString();
                 slot.Number.Text = slot.Kind.Number.ToString();
+                if (slot.Kind.IsPebble) ShowLives(x, size, stomach.PebbleLives, colour);
                 x += SlotSpacing;
 
                 void Place(Graphic part, Vector2 offset)
@@ -412,6 +418,17 @@ namespace LightSnack
             if (!itemName.enabled) return;
             string next = stomach.Kinds > 1 ? $"   {Controls.Name("browse")}: next" : "";
             itemName.Text = $"{Controls.Name("spit")}: spit {stomach.Selected.Title}{next}";
+        }
+
+        /// <summary>Under the pebbles: how many more times the next one can hit someone.</summary>
+        void ShowLives(float x, float size, int left, Color colour)
+        {
+            for (int i = 0; i < lives.Length; i++)
+            {
+                lives[i].enabled = true;
+                lives[i].color = i < left ? colour : new Color(colour.r, colour.g, colour.b, 0.22f);
+                lives[i].rectTransform.anchoredPosition = new Vector2(x + (i - (lives.Length - 1) * 0.5f) * 13f, SlotPlace.y - 45f * size);
+            }
         }
 
         void MarkWater(Colony colony)
@@ -452,6 +469,7 @@ namespace LightSnack
             }
             foreach (Camp camp in Camp.All)
                 if (camp.Pole.Part < 0.99f) ShowHealth(camp.Pole, scale);
+            farewells.Show(this, area.rect.size);
             MarkFood(colony, scale);
             MarkMouth(colony, scale);
         }
@@ -546,7 +564,7 @@ namespace LightSnack
                 prompt.Text = promptText;
                 Vector2 place = ToView(promptPlace);
                 // Clear of the hints and the hunger in the corner.
-                prompt.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(place.x, 260f, area.rect.width - 260f), Mathf.Max(place.y, 262f));
+                prompt.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(place.x, 260f, area.rect.width - 260f), Mathf.Max(place.y, 296f));
             }
             promptText = null;
         }

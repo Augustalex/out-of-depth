@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LightSnack.Colonies;
 using LightSnack.Levels;
 using LightSnack.Water;
 using UnityEngine;
@@ -12,6 +13,11 @@ namespace LightSnack.Items
         const int PropsLayer = 6;
         /// <summary>So long after it was spat it is left alone.</summary>
         const float LeftAloneFor = 1.4f;
+        /// <summary>A pebble breaks when it has hit someone this many times.</summary>
+        public const int PebbleLives = 3;
+
+        const float CrackSize = 0.19f;
+        static readonly Color Dust = new(0.72f, 0.72f, 0.66f);
 
         /// <summary>Pebbles are not quite round, so that they come to rest.</summary>
         static readonly Vector2[] PebbleShape =
@@ -22,11 +28,14 @@ namespace LightSnack.Items
         static readonly List<Pickup> all = new();
 
         float freeAt;
+        SpriteRenderer cracks;
 
         public static IReadOnlyList<Pickup> All => all;
 
         public ItemKind Kind { get; private set; }
         public Rigidbody2D Body { get; private set; }
+        /// <summary>How many more times a pebble can hit someone.</summary>
+        public int Lives { get; private set; } = PebbleLives;
         public Vector2 Position => transform.position;
         /// <summary>It has been spat out and is still fast.</summary>
         public bool IsFlying => TryGetComponent(out Thrown flight) && flight.enabled;
@@ -48,7 +57,7 @@ namespace LightSnack.Items
             return pickup;
         }
 
-        public static Pickup CreatePebble(Transform parent, Vector2 place)
+        public static Pickup CreatePebble(Transform parent, Vector2 place, int lives = PebbleLives)
         {
             ItemKind kind = ItemKind.Get("pebble");
             var made = new GameObject(kind.Name) { layer = PropsLayer };
@@ -64,13 +73,44 @@ namespace LightSnack.Items
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             var pebble = made.AddComponent<Pickup>();
             pebble.Kind = kind;
+            pebble.Lives = lives;
+            pebble.ShowWear();
             return pebble;
         }
 
-        /// <summary>A pebble on its way into somebody's face.</summary>
-        public static void Spit(Transform parent, Vector2 from, Shot shot, Vector2 velocity, Rigidbody2D by)
+        /// <summary>It hit someone. Returns false when that was the last time, and it is only dust now.</summary>
+        public bool Wear()
         {
-            Pickup pebble = CreatePebble(parent, from);
+            Lives--;
+            if (Lives > 0)
+            {
+                ShowWear();
+                Splash.Debris(Position, Dust, 3, 4f, 0.3f);
+                return true;
+            }
+            Splash.Dust(Position, Dust);
+            Sounds.Play("crumble", Position, 0.8f, 1.9f);
+            Destroy(gameObject);
+            return false;
+        }
+
+        void ShowWear()
+        {
+            if (Lives >= PebbleLives) return;
+            if (cracks == null)
+            {
+                cracks = Pictures.Add(transform, "cracks", Position, 1f, 5, "Still Plant");
+                cracks.transform.localScale = Vector3.one * CrackSize;
+                cracks.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            }
+            // The second time it cracks all over.
+            cracks.color = new Color(1f, 1f, 1f, Lives == 1 ? 1f : 0.55f);
+        }
+
+        /// <summary>A pebble on its way into somebody's face.</summary>
+        public static void Spit(Transform parent, Vector2 from, int lives, Shot shot, Vector2 velocity, Rigidbody2D by)
+        {
+            Pickup pebble = CreatePebble(parent, from, lives);
             pebble.freeAt = Time.time + LeftAloneFor;
             Thrown.Launch(pebble.gameObject, shot, velocity, by, true);
         }

@@ -58,7 +58,7 @@ room 685 22 24 17
 tunnel 11 702 20 726 25 752 17 778 21 798 19
 
 start 44 128
-pebbles 48 114 3
+pebbles 48 114 2
 hint 44 128 move
 grate 717 23 11 11
 exit 754 17 782 21
@@ -72,9 +72,8 @@ food 24 126 snus
 shoal 58 52 bait 10 14
 shoal 134 40 worker 3 12
 item 62 18 bomb 2
-pebbles 70 18 3
+pebbles 70 18 2
 food 56 18 can
-pebbles 40 44 3
 shoal 194 64 puffer 1 6
 item 196 56 needle 3
 big 250 34
@@ -89,7 +88,7 @@ shoal 262 140 puffer 2 14
 berries 246 92 4
 food 272 92 can
 food 316 100 snus
-pebbles 226 98 3
+pebbles 226 98 2
 camp 398 82 raider 5
 raiders 350 114 raider 2 6
 food 420 84 can

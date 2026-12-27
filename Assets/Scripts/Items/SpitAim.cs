@@ -101,28 +101,38 @@ namespace LightSnack.Items
         static Vector2 Lead(Vitals target, float time) =>
             target.TryGetComponent(out Rigidbody2D body) ? target.Position + body.linearVelocity * Mathf.Min(time, 0.6f) : target.Position;
 
-        /// <summary>Dots along the way it will fly, for one frame.</summary>
+        /// <summary>Dots along the way it will fly, for one frame. Friends get out of the way.</summary>
         public static void Draw(Vector2 from, Vector2 velocity, Shot shot, float power)
         {
-            if (Hud.Current == null || Hud.Current.IsQuiet || LevelMap.Current is not { } map) return;
-            Color colour = Color.Lerp(Chalk, Gold, power);
+            if (Hud.Current == null || Hud.Current.IsQuiet) return;
+            LineOfFire.Aim(from, Trace(from, velocity, shot, Color.Lerp(Chalk, Gold, power)));
+        }
+
+        /// <summary>Where it will hit something, or be too slow to.</summary>
+        public static Vector2 EndOf(Vector2 from, Vector2 velocity, Shot shot) => Trace(from, velocity, shot, null);
+
+        /// <param name="colour">Of the dots, or null not to draw any.</param>
+        static Vector2 Trace(Vector2 from, Vector2 velocity, Shot shot, Color? colour)
+        {
+            if (LevelMap.Current is not { } map) return from;
             float flown = 0f, nextDot = 0.8f;
             Vector2 place = from;
             while (velocity.magnitude > Thrown.LeastSpeed)
             {
                 place += Fly(ref velocity, shot);
                 flown += velocity.magnitude * Step;
-                if (map.Distance(place) < 0.2f) return;
+                if (map.Distance(place) < 0.2f) break;
                 if (Thrown.FindHit(place) is { } target)
                 {
-                    Hud.Current.Mark("slot", target.Position, Mathf.Clamp(34f + target.Radius * 22f, 44f, 110f), Gold);
-                    return;
+                    if (colour != null) Hud.Current.Mark("slot", target.Position, Mathf.Clamp(34f + target.Radius * 22f, 44f, 110f), Gold);
+                    break;
                 }
-                if (flown < nextDot) continue;
+                if (colour is not { } dot || flown < nextDot) continue;
                 nextDot += DotSpacing;
-                colour.a = Mathf.Lerp(0.95f, 0.25f, flown / Range);
-                Hud.Current.Mark("dot", place, Mathf.Lerp(14f, 7f, flown / Range), colour);
+                dot.a = Mathf.Lerp(0.95f, 0.25f, flown / Range);
+                Hud.Current.Mark("dot", place, Mathf.Lerp(14f, 7f, flown / Range), dot);
             }
+            return place;
         }
     }
 }

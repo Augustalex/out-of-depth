@@ -1,4 +1,4 @@
-"""Makes the sounds of the title: the air over the sea, and something that falls into it. Needs numpy."""
+"""Makes some of the sounds: the air over the sea, a splash, being hurt, and the death of a friend. Needs numpy."""
 from pathlib import Path
 import wave
 
@@ -55,5 +55,44 @@ def splash(seconds=2.2):
     return (hit + drops + gulp + bubbles) * fade
 
 
+def tone(pitch, t):
+    """A voice under water: a few soft overtones, for a pitch that may change over time."""
+    phase = 2 * np.pi * np.cumsum(np.broadcast_to(pitch, t.shape)) / RATE
+    return np.sin(phase) + 0.42 * np.sin(2 * phase + 0.4) + 0.2 * np.sin(3 * phase + 1) + 0.08 * np.sin(5 * phase)
+
+
+def hurt(seconds=0.75):
+    count = int(seconds * RATE)
+    t = np.arange(count) / RATE
+    # A blow that is felt more than heard, teeth, and a short yelp.
+    blow = np.sin(2 * np.pi * np.cumsum(46 + 120 * np.exp(-t * 26)) / RATE) * np.exp(-t * 8)
+    crunch = band(random.standard_normal(count), 500, 3800) * (np.exp(-t * 42) + 0.6 * np.exp(-np.maximum(t - 0.06, 0) * 48) * (t > 0.06))
+    yelp = tone(210 + 260 * np.exp(-t * 7) + 14 * np.sin(2 * np.pi * 27 * t), t) * np.exp(-((t - 0.13) * 9) ** 2)
+    ends = np.minimum(t * 900, 1) * np.clip((seconds - t) * 8, 0, 1)
+    return np.tanh((1.1 * blow + 0.8 * crunch + 0.3 * yelp) * 1.5) * ends
+
+
+def friend_dies(seconds=1.9):
+    count = int(seconds * RATE)
+    t = np.arange(count) / RATE
+    sound = np.zeros(count)
+    # Two sighs, the second lower, sinking away.
+    for at, high, low, length, loud in ((0.0, 620, 440, 0.42, 1.0), (0.36, 470, 215, 1.05, 0.9)):
+        s = np.clip((t - at) / length, 0, 1)
+        pitch = low + (high - low) * (1 - s) ** 1.6 + 9 * np.sin(2 * np.pi * 5.6 * t) * s
+        sound += tone(pitch, t) * np.sin(np.pi * s ** 0.55) ** 1.3 * loud * 0.4
+    thud = np.sin(2 * np.pi * np.cumsum(50 + 70 * np.exp(-t * 20)) / RATE) * np.exp(-t * 7) * 0.7
+    for at in np.sort(random.uniform(0.7, 1.6, 9)):
+        s = np.maximum(t - at, 0)
+        sound += np.sin(2 * np.pi * random.uniform(380, 760) * s * (1 + s * 6)) * np.exp(-s * 38) * (t > at) * 0.14
+    echo = np.zeros(count)
+    for delay, loud in ((0.11, 0.3), (0.23, 0.18), (0.37, 0.1)):
+        shift = int(delay * RATE)
+        echo[shift:] += sound[:-shift] * loud
+    return (sound + echo + thud) * np.minimum(t * 200, 1) * np.clip((seconds - t) * 5, 0, 1)
+
+
 save("sea_air", sea_air(), 0.6)
 save("splash", splash(), 0.9)
+save("hurt", hurt(), 0.92)
+save("friend_dies", friend_dies(), 0.8)

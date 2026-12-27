@@ -1572,7 +1572,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 48c1772b46a1c4f5cb97fe47f88a53ac, type: 3}
   dashVolume: 1
   eatVolume: 1
-  hurtVolume: 0.205
+  hurtVolume: 0.5
 --- !u!50 &8603536747990626883
 Rigidbody2D:
   serializedVersion: 5

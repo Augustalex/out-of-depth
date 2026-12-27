@@ -70,8 +70,8 @@ namespace LightSnack
             Add("browse", () => stomach.Kinds > 1, () => $"{Key("browse")}: pick another weapon", () => hasBrowsed, 14f);
             Add("dead", () => MeatNearby(12f), () => "the dead are food for you, and for your meat eaters", () => false, 7f);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
-            Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster", () => sprinted > 0.8f);
-            Add("dash", () => swum > 130f, () => $"tap {Key("sprint")}: a quick dash. then catch your breath", () => hasDashed, 14f);
+            Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster, for as long as your stamina lasts", () => sprinted > 0.8f);
+            Add("dash", () => swum > 130f, () => $"tap {Key("sprint")}: a quick dash, for a third of your stamina", () => hasDashed, 14f);
             Add("berries", () => BerryPatch.Nearest(colony.LeaderPosition, 14f) != null && colony.Followers.Count > 0, () => "berries feed your followers, until they are gone. just stay near", () => false, 7f);
             Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f);
             Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. most eat berries, but strikers want meat", () => false, 7f);

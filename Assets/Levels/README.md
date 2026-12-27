@@ -41,7 +41,7 @@ followed by the plants that grow there.
 | `cage x y number` | One of the family is locked in there: 0 is the elder, 1 the sibling and 2 the little one. One in each level, behind the gate. The exit does not work before it is free |
 | `berries x y bushes` | Berries that tanks and workers eat. Each bush has six, and grows one back at a time. Fighters only eat the dead |
 | `food x y kind`, `item x y kind count` | Things to find |
-| `pebbles x y count` | Pebbles to spit, picked up by swimming close. More are left all over by themselves |
+| `pebbles x y count` | Pebbles to spit, picked up by swimming close. A few more are left here and there by themselves, and boulders break into them |
 | `crack x y radius` | A wall that explosives open |
 | `boulder x y radius strength` | A stone that needs this many followers to move |
 | `hint x y word` | Where a hint is shown |

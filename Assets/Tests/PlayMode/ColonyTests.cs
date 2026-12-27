@@ -351,7 +351,10 @@ namespace LightSnack.Tests
             Assert.IsFalse(boulder.TryRam(), "too heavy alone");
             for (int i = 0; i < boulder.Strength; i++) Spawn("worker", Random.insideUnitCircle * 3f, true);
             Assert.IsTrue(boulder.TryRam());
+            Vector2 rubble = boulder.Place;
+            int pebbles = Pickup.All.Count(thing => thing.Kind.IsPebble && Vector2.Distance(thing.Position, rubble) < 14f);
             yield return WaitUntil(() => boulder == null, 40f, "should break");
+            Assert.GreaterOrEqual(Pickup.All.Count(thing => thing.Kind.IsPebble && Vector2.Distance(thing.Position, rubble) < 14f), pebbles + 4, "should break into pebbles");
 
             CrackedWall wall = CrackedWall.All[0];
             Vector2 place = wall.Place;
@@ -611,13 +614,85 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator APebbleIsDustAfterThreeHits()
+        {
+            yield return Begin();
+            ClearAround();
+            yield return Collect("pebble", 1);
+            ItemKind kind = ItemKind.Get("pebble");
+            ColonyFish enemy = Spawn("brute", (Vector2)Player.Facing * 8f, false);
+            enemy.enabled = false;
+            for (int hit = 1; hit <= Pickup.PebbleLives; hit++)
+            {
+                Assert.AreEqual(Pickup.PebbleLives - hit + 1, Stomach.Current.PebbleLives);
+                float before = enemy.Vitals.Health;
+                PointAt(enemy.Position);
+                yield return Click();
+                yield return WaitUntil(() => enemy.Vitals.Health < before, 1.5f, "should be hit");
+                yield return null;
+                if (hit == Pickup.PebbleLives) break;
+                Pickup pebble = Pickup.All.Single();
+                Assert.AreEqual(Pickup.PebbleLives - hit, pebble.Lives);
+                yield return WaitUntil(() => pebble.IsFree, 3f, "should come to rest");
+                pebble.Body.position = PlayerBody.position;
+                yield return WaitUntil(() => Stomach.Current.Count(kind) == 1, 2f, "should be picked up again");
+            }
+            Assert.AreEqual(0, Pickup.All.Count, "should be gone");
+        }
+
+        [UnityTest]
+        public IEnumerator FriendsClearTheLineOfFire()
+        {
+            yield return Begin();
+            ClearAround();
+            Hunger.Hunger = 1f;
+            game.Teleport(LevelMap.Current.NearestOpen(new Vector2(75f, 145f), 6f));
+            yield return Collect("pebble", 1);
+            Vector2 way = Player.Facing;
+            var fish = new List<ColonyFish>();
+            for (int i = 0; i < 6; i++) fish.Add(Spawn("worker", way * (4f + i * 1.3f), true));
+            yield return new WaitForSeconds(0.2f);
+            // Holding on to the button to aim, for as long as one does.
+            Vector2 lips = Player.MouthPosition;
+            Press(true);
+            for (float t = 0f; t < 1.1f; t += Time.deltaTime)
+            {
+                PointAt(Player.MouthPosition + way * 12f);
+                yield return null;
+            }
+            lips = Player.MouthPosition;
+            foreach (ColonyFish one in fish)
+            {
+                Vector2 offset = one.Position - lips;
+                bool isAhead = Vector2.Dot(offset, way) is > 0f and < 14f;
+                Assert.IsTrue(!isAhead || Mathf.Abs(offset.y) > one.Species.Radius * 0.8f, $"{offset} is in the way");
+            }
+            Press(false);
+        }
+
+        [UnityTest]
+        public IEnumerator TheDeathOfAFollowerIsNoticed()
+        {
+            yield return Begin();
+            ClearAround();
+            ColonyFish friend = Spawn("worker", Vector2.right * 4f, true), stranger = Spawn("worker", Vector2.left * 6f, false);
+            yield return new WaitForSeconds(0.4f);
+            var died = new List<ColonyFish>();
+            colony.Died += died.Add;
+            stranger.Vitals.TakeHit(1000f, null, PlayerBody.position);
+            friend.Vitals.TakeHit(1000f, null, PlayerBody.position);
+            yield return null;
+            CollectionAssert.AreEqual(new[] { friend }, died);
+        }
+
+        [UnityTest]
         public IEnumerator PebblesLieWithinReachInEveryLevel([Values(0, 1, 2)] int level)
         {
             yield return Begin(level);
             yield return new WaitForSeconds(2f);
             Pickup[] pebbles = Pickup.All.Where(thing => thing.Kind.IsPebble).ToArray();
             Debug.Log($"PEBBLES {level}: {pebbles.Length}, {pebbles.Count(pebble => pebble.Body.IsAwake())} awake");
-            Assert.Greater(pebbles.Length, 40);
+            Assert.That(pebbles.Length, Is.InRange(15, 80), "some, but not everywhere");
             foreach (Pickup pebble in pebbles)
                 Assert.Greater(LevelMap.Current.Distance(pebble.Position), 0.05f, $"{pebble.Position} is inside the rock");
         }

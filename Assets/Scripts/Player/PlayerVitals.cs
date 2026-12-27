@@ -35,7 +35,6 @@ namespace LightSnack
             Vector2 from = by != null ? by.Position : (Vector2)transform.position + Vector2.down;
             player.Knockback(((Vector2)transform.position - from).normalized * Knock);
             Splash.Blood(transform.position, 2f);
-            Shake.Add(0.5f);
             // The rest is up to the player's own health.
             return 0f;
         }

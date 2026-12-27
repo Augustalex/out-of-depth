@@ -12,53 +12,57 @@ namespace LightSnack.Tests
     public class PlayerTests : GameTest
     {
         [UnityTest]
-        public IEnumerator SprintLastsAsLongAsItIsHeldAndNeverNeedsRest()
+        public IEnumerator SprintLastsUntilTheStaminaIsGone()
         {
             yield return StartGame();
             yield return ClearScenery();
             PlayerBody.position += Vector2.up * 60f;
-            Hold(Key.D);
-            yield return new WaitForSeconds(0.8f);
-            Assert.AreEqual(5f, PlayerBody.linearVelocity.x, 0.4f, "swimming speed");
-
             Hold(Key.D, Key.LeftShift);
-            yield return new WaitForSeconds(0.8f);
-            for (float end = Time.time + 6f; Time.time < end;)
+            yield return new WaitForSeconds(1f);
+            float lowest = float.MaxValue;
+            for (float t = 0f; t < 4.5f; t += Time.deltaTime)
             {
-                Assert.AreEqual(11f, PlayerBody.linearVelocity.x, 0.6f, "sprint speed should stay the same");
+                lowest = Mathf.Min(lowest, PlayerBody.linearVelocity.x);
                 yield return null;
             }
-
-            Hold(Key.D);
-            yield return new WaitForSeconds(0.8f);
-            Assert.AreEqual(5f, PlayerBody.linearVelocity.x, 0.4f, "speed after letting go");
-
-            Hold(Key.D, Key.LeftShift);
-            yield return new WaitForSeconds(0.8f);
-            Assert.AreEqual(11f, PlayerBody.linearVelocity.x, 0.6f, "should sprint again at once");
+            Assert.Greater(lowest, 10f, "should be just as fast all the way");
+            Assert.Less(Player.Stamina.Amount, 0.3f);
+            yield return WaitUntil(() => Player.Stamina.IsExhausted, 2.5f, "should use it all up");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(Player.IsSprinting);
+            Assert.Less(PlayerBody.linearVelocity.x, 7f, "should swim at its normal speed");
+            yield return WaitUntil(() => Player.IsSprinting, 2.5f, "should go on when enough has come back");
+            Hold();
+            yield return WaitUntil(() => Player.Stamina.Amount >= 1f, 5f, "should come back with rest");
         }
 
         [UnityTest]
-        public IEnumerator ATapOnSprintDashesAndTakesItsBreath()
+        public IEnumerator DashesAndDodgesArePaidWithStamina()
         {
             yield return StartGame();
             yield return ClearScenery();
             PlayerBody.position += Vector2.up * 60f;
+            int refused = 0;
+            Player.Stamina.Refused += () => refused++;
             Hold(Key.D);
             yield return new WaitForSeconds(0.8f);
             yield return Tap(Key.LeftShift, Key.D);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(Player.IsDashing);
             Assert.Greater(PlayerBody.linearVelocity.x, 25f, "should be much faster than a sprint");
-            yield return WaitUntil(() => !Player.IsDashing, 1f, "should be short");
-
-            yield return Tap(Key.LeftShift, Key.D);
-            Assert.IsFalse(Player.IsDashing, "should be out of breath");
-            Hold(Key.D, Key.LeftShift);
+            Assert.AreEqual(1f - Stamina.DashCost, Player.Stamina.Amount, 0.03f);
+            Assert.IsFalse(Player.TryDash(), "not twice at once");
+            Assert.AreEqual(0, refused, "there is enough stamina, it is only too soon");
+            yield return new WaitForSeconds(0.55f);
+            Assert.IsTrue(Player.TryDash(), "a short moment is enough");
+            yield return new WaitForSeconds(0.55f);
+            Assert.IsFalse(Player.TryDash(), "should have too little left");
+            Assert.AreEqual(1, refused, "should show it");
+            Assert.IsTrue(Player.TryDodge(), "a dodge costs less");
             yield return new WaitForSeconds(0.5f);
-            Assert.Less(PlayerBody.linearVelocity.x, 8f, "sprinting should suffer too");
-            yield return new WaitForSeconds(2.5f);
-            Assert.AreEqual(11f, PlayerBody.linearVelocity.x, 0.6f, "should have caught its breath");
+            Assert.IsFalse(Player.TryDodge());
+            Hold(Key.D, Key.LeftShift);
+            yield return new WaitForSeconds(0.4f);
             Hold(Key.D);
             yield return new WaitForSeconds(0.3f);
             Assert.IsFalse(Player.IsDashing, "a long press is no tap");

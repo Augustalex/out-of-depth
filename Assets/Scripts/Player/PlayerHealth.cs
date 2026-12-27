@@ -33,6 +33,8 @@ namespace LightSnack
         public bool EndsGame { get; set; } = true;
 
         public event Action Died;
+        /// <summary>Lost a part of its health to something.</summary>
+        public event Action Hurt;
 
         void Awake() => hunger = GetComponent<PlayerHunger>();
 
@@ -58,6 +60,9 @@ namespace LightSnack
             hunger.Hunger -= wound;
             invulnerableUntil = Time.time + disableDuration + hurtCooldown;
             GetComponent<PlayerSoundController>().PlayHurtSound();
+            Sounds.Play("hurt", 1f, UnityEngine.Random.Range(0.92f, 1.06f));
+            Shake.Add(Mathf.Lerp(0.65f, 0.9f, wound / DeepWound));
+            Hurt?.Invoke();
             if (hunger.Hunger <= 0f) Die();
             else StartCoroutine(BlinkLight());
             return true;
@@ -74,6 +79,7 @@ namespace LightSnack
         public void Revive()
         {
             IsDead = false;
+            GetComponent<Stamina>().Refill();
             hunger.Hunger = Mathf.Max(hunger.Hunger, fedWhenRevived);
             invulnerableUntil = Time.time + hurtCooldown;
             objectToDisable.SetActive(true);

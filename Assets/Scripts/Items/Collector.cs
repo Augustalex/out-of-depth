@@ -29,6 +29,7 @@ namespace LightSnack.Items
         {
             public Pickup Thing;
             public ItemKind Kind;
+            public int Lives;
             public Vector2 From;
             public Vector3 Size;
             public float Progress;
@@ -75,7 +76,7 @@ namespace LightSnack.Items
         {
             thing.enabled = false;
             thing.Body.simulated = false;
-            coming.Add(new Morsel { Thing = thing, Kind = thing.Kind, From = thing.Position, Size = thing.transform.localScale });
+            coming.Add(new Morsel { Thing = thing, Kind = thing.Kind, Lives = thing.Lives, From = thing.Position, Size = thing.transform.localScale });
             mouth.Sip();
         }
 
@@ -98,7 +99,7 @@ namespace LightSnack.Items
                 if (t < 1f) continue;
                 coming.RemoveAt(i);
                 Destroy(morsel.Thing.gameObject);
-                stomach.Add(morsel.Kind);
+                stomach.Add(morsel.Kind, morsel.Lives);
             }
         }
     }

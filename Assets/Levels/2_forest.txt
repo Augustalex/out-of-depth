@@ -72,7 +72,7 @@ shoal 56 118 bait 8 8
 shoal 74 76 striker 3 16
 shoal 60 70 worker 3 14
 item 52 58 needle 4
-pebbles 88 58 4
+pebbles 88 58 2
 food 74 56 jar
 berries 94 58 3
 shoal 190 150 bait 18 30

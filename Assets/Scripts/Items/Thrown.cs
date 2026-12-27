@@ -106,6 +106,7 @@ namespace LightSnack.Items
                 Sounds.Play("hit_1", body.position, 0.7f, Random.Range(0.95f, 1.15f));
             }
             enabled = false;
+            if (TryGetComponent(out Pickup pebble) && !pebble.Wear()) return;
             // Bounces off and falls to the ground, to be picked up again.
             body.linearVelocity = (Vector2)Vector3.Reflect(velocity, (target.Position - body.position).normalized) * 0.2f + Vector2.up * 1.5f;
         }

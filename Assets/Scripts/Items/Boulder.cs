@@ -10,6 +10,7 @@ namespace LightSnack.Items
     {
         public const float Reach = 13f;
         const float HealthPerFin = 3f;
+        const float PebbleSpeed = 9f;
 
         static readonly List<Boulder> all = new();
 
@@ -85,6 +86,20 @@ namespace LightSnack.Items
             cracks.color = new Color(1f, 1f, 1f, 1f - vitals.Part);
         }
 
+        /// <summary>What is left of it, thrown all around.</summary>
+        void DropPebbles()
+        {
+            int count = Mathf.RoundToInt(radius);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 way = Quaternion.Euler(0f, 0f, 360f * (i + Random.value * 0.6f) / count) * Vector2.right;
+                Vector2 from = LevelMap.Current.NearestOpen(Place + way * (radius * Random.Range(0.25f, 0.6f)), 0.5f);
+                Rigidbody2D pebble = Pickup.CreatePebble(transform.parent, from).Body;
+                pebble.linearVelocity = way * (PebbleSpeed * Random.Range(0.5f, 1f)) + Vector2.up * 2f;
+                pebble.angularVelocity = Random.Range(-300f, 300f);
+            }
+        }
+
         void Burst(Color colour)
         {
             PathFinder.Current.Remove(block);
@@ -92,6 +107,7 @@ namespace LightSnack.Items
             Splash.Ring(Place, radius * 2.2f, new Color(1f, 1f, 0.9f, 0.5f));
             Shake.Add(0.7f);
             Sounds.Play("crumble", Place);
+            DropPebbles();
             Destroy(gameObject);
         }
     }

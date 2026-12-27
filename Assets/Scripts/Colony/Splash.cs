@@ -142,6 +142,33 @@ namespace LightSnack.Colonies
             }
         }
 
+        /// <summary>A small cloud that spreads and is gone.</summary>
+        public static void Dust(Vector2 place, Color colour)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                SpriteRenderer puff = Pictures.Add(null, "puff", place + Random.insideUnitCircle * 0.3f, 1f, 31);
+                puff.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                float size = Random.Range(0.5f, 1.2f) / puff.sprite.bounds.size.x;
+                puff.gameObject.AddComponent<Runner>().StartCoroutine(Spread(puff, Random.insideUnitCircle * 3.4f, size));
+            }
+            Debris(place, colour, 9, 5f, 0.28f);
+
+            IEnumerator Spread(SpriteRenderer puff, Vector2 velocity, float size)
+            {
+                float time = Random.Range(0.7f, 1.3f);
+                for (float t = 0f; t < 1f; t += Time.deltaTime / time)
+                {
+                    velocity *= Mathf.Exp(-3f * Time.deltaTime);
+                    puff.transform.position += (Vector3)(velocity * Time.deltaTime);
+                    puff.transform.localScale = Vector3.one * (size * (0.5f + 1.5f * Mathf.Sqrt(t)));
+                    puff.color = new Color(colour.r, colour.g, colour.b, 0.65f * (1f - t) * (1f - t));
+                    yield return null;
+                }
+                Object.Destroy(puff.gameObject);
+            }
+        }
+
         /// <summary>Something to run coroutines on.</summary>
         public sealed class Runner : MonoBehaviour
         {
