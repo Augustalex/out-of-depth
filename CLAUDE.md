@@ -1,0 +1,14 @@
+# A light snack
+
+## Deploying
+
+`Tools/Deploy/deploy.sh` puts the last commit online for Mac, for everybody, at https://download.522.games/A-Light-Snack-mac.zip.
+Run it when August asks for a deploy, or agrees to one you suggest. Commit first: it leaves out edits that are not committed.
+It takes a few minutes, so run it in the background. It is done when it prints "Online". To go back:
+`Tools/Deploy/deploy.sh <older commit>`.
+
+`Tools/Deploy/deploy_windows.sh` does the same for Windows (https://download.522.games/A-Light-Snack-windows.zip), also on the
+Mac. The two are deployed separately. The Mac cannot try the Windows version: have it tried on August's Windows PC after.
+Never build on GitHub Actions: it costs too much.
+
+The page of the game on 522.games is in the repo `Augustalex/fttg`. The version from the game jam on itch.io stays as it is.
