@@ -369,7 +369,7 @@ namespace LightSnack
         void OnBossDefeated(Boss boss)
         {
             IsBossDefeated = true;
-            hud.Say(IsLast ? "something is moving behind the stone" : "the way down is open. someone is there", 4.5f, Hud.Gold);
+            foreach (Cage cage in Cage.All) cage.IsCalling = true;
         }
 
         IEnumerator DieAndReturn()
@@ -433,8 +433,6 @@ namespace LightSnack
                 fish.Pause(true);
                 fish.Think("icon_heart", 6f);
             }
-            if (Family.NumberAlong > 0) hud.Say(left.Count > 0 ? "your family comes along. the others stay here" : "your family comes along", 3.4f);
-            else if (left.Count > 0) hud.Say("they will not follow you into the deep", 3.4f);
             yield return SwimOut(Color.black);
             LevelPlan passage = Read(Passages[Level]);
             yield return Build(passage, passage.Find("start").Position);
@@ -461,8 +459,11 @@ namespace LightSnack
 
         // ---- The family ----
 
-        /// <summary>What the player learns when it finds the one in each level.</summary>
-        static readonly string[] FoundLines = { "it has a light like yours", "another light like yours", "the last light like yours" };
+        /// <summary>So long nobody says what to do, in case the player finds out (seconds).</summary>
+        const float Patience = 14f, ExitPatience = 30f;
+
+        /// <summary>From when it finds the one in this level. Nothing is taught from there on.</summary>
+        public bool IsWithFamily => hasFoundFamily;
 
         void WatchCages()
         {
@@ -478,37 +479,61 @@ namespace LightSnack
             else if (Time.time > nextReminder)
             {
                 nextReminder = Time.time + 6f;
-                hud.Say("somebody is still locked in here", 2.5f, Hud.Gold);
+                foreach (Cage cage in Cage.All)
+                    if (!cage.IsOpen) cage.Blink(0.8f);
             }
         }
 
+        /// <summary>Not a word: they know each other by their lights, which flash in turns and then together.</summary>
         IEnumerator FindFamily()
         {
             score.Play("family", 1.5f, fromStart: true);
             plan.UseMusic("family");
             hud.IsQuiet = true;
             View.Hold = 12f;
-            yield return new WaitForSeconds(1.5f);
-            hud.Say(FoundLines[Level], 3f);
-            yield return new WaitForSeconds(3.6f);
-            hud.Say("it is your family", 3.5f, Hud.Gold);
-            yield return new WaitForSeconds(1.5f);
+            Cage cage = Cage.All[0];
+            var light = Player.GetComponent<LeaderLight>();
+            // Its own light comes on first.
+            yield return new WaitForSeconds(2f);
+            light.Blink();
+            yield return new WaitForSeconds(1.1f);
+            if (!cage.IsOpen) cage.Blink(0.5f);
+            foreach (ColonyFish fish in colony.Followers)
+                if (fish.IsFamily) fish.Think("icon_heart", 4f);
+            yield return new WaitForSeconds(1.1f);
+            for (int i = 0; i < 2; i++)
+            {
+                light.Blink();
+                if (!cage.IsOpen) cage.Blink(0.5f);
+                yield return new WaitForSeconds(0.8f);
+            }
             hud.IsQuiet = false;
             View.Hold = 0f;
-            if (Cage.IsAnyShut) hud.ShowGoal($"{Controls.Name("mouth")}: bite the lock open");
+            yield return new WaitForSeconds(Patience);
+            if (cage.IsBitten) yield break;
+            hud.ShowGoal($"{Controls.Name("mouth")}: bite");
+            while (!cage.IsBitten) yield return null;
+            hud.ShowGoal(null);
         }
 
         void OnCageOpened(Cage cage)
         {
-            hud.ShowGoal(IsLast ? "swim up through the tunnel, home" : "the tunnel is open. swim out");
-            hud.Say("your family stays with you, wherever you go", 4f, Hud.Gold);
-            if (IsLast) StartCoroutine(Reunite());
+            StartCoroutine(Reunite());
+            StartCoroutine(PointOut());
+        }
+
+        /// <summary>The light and the current in the tunnel show the way. This is for those who don't see them.</summary>
+        IEnumerator PointOut()
+        {
+            int level = Level;
+            yield return new WaitForSeconds(ExitPatience);
+            if (!isLeaving && Level == level) hud.ShowGoal("swim out through the tunnel");
         }
 
         /// <summary>Everyone is happy for a moment.</summary>
         IEnumerator Reunite()
         {
-            yield return new WaitForSeconds(1.6f);
+            yield return new WaitForSeconds(IsLast ? 1.6f : 0.9f);
             foreach (ColonyFish fish in colony.Followers)
             {
                 if (!fish.IsFamily) continue;

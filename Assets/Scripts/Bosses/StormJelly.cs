@@ -47,8 +47,9 @@ namespace LightSnack.Bosses
 
         protected override string Title => "the storm";
         protected override float Health => 125f;
-        protected override string Advice => "dodge through the lightning. it is weak right after";
         protected override float Radius => 6.2f;
+        /// <summary>Around its bell, since it hangs right below its name.</summary>
+        protected override Vector2 StarsPlace => place + Vector2.up * 3.5f;
         protected override float Armour => 0.5f;
         protected override float WakeRange => 34f;
         /// <summary>It shines enough by itself.</summary>

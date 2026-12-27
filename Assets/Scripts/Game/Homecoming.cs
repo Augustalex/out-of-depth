@@ -48,13 +48,7 @@ namespace LightSnack
             water.AddJelly(1.4f, 0.6f, new Vector2(60f, 5f), new Vector2(-0.2f, 0.9f));
             Escort.Create(transform, player);
 
-            string ending = Family.NumberAlong switch
-            {
-                3 => "together again",
-                0 => "alone again",
-                _ => "what is left of the family",
-            };
-            StartCoroutine(Write(ending, 62f, new Vector2(0f, 330f), 2f, 9f));
+            // Who is here says it all.
             StartCoroutine(ShowCredits(10f, 26f));
             StartCoroutine(Write("more music", 34f, new Vector2(-520f, 40f), 27f, 36f));
             StartCoroutine(Write("kevin macleod\nstellardrone\nsei mutsuki (peritune)\nemma_ma, holiznacc0", 25f, new Vector2(-520f, -90f), 27.6f, 36f));

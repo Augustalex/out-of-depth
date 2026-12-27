@@ -186,23 +186,30 @@ namespace LightSnack
             colony.Died += fish =>
             {
                 counts.OnDied(fish);
-                farewells.Add(fish.Position);
-                Say(fish.IsFamily ? "one of your family died" : $"a {fish.Species.Name} of yours died", 2.4f, Coral);
+                farewells.Add(fish.Position, fish.IsFamily);
+                if (fish.IsFamily) Sounds.Play("deep_boom", 0.5f, 0.6f);
+                else if (!IsFighting) Say($"a {fish.Species.Name} of yours died", 2.4f, Coral);
             };
             colony.Lost += (fish, byItself) =>
             {
                 if (!byItself || fish.Species.Role == Role.Bait) return;
-                Say(fish.Food > 0.02f ? "someone is afraid of you" : fish.Species.Role == Role.Fighter ? "too hungry to be loyal!" : "someone left, looking for food", 2.4f, Coral);
+                if (!IsFighting) Say(fish.Food > 0.02f ? "someone is afraid of you" : fish.Species.Role == Role.Fighter ? "too hungry to be loyal!" : "someone left, looking for food", 2.4f, Coral);
                 Sounds.Play("lost", 0.6f);
             };
             colony.Joined += fish => Sounds.Play("joined", 0.28f, fish.Species.Role switch { Role.Tank => 0.7f, Role.Fighter => 0.85f, Role.Bait => 1.35f, _ => 1.1f });
             colony.Reputation.Seen += count =>
             {
                 eyeShock = 1f;
-                Say(count == 1 ? "somebody saw that" : count + " fish saw that", 2.2f, Coral);
+                if (!IsFighting) Say(count == 1 ? "somebody saw that" : count + " fish saw that", 2.2f, Coral);
             };
-            colony.Reputation.Unseen += () => Say("nobody saw", 1.6f);
+            colony.Reputation.Unseen += () =>
+            {
+                if (!IsFighting) Say("nobody saw", 1.6f);
+            };
         }
+
+        /// <summary>There is enough to look at then, without news about the colony.</summary>
+        bool IsFighting => Boss != null;
 
         void OnEmptied(BerryPatch patch)
         {
@@ -317,7 +324,7 @@ namespace LightSnack
             bossName.enabled = bossBack.enabled = bossBar.enabled = boss != null;
         }
 
-        /// <summary>What to do about the boss right now.</summary>
+        /// <summary>What to do about the boss right now, or nothing.</summary>
         public void AdviseOnBoss(string text) => bossAdvice.Text = text;
 
         /// <summary>Darkens everything: 0 is clear and 1 is black.</summary>
@@ -523,6 +530,7 @@ namespace LightSnack
             farewells.Show(this, area.rect.size);
             MarkFood(colony, scale);
             MarkMouth(colony, scale);
+            MarkLocks(scale);
         }
 
         /// <summary>How much there is left to eat at the closest berries.</summary>
@@ -541,7 +549,7 @@ namespace LightSnack
             Mark("icon_berry", below, 40f * scale, patch.HasFood ? full : new Color(0.6f, 0.6f, 0.6f, 0.5f * near));
         }
 
-        /// <summary>Bones that could be picked up.</summary>
+        /// <summary>What there is for the mouth to do: bones to pick up, and the lock of a cage.</summary>
         void MarkMouth(Colony colony, float scale)
         {
             var mouth = colony.Player.GetComponent<PlayerMouth>();
@@ -552,6 +560,14 @@ namespace LightSnack
                 if (distance < PickUpHintRange && !thing.IsFlying)
                     Mark("slot", thing.Position, 46f * scale, new Color(Chalk.r, Chalk.g, Chalk.b, 0.7f * (1f - distance / PickUpHintRange)));
             }
+        }
+
+        /// <summary>Its size gives away that it can be bitten.</summary>
+        void MarkLocks(float scale)
+        {
+            foreach (Cage cage in Cage.All)
+                if (!cage.IsOpen && cage.HasSeenPlayer && !IsQuiet)
+                    Mark("slot", cage.LockPlace, (74f + 8f * Mathf.Sin(Time.time * 4f)) * scale, Gold);
         }
 
         void ShowHealth(Vitals vitals, float scale)

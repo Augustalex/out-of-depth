@@ -240,7 +240,6 @@ namespace LightSnack.Colonies
         void TryFollow()
         {
             if (Colony.Followers.Count >= Colony.MostFollowers && !IsFamily) return;
-            if (IsAngry) Hud.Current.Say("forgiven", 2.5f, Hud.Gold);
             Follow();
         }
 

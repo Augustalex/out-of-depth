@@ -58,7 +58,6 @@ namespace LightSnack.Bosses
         protected override Color LairColour => new(1.6f, 1.38f, 1f);
         protected override string Title => "the pot crab";
         protected override float Health => 130f;
-        protected override string Advice => hide > 0.5f ? "nothing gets through the pot. mind the stones" : "its claws are hard. wait until it has struck and is out of breath";
         protected override float Radius => 4.6f;
         protected override float WakeRange => 32f;
 

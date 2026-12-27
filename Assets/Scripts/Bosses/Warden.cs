@@ -49,11 +49,14 @@ namespace LightSnack.Bosses
         float burn;
         float gulp;
         bool isFurious;
+        /// <summary>Whether its light has won over the player's before, and the other way around. Remembered between fights.</summary>
+        bool hasBeatenLight, hasBurst;
         int stage;
 
         protected override string Title => "the warden";
-        protected override string Advice => shine > 0f ? $"hold {Controls.Name("shine")}: shine back until its bulb bursts"
-            : isFurious ? "get away!" : "dodge its charge, and it hits the rock";
+        protected override string Help => shine > 0f && hasBeatenLight && !hasBurst ? $"hold {Controls.Name("shine")}" : "";
+        /// <summary>Around the crown.</summary>
+        protected override Vector2 StarsPlace => angler.Body.TransformPoint(new Vector3(0.2f, 1.75f));
         protected override float Health => 160f;
         protected override int Stages => LastStage + 1;
         protected override float Radius => 5f;
@@ -348,7 +351,12 @@ namespace LightSnack.Bosses
                 yield return null;
             }
             shine = 0f;
-            if (burn < 1f) yield break;
+            if (burn < 1f)
+            {
+                hasBeatenLight = true;
+                yield break;
+            }
+            hasBurst = true;
 
             burn = 0f;
             Vector2 bulb = angler.BulbPlace;
@@ -483,20 +491,6 @@ namespace LightSnack.Bosses
             angler.BulbPicture.color = Color.Lerp(IsExposed ? Red * 0.6f + Color.black * 0.4f : Red, Color.white, burn);
             ShowRings();
             ShowLane();
-            if (IsExposed) ShowStars();
-        }
-
-        /// <summary>Around the crown, while it is dizzy.</summary>
-        void ShowStars()
-        {
-            const int count = 5;
-            Vector2 middle = angler.Body.TransformPoint(new Vector3(0.2f, 1.75f));
-            for (int i = 0; i < count; i++)
-            {
-                float angle = Time.time * 3.5f + i * 2f * Mathf.PI / count;
-                Vector2 star = middle + new Vector2(Mathf.Cos(angle) * 5.5f, Mathf.Sin(angle) * 1.5f);
-                Hud.Current.Mark("icon_star", star, 40f - 12f * Mathf.Sin(angle), new Color(1f, 0.84f, 0.5f));
-            }
         }
 
         /// <summary>Where it is about to charge, and where that ends.</summary>

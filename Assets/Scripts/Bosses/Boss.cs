@@ -16,8 +16,13 @@ namespace LightSnack.Bosses
         const float GiveUpRange = 75f;
         const float ViewSize = 21f;
 
+        /// <summary>So many openings may pass unused before the player is told what they are for.</summary>
+        const int MostMissed = 2;
+
         Coroutine fight;
         WaterLamp lairLight;
+        int missed;
+        bool isOpeningUsed;
 
         public static Boss Current { get; private set; }
         public Vitals Vitals { get; private set; }
@@ -32,16 +37,19 @@ namespace LightSnack.Bosses
                 {
                     Splash.Ring(transform.position, Radius * 2.6f, new Color(1f, 0.84f, 0.5f, 0.9f), 0.55f, 0.5f);
                     Sounds.Play("exposed", transform.position, 0.7f, 1.7f);
-                    Hud.Current.Say("bite!", 0.7f, new Color(1f, 0.84f, 0.5f));
+                    isOpeningUsed = false;
                 }
+                else if (!value && IsExposed && !isOpeningUsed) missed++;
                 Vitals.IsOpening = value;
             }
         }
 
         /// <summary>Followers keep away from it now, instead of going for it.</summary>
         public virtual bool IsDangerous => !IsExposed;
-        /// <summary>What the player should do now, shown below its health.</summary>
-        protected abstract string Advice { get; }
+        /// <summary>What to press now, for a player who has tried and not found out. Otherwise the fight speaks for itself.</summary>
+        protected virtual string Help => "";
+        /// <summary>The middle of the stars that circle above it while it is open to attacks.</summary>
+        protected virtual Vector2 StarsPlace => (Vector2)transform.position + Vector2.up * (Radius * 1.25f);
         /// <summary>Its health is marked in so many parts.</summary>
         protected virtual int Stages => 1;
 
@@ -108,6 +116,12 @@ namespace LightSnack.Bosses
             };
             Vitals.IsGuarded = true;
             Vitals.Died += _ => StartCoroutine(Fall());
+            Vitals.Hurt += (_, _, _) =>
+            {
+                if (!IsExposed) return;
+                isOpeningUsed = true;
+                missed = 0;
+            };
             LightLair(parent: transform.parent);
             Build();
         }
@@ -142,11 +156,24 @@ namespace LightSnack.Bosses
         {
             if (Vitals.IsDead || Colony == null) return;
             Vitals.IsGuarded = !IsAwake || IsDangerous;
-            if (IsAwake) Hud.Current.AdviseOnBoss(IsExposed ? "it can't fight back. bite!" : Advice);
+            if (IsAwake) Hud.Current.AdviseOnBoss(!IsExposed ? Help : missed >= MostMissed ? $"{Controls.Name("mouth")}: bite" : "");
+            if (IsExposed) ShowStars();
             float distance = Vector2.Distance(Leader, transform.position);
             var health = Colony.Player.GetComponent<PlayerHealth>();
             if (!IsAwake && !health.IsDead && distance < WakeRange && Map.CanSee(Leader, transform.position, 0f)) Wake();
             else if (IsAwake && (distance > GiveUpRange || health.IsDead)) Sleep();
+        }
+
+        /// <summary>The same as above a dizzy fish: it can't fight back.</summary>
+        void ShowStars()
+        {
+            const int count = 5;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = Time.time * 3.5f + i * 2f * Mathf.PI / count;
+                Vector2 star = StarsPlace + new Vector2(Mathf.Cos(angle) * 5.5f, Mathf.Sin(angle) * 1.5f);
+                Hud.Current.Mark("icon_star", star, 40f - 12f * Mathf.Sin(angle), new Color(1f, 0.84f, 0.5f));
+            }
         }
 
         void Wake()

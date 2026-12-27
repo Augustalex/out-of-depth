@@ -107,14 +107,8 @@ namespace LightSnack
         /// <summary>The player bit one of them, and nobody in the family takes that well.</summary>
         public static void TurnAgainstPlayer()
         {
-            bool isNew = false;
             foreach (ColonyFish fish in ColonyFish.All)
-            {
-                if (!fish.IsFamily || fish.IsGone || fish.IsAngry) continue;
-                fish.TurnAgainstPlayer();
-                isNew = true;
-            }
-            if (isNew) Hud.Current.Say("you bit your own family!", 3.5f, Hud.Coral);
+                if (fish.IsFamily && !fish.IsGone && !fish.IsAngry) fish.TurnAgainstPlayer();
         }
 
         /// <summary>After a good sleep it is forgotten.</summary>

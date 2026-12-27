@@ -14,6 +14,7 @@ namespace LightSnack
     {
         const int Bites = 3;
         const float SightRange = 17f;
+        const float CallPause = 6f;
 
         static readonly List<Cage> all = new();
 
@@ -27,6 +28,9 @@ namespace LightSnack
         float swing;
         float swingSpeed;
         float lit;
+        /// <summary>A short flash of its light.</summary>
+        float blink;
+        float callsAt;
         int bitesLeft = Bites;
         int number;
 
@@ -35,6 +39,10 @@ namespace LightSnack
         /// <summary>Who came out of it, or null.</summary>
         public ColonyFish Freed { get; private set; }
         public bool IsOpen => bitesLeft <= 0;
+        public bool IsBitten => bitesLeft < Bites;
+        public Vector2 LockPlace => padlock.position;
+        /// <summary>Calls with its light until the player comes.</summary>
+        public bool IsCalling { get; set; }
         /// <summary>Has recognised the player.</summary>
         public bool HasSeenPlayer { get; private set; }
 
@@ -127,9 +135,25 @@ namespace LightSnack
             if (!HasSeenPlayer && Vector2.Distance(leader, transform.position) < SightRange && LevelMap.Current.CanSee(leader, transform.position, 0f))
                 StartCoroutine(Recognise());
             if (IsOpen) return;
-            prisoner.Lamp.Brightness = lit * (0.9f + 0.1f * Mathf.Sin(Time.time * 9f + number));
-            prisoner.Look = leader - (Vector2)prisoner.transform.position;
+            if (IsCalling && !HasSeenPlayer && Time.time > callsAt)
+            {
+                callsAt = Time.time + CallPause;
+                Blink(0.5f);
+            }
+            blink = Mathf.MoveTowards(blink, 0f, Time.deltaTime * 1.4f);
+            prisoner.Lamp.Brightness = lit * (0.9f + 0.1f * Mathf.Sin(Time.time * 9f + number)) + 1.6f * blink;
+            // Now and then it looks at the lock.
+            bool isHinting = HasSeenPlayer && Mathf.Repeat(Time.time, 3.4f) < 0.9f;
+            prisoner.Look = (isHinting ? LockPlace : leader) - (Vector2)prisoner.transform.position;
             Sway(leader);
+        }
+
+        /// <summary>Flashes its light, for the player to see.</summary>
+        public void Blink(float volume)
+        {
+            blink = 1f;
+            Splash.Ring(prisoner.BulbPlace, 5f, Family.Get(number).Light, 0.9f, 0.25f);
+            Sounds.Play("recognise", prisoner.BulbPlace, volume, 1f + number * 0.25f);
         }
 
         IEnumerator Recognise()

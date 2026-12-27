@@ -29,6 +29,8 @@ namespace LightSnack
         PlayerHealth health;
         UiBattery picture;
         float power;
+        /// <summary>A short flash that calls nobody.</summary>
+        float blink;
         float chargesAt;
         bool isSpent;
 
@@ -78,6 +80,14 @@ namespace LightSnack
 
         public void Recharge() => Battery = 1f;
 
+        /// <summary>Flashes once, as a greeting.</summary>
+        public void Blink()
+        {
+            blink = 1f;
+            Splash.Ring(Place, 5f, Glow, 0.9f, 0.25f);
+            Sounds.Play("recognise", 0.3f, 0.8f);
+        }
+
         /// <summary>Whether the light falls on a place now.</summary>
         public bool Covers(Vector2 place) => IsShining && Vector2.Distance(place, Place) <= call.Reach;
 
@@ -101,6 +111,7 @@ namespace LightSnack
 
             if (shines) call.Grow(Time.deltaTime);
             UseBattery(shines);
+            blink = Mathf.MoveTowards(blink, 0f, Time.deltaTime * 1.4f);
             power = Mathf.MoveTowards(power, shines ? 1f : 0f, Time.deltaTime / (shines ? 0.15f : 0.4f));
             Show();
             if (shines && LevelMap.Current != null) Charm();
@@ -152,7 +163,7 @@ namespace LightSnack
 
         void Show()
         {
-            lamp.Boost = Mathf.Lerp(1f, Brightness, power) * (1f + 0.08f * power * Mathf.Sin(Time.time * 13f));
+            lamp.Boost = Mathf.Lerp(1f, Brightness, power) * (1f + 0.08f * power * Mathf.Sin(Time.time * 13f)) + 1.3f * blink;
             call.Show(Place, power);
             for (int i = 0; i < Ripples; i++)
             {

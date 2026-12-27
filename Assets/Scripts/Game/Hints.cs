@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LightSnack.Bosses;
 using LightSnack.Colonies;
 using LightSnack.Items;
 using LightSnack.Levels;
@@ -31,6 +32,8 @@ namespace LightSnack
             /// <summary>Seconds that it stays when there is nothing to do about it.</summary>
             public float Lasts = 60f;
             public bool IsLearnt;
+            /// <summary>Nobody gets through a fight without it.</summary>
+            public bool IsForFights => Name is "spit" or "dodge";
         }
 
         readonly List<Lesson> lessons = new();
@@ -143,7 +146,7 @@ namespace LightSnack
         void Update()
         {
             Teaching = null;
-            if (colony == null || LevelMap.Current == null || Hud.Current.IsQuiet || !Settings.HasHints)
+            if (colony == null || LevelMap.Current == null || Hud.Current.IsQuiet || !Settings.HasHints || DeepGame.Current.IsWithFamily)
             {
                 Hud.Current?.ShowHint(null);
                 return;
@@ -162,10 +165,17 @@ namespace LightSnack
                 current = spit;
                 shownFor = 0f;
             }
+            // Everything else has to wait while there is a boss to look at.
+            bool isFighting = Boss.Current is { IsAwake: true };
+            if (isFighting && current != null && !current.IsForFights)
+            {
+                Hud.Current.ShowHint(null);
+                return;
+            }
             if (current == null)
             {
                 if (Time.time < nextAt) return;
-                current = lessons.Find(lesson => !lesson.IsLearnt && !lesson.IsDone() && lesson.IsUseful());
+                current = lessons.Find(lesson => (lesson.IsForFights || !isFighting) && !lesson.IsLearnt && !lesson.IsDone() && lesson.IsUseful());
                 shownFor = 0f;
                 return;
             }
