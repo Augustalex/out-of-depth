@@ -24,9 +24,9 @@ namespace LightSnack.Tests
             AssertSound(size + "_Gulp");
             yield return WaitUntil(() => mouth.State == MouthState.Chewing, 1f, "should chew");
             AssertSound(size + "_Chew_A");
-            yield return WaitUntil(() => mouth.HoldsBones, 4f, "should swallow");
+            yield return WaitUntil(() => mouth.IsLoaded, 4f, "should swallow");
             AssertSound(size + "_Swallow");
-            mouth.SpitBones();
+            mouth.SpitQuickly();
             AssertSound(size + "_Spit");
         }
 
@@ -66,19 +66,16 @@ namespace LightSnack.Tests
             yield return Bite();
             yield return Tap(Key.Space);
             Assert.IsFalse(Player.IsMouthOpen, "should not open while chewing");
-            yield return WaitUntil(() => mouth.State == MouthState.FullOfBones, 4f, "should be left with bones");
+            yield return WaitUntil(() => mouth.State == MouthState.Loaded, 4f, "should be left with bones");
             Assert.AreEqual(0, LooseBones().Length, "the bones should still be in the mouth");
             yield return new WaitForSeconds(0.5f);
-            Assert.AreEqual(MouthState.FullOfBones, mouth.State, "should wait for the player to spit");
+            Assert.AreEqual(MouthState.Loaded, mouth.State, "should wait for the player to spit");
 
-            Hold(Key.Space);
-            yield return null;
-            yield return null;
+            yield return Tap(Key.Space);
             Assert.AreEqual(MouthState.Spitting, mouth.State);
             Rigidbody2D[] bones = LooseBones();
             Assert.Greater(bones.Length, 3);
             Assert.Greater(bones.Average(bone => bone.linearVelocity.x), 6f, "should fly out forwards");
-            Hold();
             yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(MouthState.Closed, mouth.State);
             Assert.Greater(bones.Average(bone => bone.position.x), PlayerBody.position.x + 3.5f);
@@ -90,18 +87,57 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
-        public IEnumerator HoldingOnAfterSpittingOpensTheMouth()
+        public IEnumerator HoldingOnSpitsHarder()
+        {
+            var speeds = new float[2];
+            yield return StartInOpenWater();
+            for (int i = 0; i < 2; i++)
+            {
+                Spawn("Fish", mouth.MouthPosition);
+                yield return null;
+                yield return Bite();
+                yield return WaitUntil(() => mouth.IsLoaded, 4f, "should be left with bones");
+                Hold(Key.Space);
+                yield return new WaitForSeconds(i == 0 ? 0.05f : 1f);
+                Assert.AreEqual(MouthState.Aiming, mouth.State, "should not spit until the button is let go of");
+                Hold();
+                yield return null;
+                yield return null;
+                Assert.AreEqual(7, LooseBones().Length, "should spit out the whole skeleton");
+                speeds[i] = LooseBones().Average(bone => bone.linearVelocity.x);
+                foreach (Rigidbody2D bone in LooseBones()) Object.Destroy(bone.gameObject);
+                yield return new WaitForSeconds(1f);
+            }
+            Assert.Greater(speeds[1], speeds[0] * 1.7f);
+        }
+
+        [UnityTest]
+        public IEnumerator LooseBonesCanBePickedUpAndSpatAgain()
         {
             yield return StartInOpenWater();
-            Spawn("TinyFish", mouth.MouthPosition);
             Spawn("Fish", mouth.MouthPosition);
             yield return null;
             yield return Bite();
+            yield return WaitUntil(() => mouth.IsLoaded, 4f, "should be left with bones");
+            yield return Tap(Key.Space);
+            yield return new WaitForSeconds(1.2f);
+            Rigidbody2D bone = LooseBones()[0];
+            Vector3 size = bone.transform.localScale;
+            float hunger = Hunger.Hunger;
+            bone.linearVelocity = Vector2.zero;
+            bone.position = mouth.MouthPosition + Vector2.right * 1.5f;
+            yield return new WaitForFixedUpdate();
             Hold(Key.Space);
-            yield return WaitUntil(() => Player.IsMouthOpen, 4f, "should spit and then open");
-            Assert.AreEqual(14, LooseBones().Length, "should spit out both skeletons");
-            AssertSound("Medium_Gulp");
-            AssertSound("Medium_Spit");
+            yield return new WaitForSeconds(0.3f);
+            Assert.Less(Vector2.Distance(bone.position, mouth.MouthPosition), 0.8f, "should be drawn into the open mouth");
+            Hold();
+            yield return WaitUntil(() => mouth.IsLoaded, 1f, "should pick it up");
+            Assert.IsFalse(bone.gameObject.activeSelf);
+            Assert.AreEqual(hunger, Hunger.Hunger, 0.02f, "bones are not food");
+            yield return Tap(Key.Space);
+            Assert.IsTrue(bone.gameObject.activeSelf);
+            Assert.AreEqual(size, bone.transform.localScale);
+            Assert.Greater(bone.linearVelocity.x, 6f);
         }
 
         [UnityTest]

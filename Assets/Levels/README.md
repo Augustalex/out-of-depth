@@ -38,6 +38,7 @@ followed by the plants that grow there.
 | `cage x y number` | Somebody waits in there |
 | `berries x y bushes` | Berries that followers eat |
 | `food x y kind`, `item x y kind count` | Things to find |
+| `pebbles x y count` | Pebbles to spit. More are left all over by themselves |
 | `crack x y radius` | A wall that explosives open |
 | `boulder x y radius strength` | A stone that needs this many followers to move |
 | `hint x y word` | Where a hint is shown |

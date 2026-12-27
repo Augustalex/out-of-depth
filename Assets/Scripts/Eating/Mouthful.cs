@@ -51,6 +51,15 @@ namespace LightSnack
 
         public void Hide() => thing.gameObject.SetActive(false);
 
+        /// <summary>Puts it back in the water, as it was.</summary>
+        public void LetGo(Vector2 place)
+        {
+            sorting.enabled = false;
+            thing.localScale = fullSize;
+            thing.position = place;
+            thing.gameObject.SetActive(true);
+        }
+
         void Place(Vector2 position, float angle, Vector2 size)
         {
             Vector3 world = mouth.TransformPoint(position);

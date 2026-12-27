@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using LightSnack.Colonies;
 using UnityEngine;
 
 namespace LightSnack.Items
@@ -10,8 +9,6 @@ namespace LightSnack.Items
     public sealed class Stomach : MonoBehaviour
     {
         public const int Room = 8;
-        const float AimRange = 20f;
-        const float AimHelp = 0.8f;
 
         readonly List<ItemKind> items = new();
         PlayerMouth mouth;
@@ -91,13 +88,13 @@ namespace LightSnack.Items
             Changed?.Invoke();
         }
 
-        /// <summary>Spits out the item that is ready. Bones have to go first.</summary>
+        /// <summary>Spits out the item that is ready. What is in the mouth has to go first.</summary>
         public void Spit()
         {
             if (player.IsCaught) return;
-            if (mouth.HoldsBones)
+            if (mouth.IsLoaded)
             {
-                mouth.SpitBones();
+                mouth.SpitQuickly();
                 return;
             }
             if (items.Count == 0)
@@ -110,7 +107,7 @@ namespace LightSnack.Items
             ItemKind kind = items[Selected];
             items.RemoveAt(Selected);
             Selected = Mathf.Clamp(Selected, 0, Mathf.Max(items.Count - 1, 0));
-            Vector2 aim = Aim(lips);
+            Vector2 aim = SpitAim.Direction(player, lips, kind.Speed, false);
             for (int i = 0; i < kind.Count; i++)
             {
                 float spread = (i - (kind.Count - 1) * 0.5f) * 11f;
@@ -119,21 +116,6 @@ namespace LightSnack.Items
             body.linearVelocity -= aim * 3f;
             Sounds.Play("spit_item", 0.5f);
             Changed?.Invoke();
-        }
-
-        /// <summary>Where it faces or swims, helped along towards an enemy in that direction.</summary>
-        Vector2 Aim(Vector2 from)
-        {
-            Vector2 aim = player.Facing;
-            Vector2 input = player.MoveInput;
-            if (input.sqrMagnitude > 0.1f && Vector2.Dot(input.normalized, aim) > 0.2f) aim = input.normalized;
-
-            Vitals target = Vitals.FindFoe(Colony.Current.LeaderVitals, from, AimRange, foe =>
-            {
-                float off = Vector2.Angle(aim, foe.Position - from) * Mathf.Deg2Rad;
-                return off > AimHelp ? 1000f : 1f + off * 2f;
-            });
-            return target == null ? aim : (target.Position - from).normalized;
         }
     }
 }

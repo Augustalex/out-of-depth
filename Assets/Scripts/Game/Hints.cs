@@ -17,7 +17,7 @@ namespace LightSnack
         const float Pause = 1.2f;
         static readonly string[] names =
         {
-            "swim", "call", "eat", "bones", "witness", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack",
+            "swim", "call", "eat", "bones", "spit", "pebbles", "witness", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack",
         };
 
         sealed class Lesson
@@ -69,7 +69,8 @@ namespace LightSnack
             Add("swim", () => true, () => $"{Key("move")}: swim", () => swum > 12f);
             Add("call", () => WildNearby(17f), () => Growing("shine", "the closest fish follows", "all around"), () => colony.Followers.Count > 2);
             Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"only fish keep you alive and well. hold {Key("mouth")}, then let go to bite", () => hasEaten);
-            Add("bones", () => mouth.HoldsBones, () => $"{Key("mouth")}: spit out the bones", () => hasSpat);
+            Add("spit", () => mouth.IsLoaded, () => $"hold {Key("mouth")} to aim, let go to spit. longer is harder", () => hasSpat);
+            Add("pebbles", () => PebbleNearby(9f), () => $"bite pebbles or bones to pick them up. then spit them at someone", () => mouth.Pebbles > 0, 14f);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
             Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster", () => sprinted > 0.8f);
             Add("dash", () => swum > 130f, () => $"tap {Key("sprint")}: a quick dash. then catch your breath", () => hasDashed, 14f);
@@ -100,6 +101,13 @@ namespace LightSnack
 
         bool EnemyNearby(float range) => Vitals.FindFoe(colony.LeaderVitals, colony.LeaderPosition, range) != null;
 
+        bool PebbleNearby(float range)
+        {
+            foreach (Spittable thing in Spittable.Loose)
+                if (thing.IsPebble && Vector2.Distance(thing.Position, colony.LeaderPosition) < range) return true;
+            return false;
+        }
+
         static bool SomeoneIs(Life life)
         {
             foreach (ColonyFish fish in ColonyFish.All)
@@ -126,7 +134,7 @@ namespace LightSnack
             return false;
         }
 
-        bool heldBones;
+        bool wasLoaded;
 
         void Update()
         {
@@ -139,9 +147,16 @@ namespace LightSnack
             if (player.IsSprinting) sprinted += Time.deltaTime;
             hasDodged |= player.IsDodging;
             hasDashed |= player.IsDashing;
-            hasSpat |= heldBones && !mouth.HoldsBones;
-            heldBones = mouth.HoldsBones;
+            hasSpat |= wasLoaded && !mouth.IsLoaded;
+            wasLoaded = mouth.IsLoaded;
 
+            // Can't wait: nothing can be eaten before the player knows this.
+            Lesson spit = lessons.Find(lesson => lesson.Name == "spit");
+            if (mouth.IsLoaded && !spit.IsLearnt && !hasSpat && current != spit)
+            {
+                current = spit;
+                shownFor = 0f;
+            }
             if (current == null)
             {
                 if (Time.time < nextAt) return;

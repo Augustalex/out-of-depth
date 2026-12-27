@@ -349,6 +349,79 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator PebblesAreSpatOneAtATimeAndHurt()
+        {
+            yield return Begin();
+            ClearFish();
+            foreach (Spittable old in Spittable.Loose.ToArray()) Object.DestroyImmediate(old.gameObject);
+            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 5f));
+            Health.Protect(60f);
+            var mouth = Player.GetComponent<PlayerMouth>();
+            ColonyFish friend = Spawn("worker", Vector2.right * 2f, true);
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.2f);
+            for (int i = 0; i < 4; i++) Spittable.CreatePebble(Content, mouth.MouthPosition + new Vector2(0.2f * i, 0f));
+            friend.BringTo(mouth.MouthPosition);
+            yield return new WaitForFixedUpdate();
+            Hold();
+            yield return WaitUntil(() => mouth.IsLoaded, 1f, "should pick them up");
+            Assert.IsFalse(friend.IsGone, "should take the pebbles and not the friend");
+            Assert.AreEqual(3, mouth.Pebbles, "there is room for three");
+
+            ColonyFish enemy = Spawn("raider", (Vector2)Player.Facing * 9f, false);
+            enemy.Vitals.Side = Side.Raiders;
+            enemy.enabled = friend.enabled = false;
+            Vector2 between = (enemy.Position + mouth.MouthPosition) * 0.5f;
+            friend.BringTo(between);
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.9f);
+            Assert.AreEqual(3, mouth.Pebbles, "should wait for the button to be let go of");
+            Assert.AreEqual(1f, mouth.Power);
+            Hold();
+            yield return WaitUntil(() => enemy.Vitals.Part < 1f, 1.5f, "should hit the enemy, past the friend");
+            Assert.AreEqual(2, mouth.Pebbles);
+            Assert.AreEqual(3.5f, enemy.Vitals.MaxHealth - enemy.Vitals.Health, 0.01f);
+            Assert.AreEqual(1f, friend.Vitals.Part, "should not hurt the friend");
+        }
+
+        [UnityTest]
+        public IEnumerator APebbleStunsAWildFish()
+        {
+            yield return Begin();
+            ClearFish();
+            foreach (Spittable old in Spittable.Loose.ToArray()) Object.DestroyImmediate(old.gameObject);
+            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 5f));
+            var mouth = Player.GetComponent<PlayerMouth>();
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.2f);
+            Spittable pebble = Spittable.CreatePebble(Content, mouth.MouthPosition);
+            yield return new WaitForFixedUpdate();
+            Hold();
+            yield return WaitUntil(() => mouth.IsLoaded, 1f, "should pick it up");
+            ColonyFish fish = Spawn("worker", (Vector2)Player.Facing * 8f, false);
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.5f);
+            Hold();
+            yield return WaitUntil(() => fish.IsStunned, 1.5f, "should be hit");
+            Assert.AreEqual(1f, fish.Vitals.Part, "should not be hurt");
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(pebble.IsFlying);
+            Assert.IsTrue(pebble.gameObject.activeSelf, "can be picked up again");
+        }
+
+        [UnityTest]
+        public IEnumerator PebblesLieWithinReachInEveryLevel([Values(0, 1, 2)] int level)
+        {
+            yield return Begin(level);
+            yield return new WaitForSeconds(2f);
+            Spittable[] pebbles = Spittable.Loose.Where(thing => thing.IsPebble).ToArray();
+            Debug.Log($"PEBBLES {level}: {pebbles.Length}, {pebbles.Count(pebble => pebble.Body.IsAwake())} awake");
+            Assert.Greater(pebbles.Length, 40);
+            foreach (Spittable pebble in pebbles)
+                Assert.Greater(LevelMap.Current.Distance(pebble.Position), 0.05f, $"{pebble.Position} is inside the rock");
+        }
+
+        [UnityTest]
         public IEnumerator DodgingAvoidsHarm()
         {
             yield return Begin();

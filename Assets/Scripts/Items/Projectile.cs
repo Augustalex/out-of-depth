@@ -25,16 +25,6 @@ namespace LightSnack.Items
             projectile.velocity = velocity;
         }
 
-        /// <summary>An enemy of the player at a place, or null.</summary>
-        public static Vitals FindHit(Vector2 place, float radius)
-        {
-            foreach (Vitals other in Vitals.Active)
-                if (!other.IsDead && Vitals.AreEnemies(Side.Colony, other.Side)
-                    && Vector2.Distance(other.Position, place) < other.Radius + radius)
-                    return other;
-            return null;
-        }
-
         void FixedUpdate()
         {
             age += Time.fixedDeltaTime;

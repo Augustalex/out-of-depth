@@ -22,6 +22,7 @@ namespace LightSnack
         readonly List<Image> slots = new();
         readonly List<Image> slotItems = new();
         const float BossBarWidth = 710f;
+        const float PickUpHintRange = 5f;
 
         readonly Queue<(string text, Color colour)> messages = new();
         readonly Dictionary<Role, (Image icon, Lettering count)> counts = new();
@@ -374,7 +375,15 @@ namespace LightSnack
             {
                 if (fish.IsGone || !CameraView.Contains(fish.Position, 1f)) continue;
                 Vector2 above = fish.Position + Vector2.up * (fish.Species.Radius * 0.75f + 1.1f);
-                if (fish.Charm > 0.02f)
+                if (fish.IsStunned)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float angle = Time.time * 5f + i * 2f * Mathf.PI / 3f;
+                        Mark("dot", above, 9f * scale, Gold, new Vector2(Mathf.Cos(angle) * 24f, Mathf.Sin(angle) * 7f) * scale);
+                    }
+                }
+                else if (fish.Charm > 0.02f)
                 {
                     Image ring = Mark("slot", above, 46f * scale, Gold);
                     ring.type = Image.Type.Filled;
@@ -397,6 +406,26 @@ namespace LightSnack
             }
             foreach (Camp camp in Camp.All)
                 if (camp.Pole.Part < 0.99f) ShowHealth(camp.Pole, scale);
+            MarkMouth(colony, scale);
+        }
+
+        /// <summary>The pebbles left in the mouth, or what could be picked up.</summary>
+        void MarkMouth(Colony colony, float scale)
+        {
+            var mouth = colony.Player.GetComponent<PlayerMouth>();
+            if (mouth.IsLoaded)
+            {
+                for (int i = 0; i < mouth.Pebbles; i++)
+                    Mark("item_pebble", colony.LeaderPosition + Vector2.up * 2.6f, 34f * scale, Color.white, new Vector2((i - (mouth.Pebbles - 1) * 0.5f) * 26f * scale, 0f));
+                return;
+            }
+            if (mouth.State is not (MouthState.Closed or MouthState.Open)) return;
+            foreach (Spittable thing in Spittable.Loose)
+            {
+                float distance = Vector2.Distance(thing.Position, mouth.MouthPosition);
+                if (distance < PickUpHintRange && !thing.IsFlying)
+                    Mark("slot", thing.Position, 46f * scale, new Color(Chalk.r, Chalk.g, Chalk.b, 0.7f * (1f - distance / PickUpHintRange)));
+            }
         }
 
         void ShowHealth(Vitals vitals, float scale)

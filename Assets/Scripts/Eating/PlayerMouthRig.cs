@@ -4,8 +4,8 @@ using UnityEngine;
 namespace LightSnack
 {
     /// <summary>
-    /// Draws the player's mouth: a jaw that swings open, cheeks that bulge, a lump going down the throat, and bones
-    /// sticking out between the lips. The pieces come from Tools/player_mouth_art.py.
+    /// Draws the player's mouth: a jaw that swings open, cheeks that bulge, a lump going down the throat, and bones or a
+    /// pebble sticking out between the lips. The pieces come from Tools/player_mouth_art.py.
     /// </summary>
     public sealed class PlayerMouthRig : MonoBehaviour
     {
@@ -17,6 +17,7 @@ namespace LightSnack
         const float LipsMeet = 0.22f;
         const float ShutJawAngle = 38f;
         const float ShutInsideHeight = 0.4f;
+        const float PebblePlace = 0.02f, PebbleSize = 0.5f;
 
         static readonly int Cheek = Shader.PropertyToID("_BulgeA");
         static readonly int Lump = Shader.PropertyToID("_BulgeB");
@@ -45,6 +46,7 @@ namespace LightSnack
         float cheek;
         float cheekSpeed;
         float bonesOut;
+        SpriteRenderer pebble;
 
         /// <summary>0 is shut and 1 is wide open.</summary>
         public float Target { get; set; }
@@ -59,12 +61,14 @@ namespace LightSnack
 
         /// <summary>At the lips. Its x axis points out of the mouth and its unit is one world unit.</summary>
         public Transform Lips => lips;
-        public bool ShowsBones => boneSizes.Count > 0;
 
         void Awake()
         {
             skin = new Material(bulging[0].sharedMaterial);
             foreach (SpriteRenderer part in bulging) part.sharedMaterial = skin;
+            pebble = Instantiate(bones[0], bones[0].transform.parent);
+            pebble.name = "Pebble";
+            pebble.enabled = false;
             Pose();
         }
 
@@ -72,12 +76,24 @@ namespace LightSnack
 
         public void ShowBones(IReadOnlyList<float> sizes)
         {
-            boneSizes.Clear();
+            HideLoad();
             boneSizes.AddRange(sizes);
             bonesOut = 0f;
         }
 
-        public void HideBones() => boneSizes.Clear();
+        public void ShowPebble()
+        {
+            HideLoad();
+            pebble.sprite = GameContent.Get<Sprite>("item_pebble");
+            pebble.enabled = true;
+            bonesOut = 0f;
+        }
+
+        public void HideLoad()
+        {
+            boneSizes.Clear();
+            pebble.enabled = false;
+        }
 
         /// <summary>Kicks the cheeks out, as when biting down on something.</summary>
         public void PuffCheeks(float strength) => cheekSpeed += strength;
@@ -115,6 +131,10 @@ namespace LightSnack
 
         void PoseBones()
         {
+            // Half of it shows, and it rolls about.
+            pebble.transform.localPosition = new Vector3(Mathf.Lerp(-0.6f, PebblePlace, Mathf.SmoothStep(0f, 1f, bonesOut)), 0f);
+            pebble.transform.localRotation = Quaternion.Euler(0f, 0f, 8f * Mathf.Sin(Time.time * 4f));
+            pebble.transform.localScale = Vector3.one * PebbleSize;
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].enabled = i < boneSizes.Count;

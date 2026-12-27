@@ -27,6 +27,7 @@ namespace LightSnack
                     case "big": DeepHunter.Create(parent, place); break;
                     case "berries": BerryPatch.Create(parent, place, (int)thing.Number(0, 2f)); break;
                     case "food": Provisions.Create(parent, OnFloor(place), thing.Word(0)); break;
+                    case "pebbles": Pebbles.Pile(parent, LevelMap.Current.FloorBelow(place), (int)thing.Number(0, 3f)); break;
                     case "item":
                         int count = (int)thing.Number(1, 1f);
                         for (int i = 0; i < count; i++)

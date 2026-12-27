@@ -56,6 +56,7 @@ namespace LightSnack.Colonies
         float lastThink;
         Vector2 scare;
         float scaredUntil;
+        float stunnedUntil;
         float spellEnds;
         float nextMouthful;
         BerryPatch.Berry meal;
@@ -347,6 +348,18 @@ namespace LightSnack.Colonies
             }
         }
 
+        public bool IsStunned => Time.time < stunnedUntil;
+
+        /// <summary>Something hard hit it in the head. It floats about for a while and is easy to catch.</summary>
+        public void Stun(float time, Vector2 push)
+        {
+            stunnedUntil = Time.time + time;
+            scaredUntil = 0f;
+            nextThink = 0f;
+            body.linearVelocity += push;
+            Squish(FishSquisher.SquishActionType.Attack);
+        }
+
         void Die()
         {
             if (IsGone) return;
@@ -406,6 +419,11 @@ namespace LightSnack.Colonies
 
         void LiveWild()
         {
+            if (IsStunned)
+            {
+                agent.Go(new Errand { Kind = ErrandKind.Halt });
+                return;
+            }
             Colony colony = Colony;
             Vector2 leader = colony.LeaderPosition;
             if (IsUnderSpell)

@@ -54,6 +54,7 @@ box 612 46 690 80
 tunnel 13 676 50 698 34 698 8
 
 start 44 128
+pebbles 48 114 3
 hint 44 128 move
 exit 698 22
 shoal 60 128 bait 12 14
@@ -66,9 +67,9 @@ food 24 126 snus
 shoal 58 52 bait 10 14
 shoal 134 40 worker 3 12
 item 62 18 bomb 2
-item 70 18 pebble 3
+pebbles 70 18 3
 food 56 18 can
-item 40 44 pebble 3
+pebbles 40 44 3
 shoal 194 64 puffer 1 6
 item 196 56 needle 3
 big 250 34
@@ -83,7 +84,7 @@ shoal 262 140 puffer 2 14
 berries 246 92 4
 food 272 92 can
 food 316 100 snus
-item 226 98 pebble 3
+pebbles 226 98 3
 camp 398 82 raider 5
 raiders 350 114 raider 2 6
 food 420 84 can

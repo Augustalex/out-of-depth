@@ -184,6 +184,7 @@ namespace LightSnack
             colony.Arrive();
             Garden.Grow(stage, content);
             Population.Create(plan, content);
+            Pebbles.Scatter(stage, content);
             MapView.Current.Begin(stage.Map);
             Player.GetComponent<PlayerHealth>().Revive();
         }

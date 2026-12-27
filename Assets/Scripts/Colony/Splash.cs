@@ -1,4 +1,5 @@
 using System.Collections;
+using LightSnack.Items;
 using UnityEngine;
 
 namespace LightSnack.Colonies
@@ -17,7 +18,9 @@ namespace LightSnack.Colonies
         {
             if (!fish.TryGetComponent(out FishEaten eaten) || eaten.BoneTemplate == null) return;
             GameObject bones = GlobalItemSpawner.Spawn(eaten.BoneTemplate, fish.Position, 40f);
-            if (bones != null) bones.transform.localScale = eaten.BoneScale;
+            if (bones == null) return;
+            bones.transform.localScale = eaten.BoneScale;
+            Spittable.AddTo(bones);
         }
 
         /// <summary>A ring that grows and fades.</summary>

@@ -28,7 +28,6 @@ namespace LightSnack.Items
 
         static ItemKind()
         {
-            Add(new ItemKind { Name = "pebble", Title = "pebble", Size = 0.45f, Speed = 27f, Damage = 3f });
             Add(new ItemKind { Name = "needle", Title = "urchin needles", Size = 0.6f, Speed = 33f, Damage = 2f, Count = 3, Pierces = true });
             Add(new ItemKind { Name = "bomb", Title = "sea mine", Size = 0.55f, Speed = 17f, Damage = 9f, Fuse = 1.25f });
             Add(new ItemKind { Name = "stink", Title = "sour herring", Size = 0.5f, Speed = 17f, Damage = 1.6f, Fuse = 0.75f });
