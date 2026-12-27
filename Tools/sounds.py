@@ -1,11 +1,12 @@
-"""Makes some of the sounds: the air over the sea, a splash, being hurt, and the death of a friend. Needs numpy."""
+"""Recreate the original synthesized effects in Temp/legacy-sounds for comparison. Needs numpy."""
 from pathlib import Path
 import wave
 
 import numpy as np
 
 RATE = 44100
-EFFECTS = Path(__file__).parent.parent / "Assets/Sound/Effects"
+EFFECTS = Path(__file__).parent.parent / "Temp/legacy-sounds"
+EFFECTS.mkdir(parents=True, exist_ok=True)
 random = np.random.default_rng(4)
 
 
