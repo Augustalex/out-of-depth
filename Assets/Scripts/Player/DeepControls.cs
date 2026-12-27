@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace LightSnack
 {
-    /// <summary>What only the deep has buttons for: the light, dodging, the stomach and what to tell followers.</summary>
+    /// <summary>What only the deep has buttons for: the light, dodging, weapons and what to tell followers.</summary>
     [RequireComponent(typeof(PlayerController), typeof(PlayerInputManager), typeof(LeaderLight))]
     [RequireComponent(typeof(StayCall), typeof(Stomach))]
     public sealed class DeepControls : MonoBehaviour
@@ -45,9 +45,11 @@ namespace LightSnack
             light.Press(controls.Shine.Depth, controls.Shine.HasDepth);
             stayCall.Press(controls.Stay.Depth, controls.Stay.HasDepth);
             dodge.Update(controls.Dodge.WasPressed);
-            if (controls.Spit.WasPressed) stomach.Spit();
+            stomach.Hold(controls.Spit.IsHeld);
             if (controls.Browse.WasPressed) stomach.Browse(1);
             if (controls.BrowseBack.WasPressed) stomach.Browse(-1);
+            for (int i = 0; i < controls.Weapons.Count; i++)
+                if (controls.Weapons[i].WasPressed) stomach.Pick(i + 1);
             if (controls.Ram.WasPressed) Ram?.Invoke();
             if (controls.Map.WasPressed) Map?.Invoke();
             ZoomOut = controls.ZoomOut;
@@ -57,6 +59,7 @@ namespace LightSnack
         {
             light.Press(0f, false);
             stayCall.Press(0f, false);
+            stomach.Relax();
             dodge.Forget();
             ZoomOut = 0f;
         }

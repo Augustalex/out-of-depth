@@ -68,7 +68,7 @@ namespace LightSnack
             foreach (ColonyFish fish in ColonyFish.All)
             {
                 if (fish.IsGone || Vector2.Distance(fish.Position, gape) > SnackReach) continue;
-                if (fish.Species.Role == Role.Tank)
+                if (!fish.Species.IsMouthful)
                 {
                     // Too tough to swallow, but it hurts.
                     fish.Vitals.TakeHit(7f, vitals, gape);
@@ -124,7 +124,7 @@ namespace LightSnack
             Vector2 place = transform.position;
             for (int i = 0; i < 6; i++) Splash.Blood(place + Random.insideUnitCircle * 4f, 5f);
             Splash.Debris(place, new Color(0.35f, 0.18f, 0.17f), 14, 7f, 0.8f);
-            Crumb.Scatter(place, 22, transform.parent);
+            Meat.Scatter(place, 9, transform.parent);
             Shake.Add(0.6f);
             Sounds.Play("roar", place, 1f, 0.7f);
             Sounds.Play(EatingSounds.Large.Spit, place);

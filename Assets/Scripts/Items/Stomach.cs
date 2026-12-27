@@ -4,26 +4,54 @@ using UnityEngine;
 
 namespace LightSnack.Items
 {
-    /// <summary>Keeps swallowed items, one of them ready to be spat out.</summary>
+    /// <summary>
+    /// The weapons that the player carries, one kind of them ready. Hold the button to aim and let go to spit. Holding on
+    /// longer spits harder.
+    /// </summary>
     [RequireComponent(typeof(PlayerMouth), typeof(PlayerController))]
     public sealed class Stomach : MonoBehaviour
     {
-        public const int Room = 8;
+        /// <summary>Even a tap spits this hard.</summary>
+        const float LeastPower = 0.45f;
+        const float AimTime = 0.6f;
+        /// <summary>Waits this long for a mouth that is busy (seconds).</summary>
+        const float Patience = 0.7f;
+        const float NeedleSpread = 11f;
 
-        readonly List<ItemKind> items = new();
+        readonly Dictionary<ItemKind, int> counts = new();
         PlayerMouth mouth;
         PlayerController player;
         Rigidbody2D body;
+        bool isAiming;
+        float aimedFor;
+        float spitUntil;
+        float spitPower;
 
         public static Stomach Current { get; private set; }
 
-        public IReadOnlyList<ItemKind> Items => items;
-        /// <summary>The number of the item that is ready.</summary>
-        public int Selected { get; private set; }
-        public bool IsFull => items.Count >= Room;
+        /// <summary>The kind that is ready, or null when there is nothing.</summary>
+        public ItemKind Selected { get; private set; }
+        /// <summary>How many kinds it holds.</summary>
+        public int Kinds
+        {
+            get
+            {
+                int kinds = 0;
+                foreach (int count in counts.Values)
+                    if (count > 0) kinds++;
+                return kinds;
+            }
+        }
 
+        /// <summary>How hard it would spit now, from 0 to 1.</summary>
+        float Power => Mathf.Lerp(LeastPower, 1f, Mathf.Clamp01(aimedFor / AimTime));
+
+        /// <summary>Got or lost something.</summary>
         public event Action Changed;
-        /// <summary>Tried to swallow more than fits.</summary>
+        /// <summary>The player picked another kind, or tried to.</summary>
+        public event Action Browsed;
+        public event Action Spat;
+        /// <summary>There was nothing to spit.</summary>
         public event Action Refused;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -35,87 +63,148 @@ namespace LightSnack.Items
             mouth = GetComponent<PlayerMouth>();
             player = GetComponent<PlayerController>();
             body = GetComponent<Rigidbody2D>();
-            mouth.Ate += OnAte;
         }
 
         void OnDestroy()
         {
-            mouth.Ate -= OnAte;
             if (Current == this) Current = null;
         }
 
-        void OnAte(Edible food)
-        {
-            if (food.TryGetComponent(out Pickup pickup)) Add(pickup.Kind);
-        }
+        public int Count(ItemKind kind) => counts.TryGetValue(kind, out int count) ? count : 0;
 
         public void Add(ItemKind kind)
         {
-            if (IsFull) return;
-            // Next to others of its kind.
-            int place = items.FindLastIndex(item => item == kind) + 1;
-            if (place == 0) place = items.Count;
-            items.Insert(place, kind);
-            if (place <= Selected && items.Count > 1) Selected++;
-            Sounds.Play("bubble", 0.6f, 0.8f);
+            if (Count(kind) >= kind.Most) return;
+            counts[kind] = Count(kind) + 1;
+            Selected ??= kind;
+            Sounds.Play("bubble", 0.45f, kind.IsPebble ? 1.1f : 0.8f);
             Changed?.Invoke();
         }
 
-        public void Empty()
-        {
-            items.Clear();
-            Selected = 0;
-            Changed?.Invoke();
-        }
+        // ---- Picking one ----
 
-        public void Refuse()
-        {
-            Sounds.Play("refuse", 0.5f);
-            Refused?.Invoke();
-        }
-
-        /// <summary>Picks the next kind of item, or the one before.</summary>
+        /// <summary>The next kind that it holds, or the one before.</summary>
         public void Browse(int step)
         {
-            if (items.Count == 0) return;
-            ItemKind before = items[Selected];
-            for (int i = 0; i < items.Count; i++)
+            if (Selected == null)
             {
-                Selected = (Selected + step + items.Count) % items.Count;
-                if (items[Selected] != before) break;
+                Refused?.Invoke();
+                return;
             }
-            Sounds.Play("tick", 0.7f);
-            Changed?.Invoke();
+            Selected = Next(step);
+            Sounds.Play("tick", 0.7f, 1.1f);
+            Browsed?.Invoke();
         }
 
-        /// <summary>Spits out the item that is ready. What is in the mouth has to go first.</summary>
-        public void Spit()
+        ItemKind Next(int step)
         {
-            if (player.IsCaught) return;
-            if (mouth.IsLoaded)
+            int count = ItemKind.All.Count;
+            for (int i = 1; i <= count; i++)
             {
-                mouth.SpitQuickly();
-                return;
+                ItemKind kind = ItemKind.All[((Selected.Number - 1 + step * i) % count + count) % count];
+                if (Count(kind) > 0) return kind;
             }
-            if (items.Count == 0)
-            {
-                Refuse();
-                return;
-            }
-            if (mouth.Cough() is not { } lips) return;
+            return null;
+        }
 
-            ItemKind kind = items[Selected];
-            items.RemoveAt(Selected);
-            Selected = Mathf.Clamp(Selected, 0, Mathf.Max(items.Count - 1, 0));
-            Vector2 aim = SpitAim.Direction(player, lips, kind.Speed, false);
-            for (int i = 0; i < kind.Count; i++)
+        /// <param name="number">See <see cref="ItemKind.Number"/>.</param>
+        public void Pick(int number)
+        {
+            ItemKind kind = ItemKind.All[number - 1];
+            if (Count(kind) == 0) return;
+            Selected = kind;
+            Sounds.Play("tick", 0.7f, 1.1f);
+            Browsed?.Invoke();
+        }
+
+        // ---- Spitting ----
+
+        /// <summary>Call every frame with whether the button is held.</summary>
+        public void Hold(bool isHeld)
+        {
+            if (isHeld && !isAiming)
             {
-                float spread = (i - (kind.Count - 1) * 0.5f) * 11f;
-                Projectile.Launch(kind, lips, (Vector2)(Quaternion.Euler(0f, 0f, spread) * aim) * kind.Speed + body.linearVelocity * 0.4f);
+                isAiming = true;
+                aimedFor = 0f;
+            }
+            else if (!isHeld && isAiming)
+            {
+                isAiming = false;
+                spitPower = Power;
+                spitUntil = Time.time + Patience;
+            }
+        }
+
+        /// <summary>Lets go without spitting.</summary>
+        public void Relax()
+        {
+            isAiming = false;
+            spitUntil = 0f;
+        }
+
+        void Update()
+        {
+            if (isAiming) aimedFor += Time.deltaTime;
+            mouth.Bracing = isAiming && (Selected != null || mouth.IsLoaded) ? Power : 0f;
+            if (player.IsCaught) Relax();
+            if (Time.time < spitUntil && TrySpit(spitPower)) spitUntil = 0f;
+        }
+
+        void LateUpdate()
+        {
+            if (!isAiming || Selected == null || !mouth.CanSpit) return;
+            Shot shot = Shot.For(Selected, Power);
+            Vector2 lips = mouth.LipsPlace;
+            Vector2 aim = SpitAim.Direction(player, lips, shot.Speed, Selected.IsPebble);
+            SpitAim.Draw(lips, aim * shot.Speed + body.linearVelocity * 0.4f, shot, Mathf.InverseLerp(LeastPower, 1f, Power));
+        }
+
+        /// <returns>False if the mouth is busy.</returns>
+        bool TrySpit(float power)
+        {
+            if (!mouth.CanSpit) return false;
+            if (Selected == null)
+            {
+                if (mouth.IsLoaded)
+                {
+                    mouth.SpitBones(power);
+                    return true;
+                }
+                Sounds.Play("refuse", 0.5f);
+                Refused?.Invoke();
+                return true;
+            }
+
+            // Bones that are in the way come along.
+            if (mouth.IsLoaded) mouth.SpitBones(power * 0.5f);
+            else mouth.Cough();
+            ItemKind kind = Selected;
+            counts[kind]--;
+            if (counts[kind] == 0) Selected = Next(1);
+            Launch(kind, Shot.For(kind, power));
+            Changed?.Invoke();
+            Spat?.Invoke();
+            return true;
+        }
+
+        void Launch(ItemKind kind, Shot shot)
+        {
+            Vector2 lips = mouth.LipsPlace;
+            Vector2 aim = SpitAim.Direction(player, lips, shot.Speed, kind.IsPebble);
+            if (kind.IsPebble)
+            {
+                Pickup.Spit(DeepGame.Content, lips, shot, aim * shot.Speed + body.linearVelocity * 0.4f, body);
+            }
+            else
+            {
+                for (int i = 0; i < kind.Count; i++)
+                {
+                    float spread = (i - (kind.Count - 1) * 0.5f) * NeedleSpread;
+                    Projectile.Launch(kind, lips, (Vector2)(Quaternion.Euler(0f, 0f, spread) * aim) * shot.Speed + body.linearVelocity * 0.4f);
+                }
+                Sounds.Play("spit_item", 0.5f);
             }
             body.linearVelocity -= aim * 3f;
-            Sounds.Play("spit_item", 0.5f);
-            Changed?.Invoke();
         }
     }
 }

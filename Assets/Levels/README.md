@@ -35,10 +35,10 @@ followed by the plants that grow there.
 | `big x y` | A big fish that hunts everyone |
 | `boss x y kind` | The guard of the exit: `crab`, `jelly` or `warden` |
 | `gate x y radius` | A stone that breaks when the boss falls |
-| `cage x y number` | Somebody waits in there |
-| `berries x y bushes` | Berries that followers eat |
+| `cage x y number` | One of the family is locked in there: 0 is the elder, 1 the sibling and 2 the little one. One in each level, behind the gate. The exit does not work before it is free |
+| `berries x y bushes` | Berries that tanks and workers eat. Each bush has six, and grows one back at a time. Fighters only eat the dead |
 | `food x y kind`, `item x y kind count` | Things to find |
-| `pebbles x y count` | Pebbles to spit. More are left all over by themselves |
+| `pebbles x y count` | Pebbles to spit, picked up by swimming close. More are left all over by themselves |
 | `crack x y radius` | A wall that explosives open |
 | `boulder x y radius strength` | A stone that needs this many followers to move |
 | `hint x y word` | Where a hint is shown |

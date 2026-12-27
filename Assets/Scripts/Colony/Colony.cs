@@ -80,7 +80,7 @@ namespace LightSnack.Colonies
             }
         }
 
-        /// <summary>A new level: nobody came along.</summary>
+        /// <summary>A new level: nobody has come along yet.</summary>
         public void Arrive()
         {
             followers.Clear();
@@ -117,12 +117,12 @@ namespace LightSnack.Colonies
         /// <summary>Everyone keeps its place among those with the same role.</summary>
         void Renumber()
         {
-            int tanks = 0, fighters = 0, others = 0;
+            int tanks = 0, fighters = 0, family = 0, others = 0;
             foreach (ColonyFish fish in followers)
-                fish.Slot = fish.Species.Role switch { Role.Tank => tanks++, Role.Fighter => fighters++, _ => others++ };
+                fish.Slot = fish.Species.Role switch { Role.Tank => tanks++, Role.Fighter => fighters++, Role.Family => family++, _ => others++ };
         }
 
-        /// <summary>Where a follower belongs: tanks in front, fighters on the flanks and the rest behind.</summary>
+        /// <summary>Where a follower belongs: tanks in front, fighters on the flanks, family close by and the rest behind.</summary>
         public Vector2 PlaceFor(ColonyFish fish)
         {
             Vector2 side = new(-Heading.y, Heading.x);
@@ -138,6 +138,9 @@ namespace LightSnack.Colonies
                     break;
                 case Role.Fighter:
                     offset = side * (flank * (4.3f + row * 1.1f)) - Heading * (row * 2.2f + 0.6f);
+                    break;
+                case Role.Family:
+                    offset = side * (flank * (2.1f + slot * 0.4f)) - Heading * (2.6f + slot * 1.3f);
                     break;
                 default:
                     float radius = 1.25f * Mathf.Sqrt(slot + 0.5f);

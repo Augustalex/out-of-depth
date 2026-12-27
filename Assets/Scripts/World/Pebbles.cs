@@ -20,7 +20,7 @@ namespace LightSnack
             for (int i = 0; i < count; i++)
             {
                 Vector2 above = place + new Vector2((i - (count - 1) * 0.5f) * Spacing, 1f);
-                Spittable.CreatePebble(parent, map.NearestOpen(map.FloorBelow(above) + Vector2.up * 0.45f, 0.4f));
+                Pickup.CreatePebble(parent, map.NearestOpen(map.FloorBelow(above) + Vector2.up * 0.45f, 0.4f));
             }
         }
 

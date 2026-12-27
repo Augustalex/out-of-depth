@@ -52,6 +52,8 @@ tunnel 11 560 84 586 76 606 74
 room 652 76 54 36
 box 612 46 690 80
 tunnel 13 676 50 698 34 698 8
+# Where one of the family is locked in
+room 685 22 24 17
 
 start 44 128
 pebbles 48 114 3
@@ -106,6 +108,7 @@ boulder 584 77 7 6
 hint 572 80 boulder
 gate 688 42 8
 boss 654 46 crab
+cage 682 23 2
 
 # More to eat along the way
 berries 122 110 2

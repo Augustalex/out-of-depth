@@ -17,7 +17,7 @@ namespace LightSnack
         const float Pause = 1.2f;
         static readonly string[] names =
         {
-            "swim", "call", "eat", "bones", "spit", "pebbles", "witness", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack",
+            "swim", "call", "eat", "bones", "spit", "pebbles", "witness", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack", "browse", "dead",
         };
 
         sealed class Lesson
@@ -41,7 +41,7 @@ namespace LightSnack
         float nextAt;
         float swum;
         float sprinted;
-        bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasDashed, hasThrown;
+        bool hasDodged, hasEaten, hasSpat, hasUsedMap, hasDashed, hasThrown, hasBrowsed;
 
         public static void Forget()
         {
@@ -56,12 +56,8 @@ namespace LightSnack
             stomach = player.GetComponent<Stomach>();
             mouth = player.GetComponent<PlayerMouth>();
             mouth.Ate += food => hasEaten |= food.TryGetComponent(out ColonyFish _);
-            int held = 0;
-            stomach.Changed += () =>
-            {
-                hasThrown |= stomach.Items.Count < held;
-                held = stomach.Items.Count;
-            };
+            stomach.Spat += () => hasThrown = true;
+            stomach.Browsed += () => hasBrowsed |= stomach.Kinds > 1;
             var controls = player.GetComponent<DeepControls>();
             controls.Map += () => hasUsedMap = true;
             nextAt = Time.time + 2f;
@@ -70,15 +66,16 @@ namespace LightSnack
             Add("call", () => WildNearby(17f), () => Growing("shine", "the closest fish follows", "all around"), () => colony.Followers.Count > 2);
             Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"only fish keep you alive and well. hold {Key("mouth")}, then let go to bite", () => hasEaten);
             Add("spit", () => mouth.IsLoaded, () => $"hold {Key("mouth")} to aim, let go to spit. longer is harder", () => hasSpat);
-            Add("pebbles", () => PebbleNearby(9f), () => $"bite pebbles or bones to pick them up. then spit them at someone", () => mouth.Pebbles > 0, 14f);
+            Add("item", () => stomach.Selected != null, () => $"hold {Key("spit")} to aim, let go to spit {stomach.Selected?.Title}", () => hasThrown, 16f);
+            Add("browse", () => stomach.Kinds > 1, () => $"{Key("browse")}: pick another weapon", () => hasBrowsed, 14f);
+            Add("dead", () => MeatNearby(12f), () => "the dead are food for you, and for your meat eaters", () => false, 7f);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
             Add("sprint", () => swum > 60f, () => $"hold {Key("sprint")}: swim faster", () => sprinted > 0.8f);
             Add("dash", () => swum > 130f, () => $"tap {Key("sprint")}: a quick dash. then catch your breath", () => hasDashed, 14f);
-            Add("berries", () => BerryPatch.Nearest(colony.LeaderPosition, 14f) != null && colony.Followers.Count > 0, () => "berries fill and heal your followers. just stay near", () => false, 7f);
+            Add("berries", () => BerryPatch.Nearest(colony.LeaderPosition, 14f) != null && colony.Followers.Count > 0, () => "berries feed your followers, until they are gone. just stay near", () => false, 7f);
             Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f);
-            Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. find golden berries", () => false, 7f);
+            Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. most eat berries, but strikers want meat", () => false, 7f);
             Add("battery", () => colony.Light.Battery < 0.25f, () => "the light charges by itself while it is off", () => false, 6f);
-            Add("item", () => stomach.Items.Count > 0, () => $"{Key("spit")}: spit it at someone. {Key("browse")}: pick another", () => hasThrown, 14f);
             Add("dodge", () => EnemyNearby(20f), () => $"{Key("dodge")}: dodge", () => hasDodged, 14f);
             Add("map", () => swum > 160f, () => $"{Key("map")}, or zoom out: the map", () => hasUsedMap, 14f);
             Add("crack", () => CrackNearby(), () => "this wall is cracked. something explosive would do", () => false, 6f);
@@ -101,12 +98,7 @@ namespace LightSnack
 
         bool EnemyNearby(float range) => Vitals.FindFoe(colony.LeaderVitals, colony.LeaderPosition, range) != null;
 
-        bool PebbleNearby(float range)
-        {
-            foreach (Spittable thing in Spittable.Loose)
-                if (thing.IsPebble && Vector2.Distance(thing.Position, colony.LeaderPosition) < range) return true;
-            return false;
-        }
+        bool MeatNearby(float range) => Meat.Nearest(colony.LeaderPosition, range) != null;
 
         static bool SomeoneIs(Life life)
         {

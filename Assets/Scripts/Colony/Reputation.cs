@@ -46,14 +46,21 @@ namespace LightSnack.Colonies
         }
 
         bool Sees(ColonyFish fish) =>
-            fish.Species.Side == Side.Wild && fish.Species.Role != Role.Bait && !fish.IsGone
+            fish.Species.Side == Side.Wild && fish.Species.Role is not (Role.Bait or Role.Family) && !fish.IsGone
             && Vector2.Distance(fish.Position, colony.LeaderPosition) < WitnessRange
             && LevelMap.Current.CanSee(fish.Position, colony.LeaderPosition);
 
         public void OnEaten(ColonyFish victim)
         {
-            // Nobody misses a raider.
-            if (victim.Species.Side != Side.Wild) return;
+            // Dead already, and that was somebody else's fault.
+            if (!victim.IsDead) OnKilled(victim);
+        }
+
+        /// <summary>The player killed or ate somebody.</summary>
+        public void OnKilled(ColonyFish victim)
+        {
+            // Nobody misses a raider, and the family has its own way to be angry.
+            if (victim.Species.Side != Side.Wild || victim.IsFamily) return;
 
             int witnesses = 0;
             // Shocked fish may flee and leave, which changes the list.

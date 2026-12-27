@@ -26,7 +26,7 @@ namespace LightSnack.Tests
             AssertSound(size + "_Chew_A");
             yield return WaitUntil(() => mouth.IsLoaded, 4f, "should swallow");
             AssertSound(size + "_Swallow");
-            mouth.SpitQuickly();
+            mouth.SpitBones(0.4f);
             AssertSound(size + "_Spit");
         }
 

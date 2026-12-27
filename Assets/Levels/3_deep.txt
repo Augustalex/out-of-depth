@@ -97,9 +97,7 @@ gate 733 132 9
 rock 616 150 5 10
 rock 688 144 5 10
 boss 652 150 warden
-cage 746 137 0
-cage 757 141 1
-cage 768 137 2
+cage 757 140 0
 
 # More to eat along the way
 berries 36 192 2

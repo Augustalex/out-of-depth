@@ -17,7 +17,8 @@ namespace LightSnack
         {
             [Key.A] = 0, [Key.S] = 1, [Key.D] = 2, [Key.F] = 3, [Key.H] = 4, [Key.C] = 8, [Key.V] = 9, [Key.Q] = 12, [Key.W] = 13,
             [Key.E] = 14, [Key.R] = 15, [Key.L] = 37, [Key.J] = 38, [Key.K] = 40, [Key.M] = 46, [Key.Tab] = 48, [Key.Space] = 49,
-            [Key.LeftShift] = 56, [Key.RightShift] = 60, [Key.LeftArrow] = 123, [Key.RightArrow] = 124, [Key.DownArrow] = 125, [Key.UpArrow] = 126,
+            [Key.Digit1] = 18, [Key.Digit2] = 19, [Key.Digit3] = 20, [Key.Digit4] = 21, [Key.Digit5] = 23,
+            [Key.LeftArrow] = 123, [Key.RightArrow] = 124, [Key.DownArrow] = 125, [Key.UpArrow] = 126,
         };
 
         [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
@@ -31,6 +32,19 @@ namespace LightSnack
         [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
         static extern void Send(IntPtr to, IntPtr message, [MarshalAs(UnmanagedType.I1)] bool value, IntPtr key);
 
+        [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+        static extern ulong CGEventSourceFlagsState(int state);
+
+        const ulong ShiftFlag = 0x20000;
+
+        /// <summary>
+        /// The right shift is often reported as not held although it is, so both count as held while the system says that
+        /// either of them is.
+        /// </summary>
+        static bool IsDown(Key key) => key is Key.LeftShift or Key.RightShift
+            ? (CGEventSourceFlagsState(SessionState) & ShiftFlag) != 0
+            : CGEventSourceKeyState(SessionState, numbers[key]);
+
         /// <summary>Null if the system can't be asked.</summary>
         public static StuckKeys Watch()
         {
@@ -38,7 +52,8 @@ namespace LightSnack
             {
                 CGEventSourceKeyState(SessionState, numbers[Key.Space]);
                 Debug.Log("Keyboard: watching for stuck keys");
-                return new StuckKeys(numbers.Keys, key => CGEventSourceKeyState(SessionState, numbers[key]));
+                var watched = new List<Key>(numbers.Keys) { Key.LeftShift, Key.RightShift };
+                return new StuckKeys(watched, IsDown);
             }
             catch (Exception problem)
             {

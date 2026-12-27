@@ -10,12 +10,17 @@ namespace LightSnack.Colonies
         const float SinkSpeed = 0.5f;
         const float Clearance = 1.1f;
         const float KeepsFor = 75f;
+        const float EatingTime = 0.22f;
 
         static readonly List<Crumb> all = new();
 
         Vector2 velocity;
         float spin;
         float rotAt;
+        ColonyFish eater;
+        float eaten;
+        Vector2 eatenFrom;
+        Vector3 size;
 
         public Vector2 Position => transform.position;
 
@@ -56,10 +61,36 @@ namespace LightSnack.Colonies
 
         void OnDisable() => all.Remove(this);
 
-        public void Eat() => Destroy(gameObject);
+        /// <summary>It is sucked into somebody's mouth.</summary>
+        public void Eat(ColonyFish by)
+        {
+            all.Remove(this);
+            eater = by;
+            eatenFrom = Position;
+            size = transform.localScale;
+            GetComponent<SpriteRenderer>().sortingOrder = 9;
+            Splash.Morsels(Position, by, new Color(0.9f, 0.62f, 0.45f), 3);
+        }
+
+        void BeEaten()
+        {
+            eaten += Time.deltaTime / EatingTime;
+            if (eaten >= 1f || eater == null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            transform.position = Vector2.Lerp(eatenFrom, eater.MouthPlace, eaten * eaten);
+            transform.localScale = size * Mathf.Lerp(1f, 0.3f, eaten * eaten);
+        }
 
         void Update()
         {
+            if (eater is not null)
+            {
+                BeEaten();
+                return;
+            }
             if (Time.time > rotAt)
             {
                 Destroy(gameObject);

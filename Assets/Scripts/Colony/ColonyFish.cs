@@ -42,6 +42,11 @@ namespace LightSnack.Colonies
         const float SpellTime = 1.5f;
         const float Mouthful = 0.2f;
         const float ChewTime = 0.65f;
+        const float MeatRange = 26f;
+        /// <summary>How much longer hungry meat eaters look for a fight.</summary>
+        const float Bloodthirst = 1.7f;
+        /// <summary>Family this badly hurt keeps out of fights.</summary>
+        const float Weak = 0.35f;
 
         static readonly List<ColonyFish> all = new();
 
@@ -51,6 +56,7 @@ namespace LightSnack.Colonies
         Edible edible;
         FishSquisher squisher;
         BlowFishController puffer;
+        FishVisualController look;
 
         float nextThink;
         float lastThink;
@@ -68,6 +74,7 @@ namespace LightSnack.Colonies
         float foeSeenUntil;
         float nextBite;
         float biteLands;
+        Vitals lastHurtBy;
         int circling = 1;
         bool isStolen;
 
@@ -88,6 +95,18 @@ namespace LightSnack.Colonies
         public float Charm { get; private set; }
         /// <summary>In somebody's mouth, or dead.</summary>
         public bool IsGone { get; private set; }
+        public bool IsDead { get; private set; }
+        public bool IsFamily => Species.Role == Role.Family;
+        /// <summary>One of the family that the player has bitten.</summary>
+        public bool IsAngry => IsFamily && State == Life.Turned;
+        /// <summary>About to bite.</summary>
+        public bool IsLunging => biteLands > 0f;
+        /// <summary>Where it wants to bite, or the player.</summary>
+        public Vector2 Interest => foe != null && !foe.IsDead ? foe.Position : Colony.LeaderPosition;
+        public bool FacesRight => look != null ? look.FacesRight : body.linearVelocity.x >= 0f;
+        /// <summary>At its lips.</summary>
+        public Vector2 MouthPlace =>
+            Position + (Vector2)transform.TransformVector(FacesRight ? Vector3.right : Vector3.left).normalized * (Species.Radius * 0.85f);
         /// <summary>Whether the light can make it follow.</summary>
         public bool CanBeCalled => !IsGone && State is Life.Wild or Life.Leaving or Life.Turned or Life.Staying;
         /// <summary>The icon that it is thinking of, or null.</summary>
@@ -108,6 +127,7 @@ namespace LightSnack.Colonies
             GameObject made = Instantiate(GameContent.Get<GameObject>(kind.Prefab), place, Quaternion.identity, parent);
             var fish = made.AddComponent<ColonyFish>();
             fish.Begin(kind);
+            if (fish.IsFamily) made.AddComponent<FamilyLook>().Dress(fish);
             fish.Home = home;
             fish.HomeRadius = homeRadius;
             fish.Enter(life);
@@ -121,6 +141,7 @@ namespace LightSnack.Colonies
             body = GetComponent<Rigidbody2D>();
             squisher = GetComponentInChildren<FishSquisher>(true);
             puffer = GetComponent<BlowFishController>();
+            look = GetComponentInChildren<FishVisualController>(true);
             Food = Random.Range(0.75f, 1f);
             Vitals = gameObject.AddComponent<Vitals>().SetUp(species.Side, species.Health, species.Radius);
             Vitals.Hurt += OnHurt;
@@ -161,7 +182,9 @@ namespace LightSnack.Colonies
                 Life.Turned => isStolen ? Side.Raiders : Side.Monsters,
                 _ => Side.Wild,
             };
-            Vitals.Stealth = Species.Role switch { Role.Tank => 0.55f, Role.Bait => 1.6f, Role.Worker => 1.25f, _ => 1f };
+            // Nobody helps the player to hurt the family.
+            Vitals.CanBeSeen = !IsAngry;
+            Vitals.Stealth = Species.Role switch { Role.Tank => 0.55f, Role.Bait => 1.6f, Role.Worker => 1.25f, Role.Family => 1.5f, _ => 1f };
             TellKind();
         }
 
@@ -210,7 +233,9 @@ namespace LightSnack.Colonies
 
         void TryFollow()
         {
-            if (Colony.Followers.Count < Colony.MostFollowers) Follow();
+            if (Colony.Followers.Count >= Colony.MostFollowers && !IsFamily) return;
+            if (IsAngry) Hud.Current.Say("forgiven", 2.5f, Hud.Gold);
+            Follow();
         }
 
         /// <summary>Joins the player, from wherever it is.</summary>
@@ -237,7 +262,7 @@ namespace LightSnack.Colonies
             Sounds.Play("tick", Position, 0.35f, 0.8f);
         }
 
-        bool IsGuard => Species.Role is Role.Fighter or Role.Tank;
+        bool IsGuard => Species.Role is Role.Fighter or Role.Tank || IsFamily && Vitals.Part > Weak;
 
         /// <summary>Saw somebody get eaten by the player.</summary>
         public void Witness(float standing)
@@ -265,6 +290,17 @@ namespace LightSnack.Colonies
             isStolen = false;
             Think("icon_swirl", 3f);
             Sounds.Play("lost", Position, 0.5f);
+        }
+
+        /// <summary>The player has bitten the family.</summary>
+        public void TurnAgainstPlayer()
+        {
+            if (IsGone || IsAngry) return;
+            Colony.Leave(this, false);
+            Home = Position;
+            Enter(Life.Turned);
+            Think("icon_angry", 4f);
+            Sounds.Play("growl", Position, 0.7f, 1.2f);
         }
 
         /// <summary>The leader is gone. Goes back to a life of its own.</summary>
@@ -308,6 +344,7 @@ namespace LightSnack.Colonies
                 Colony.LeaderVitals.TakeHit(1f, Vitals, Position);
                 return true;
             }
+            if (IsFamily) Family.TurnAgainstPlayer();
             if (Vitals.Part <= Species.SwallowBelow) return false;
             Vitals.TakeHit(2f, Colony.LeaderVitals, Colony.LeaderPosition);
             Sounds.Play("hit_2", Position);
@@ -332,6 +369,7 @@ namespace LightSnack.Colonies
 
         void OnHurt(float damage, Vitals by, Vector2 from)
         {
+            lastHurtBy = by;
             Squish(FishSquisher.SquishActionType.Attack);
             Splash.Blood(Position, damage);
             Vector2 away = (Position - from).normalized;
@@ -363,13 +401,25 @@ namespace LightSnack.Colonies
         void Die()
         {
             if (IsGone) return;
-            IsGone = true;
+            IsGone = IsDead = true;
+            enabled = false;
             Splash.Blood(Position, 4f);
-            Splash.Bones(this);
             Sounds.Play("hit_heavy", Position, 0.7f);
-            if (Species.Side == Side.Raiders) Crumb.Scatter(Position, Species.Role == Role.Tank ? 6 : 3, transform.parent);
+            if (State == Life.Wild && lastHurtBy == Colony.LeaderVitals) Colony.Reputation.OnKilled(this);
+            Choose(null);
             Colony.Leave(this, false);
-            Destroy(gameObject);
+            agent.enabled = false;
+            Vitals.Side = Side.Wild;
+            edible.Resists = null;
+            if (puffer != null) puffer.SetPuffed(false);
+            Carcass.Make(this);
+        }
+
+        /// <summary>Its body stays, but nobody counts on it any more.</summary>
+        internal void LeaveTheLiving()
+        {
+            all.Remove(this);
+            Vitals.enabled = false;
         }
 
         void Squish(FishSquisher.SquishActionType action)
@@ -468,6 +518,7 @@ namespace LightSnack.Colonies
             Food -= passed / Species.Stamina;
             if (Food <= 0f && Starve(passed)) return;
             if (Food < Hungry && Time.time > nextComplaint) Complain();
+            if (IsFamily && foe == null) Vitals.Heal(passed * 0.4f);
             if (Feast()) return;
             if ((Food < 0.7f || Vitals.Part < 0.7f) && SeekFood()) return;
 
@@ -481,14 +532,16 @@ namespace LightSnack.Colonies
             bool canReachBoss = boss != null && !boss.IsDangerous && Vector2.Distance(leader, boss.Vitals.Position) < BossRange
                 && LevelMap.Current.CanSee(Position, boss.Vitals.Position, 0f);
             // Everyone but the tiniest joins in while it can't fight back.
-            if (canReachBoss && boss.IsExposed && Species.Role != Role.Bait)
+            if (canReachBoss && boss.IsExposed && Species.Role != Role.Bait && (IsGuard || !IsFamily))
             {
                 Attack(boss.Vitals);
                 return;
             }
             if (IsGuard)
             {
-                if (Vector2.Distance(Position, leader) < 22f && Fight(leader, 12f, 17f)) return;
+                // The hungry go looking for something to kill.
+                float eager = Species.EatsOnlyMeat && Food < 0.6f ? Bloodthirst : 1f;
+                if (Vector2.Distance(Position, leader) < 22f * eager && Fight(leader, 12f * eager, 17f * eager)) return;
                 if (canReachBoss)
                 {
                     Attack(boss.Vitals);
@@ -534,6 +587,7 @@ namespace LightSnack.Colonies
         /// <summary>Eats berries where the player is, until it is full and well.</summary>
         bool Feast()
         {
+            if (Species.EatsOnlyMeat) return false;
             float enough = meal != null ? 0.99f : 0.88f;
             if (Colony.Berries is not { } patch || Food > enough && Vitals.Part > enough
                 || Vector2.Distance(Position, patch.Middle) > 40f || Vitals.FindFoe(Vitals, Position, 9f) != null)
@@ -554,7 +608,7 @@ namespace LightSnack.Colonies
             if (distance > Species.Radius + 1f || Time.time < nextMouthful) return true;
 
             nextMouthful = Time.time + ChewTime * Random.Range(0.8f, 1.3f);
-            patch.Bite(berry);
+            patch.Bite(berry, this);
             Feed(Mouthful, isMouthful: true);
             Sounds.Play(EatingSounds.ForLength(Species.Length).Gulp, Position, 0.25f);
             return true;
@@ -562,6 +616,11 @@ namespace LightSnack.Colonies
 
         void Turn()
         {
+            if (IsFamily)
+            {
+                Avenge();
+                return;
+            }
             if (Time.time > stateSince + 45f || SeekFood() && Food > 0.4f)
             {
                 BecomeWild();
@@ -569,6 +628,16 @@ namespace LightSnack.Colonies
             }
             if (Time.time > nextComplaint) Complain();
             if (!Fight(Position, 22f, 60f)) FollowPath(Colony.LeaderGoal, Species.Speed);
+        }
+
+        /// <summary>Doesn't rest until the player makes peace with its light.</summary>
+        void Avenge()
+        {
+            if (Time.time > nextComplaint) Complain();
+            Vitals leader = Colony.LeaderVitals;
+            if (!leader.CanBeSeen) Wander(3f);
+            else if (Vector2.Distance(Position, leader.Position) < 24f && LevelMap.Current.CanSee(Position, leader.Position)) Attack(leader);
+            else FollowPath(Colony.LeaderGoal, Species.Speed);
         }
 
         void Raid(float passed)
@@ -665,7 +734,7 @@ namespace LightSnack.Colonies
         void Complain()
         {
             nextComplaint = Time.time + Random.Range(7f, 13f) * (0.5f + Food);
-            Think(State == Life.Turned ? "icon_angry" : "icon_hungry", 3f);
+            Think(State == Life.Turned ? "icon_angry" : Species.EatsOnlyMeat ? "icon_meat" : "icon_hungry", 3f);
             if (Vector2.Distance(Position, Colony.LeaderPosition) < 18f)
                 Sounds.Play("complain", Position, 0.35f, Random.Range(0.8f, 1.35f) / Mathf.Max(0.8f, Species.Radius * 0.8f));
         }
@@ -713,11 +782,12 @@ namespace LightSnack.Colonies
 
         bool SeekFood()
         {
+            if (Species.EatsOnlyMeat) return SeekMeat();
             Crumb crumb = Crumb.Nearest(Position, 20f);
-            if (crumb == null) return false;
+            if (crumb == null) return IsFamily && SeekMeat();
             if (Vector2.Distance(Position, crumb.Position) < Species.Radius + 0.9f)
             {
-                crumb.Eat();
+                crumb.Eat(this);
                 Feed(Species.Role == Role.Bait ? 0.8f : 0.5f);
                 Sounds.Play(EatingSounds.ForLength(Species.Length).Gulp, Position, 0.4f);
             }
@@ -725,6 +795,31 @@ namespace LightSnack.Colonies
             {
                 GoTo(crumb.Position, Species.Speed * 1.2f, 0.1f);
             }
+            return true;
+        }
+
+        /// <summary>Tears bites from the dead, whoever they were, once nobody is left to fight.</summary>
+        bool SeekMeat()
+        {
+            Meat meat = Meat.Nearest(Position, MeatRange);
+            if (meat == null || Vector2.Distance(meat.Position, Colony.LeaderPosition) > MeatRange * 1.4f || Vitals.FindFoe(Vitals, Position, 9f) != null) return false;
+            // From above, since it often lies on the ground.
+            float angle = 0.6f + Slot * 2.4f;
+            Vector2 place = meat.Position + new Vector2(Mathf.Cos(angle), Mathf.Abs(Mathf.Sin(angle))) * (Species.Radius * 0.7f + meat.Radius * 0.4f);
+            float distance = Vector2.Distance(Position, place);
+            if (Vector2.Distance(Position, meat.Position) > Species.Radius + meat.Radius + 0.5f)
+            {
+                GoTo(place, Mathf.Clamp(distance * 3f, 1f, Species.Speed * 1.4f), 0.2f);
+                return true;
+            }
+            GoTo(place, Mathf.Clamp(distance * 2f, 0.4f, 3f), 0.2f);
+            if (Time.time < nextMouthful) return true;
+
+            nextMouthful = Time.time + ChewTime * Random.Range(0.9f, 1.4f);
+            agent.Dash(meat.Position - Position, 0.08f);
+            meat.Bite(Position);
+            Feed(Mouthful, isMouthful: true);
+            Sounds.Play(EatingSounds.ForLength(Species.Length).Chew(Random.Range(0, 3)), Position, 0.45f);
             return true;
         }
 

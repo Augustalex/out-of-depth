@@ -35,12 +35,16 @@ namespace LightSnack
         Vector2 startPlace;
         bool isPlaying;
         bool isLeaving;
+        bool hasFoundFamily;
         float dangerUntil;
+        float nextReminder;
 
         /// <summary>Set before the scene is loaded to start right away in a level. Used by tests.</summary>
         public static int? StartAt { get; set; }
 
         public static DeepGame Current { get; private set; }
+        /// <summary>Holds everything in the level, and goes away with it.</summary>
+        public static Transform Content => Current != null ? Current.content : null;
 
         public PlayerController Player { get; private set; }
         public PlayerCameraController View { get; private set; }
@@ -69,6 +73,7 @@ namespace LightSnack
             body.AddComponent<LeaderLight>();
             body.AddComponent<StayCall>();
             body.AddComponent<Stomach>();
+            body.AddComponent<Collector>();
             body.AddComponent<DeepControls>();
             body.AddComponent<Orders>();
             var health = body.GetComponent<PlayerHealth>();
@@ -100,12 +105,14 @@ namespace LightSnack
             playerParts = body.GetComponentsInChildren<Rigidbody2D>(true);
 
             Boss.Defeated += OnBossDefeated;
-            Camp.Conquered += _ => hud.Say("this place is yours now", 3.5f, new Color(1f, 0.84f, 0.5f));
+            Camp.Conquered += _ => hud.Say("this place is yours now", 3.5f, Hud.Gold);
+            Cage.Opened += OnCageOpened;
         }
 
         void OnDestroy()
         {
             Boss.Defeated -= OnBossDefeated;
+            Cage.Opened -= OnCageOpened;
             if (Current == this) Current = null;
             Time.timeScale = 1f;
         }
@@ -121,6 +128,7 @@ namespace LightSnack
             StartAt = null;
             title.SetActive(!skipsTitle);
             if (!skipsTitle) Frame(TitlePlace);
+            Family.Recall(first);
             yield return Load(first);
             if (!skipsTitle) yield return ShowTitle(first);
             Frame(Vector2.zero);
@@ -133,7 +141,7 @@ namespace LightSnack
         // ---- Title ----
 
         /// <summary>Where on the screen the camera keeps the player: 0 is the middle, 0.5 the edge.</summary>
-        void Frame(Vector2 place)
+        public void Frame(Vector2 place)
         {
             if (composer != null) composer.Composition.ScreenPosition = place;
         }
@@ -143,10 +151,10 @@ namespace LightSnack
             Lettering again = null;
             if (first > 0)
             {
-                again = Lettering.Create(hud.transform, "n: start over", 20f, new Color(0.914f, 0.847f, 0.827f, 0.8f), TextAnchor.LowerRight);
+                again = Lettering.Create(hud.transform, $"{plan.Name}\n{first + 1} of {Levels.Length}\nn: start over", 20f, new Color(0.914f, 0.847f, 0.827f, 0.8f), TextAnchor.LowerRight);
                 RectTransform corner = again.rectTransform;
                 corner.anchorMin = corner.anchorMax = new Vector2(1f, 0f);
-                corner.anchoredPosition = new Vector2(-90f, 80f);
+                corner.anchoredPosition = new Vector2(-90f, 90f);
             }
             for (float t = 0f; t < 1f; t += Time.deltaTime / 1.6f)
             {
@@ -158,8 +166,7 @@ namespace LightSnack
             while (!AnyInput.WasPressedThisFrame) yield return null;
             if (first > 0 && UnityEngine.InputSystem.Keyboard.current is { nKey: { wasPressedThisFrame: true } })
             {
-                PlayerPrefs.SetInt(SavedLevel, 0);
-                Hints.Forget();
+                StartOver();
                 yield return Fade(0f, 1f, 0.5f);
                 yield return Load(0);
             }
@@ -179,12 +186,13 @@ namespace LightSnack
             content = new GameObject("Content").transform;
             startPlace = plan.Find("start").Position;
             Exit = plan.Find("exit").Position;
-            IsBossDefeated = isLeaving = false;
+            IsBossDefeated = isLeaving = hasFoundFamily = false;
             Teleport(startPlace);
             colony.Arrive();
             Garden.Grow(stage, content);
             Population.Create(plan, content);
             Pebbles.Scatter(stage, content);
+            Family.Arrive(startPlace, content);
             MapView.Current.Begin(stage.Map);
             Player.GetComponent<PlayerHealth>().Revive();
         }
@@ -200,12 +208,13 @@ namespace LightSnack
         {
             score.Play(plan.Music, 3f, fromStart: true);
             PlayerPrefs.SetInt(SavedLevel, Level);
+            Family.Save();
             PlayerPrefs.Save();
             SetControl(true);
             hud.IsQuiet = false;
             bars.SetActive(true);
             isPlaying = true;
-            if (showsName) hud.Say(plan.Name, 4f);
+            if (showsName) hud.Say($"{plan.Name}, {Level + 1} of {Levels.Length}", 4f);
             yield return Fade(1f, 0f, 1.4f);
         }
 
@@ -251,8 +260,7 @@ namespace LightSnack
             float zoom = Player.GetComponent<DeepControls>().ZoomOut;
             if (Mathf.Abs(zoom) > 0f && Time.frameCount % 2 == 0) View.Zoom(-zoom);
             ChooseMusic();
-            if (IsLast) WatchCages();
-            else if (IsBossDefeated && !isLeaving && Vector2.Distance(colony.LeaderPosition, Exit) < ExitRange) StartCoroutine(Leave());
+            WatchCages();
         }
 
         void ChooseMusic()
@@ -266,7 +274,7 @@ namespace LightSnack
         void OnBossDefeated(Boss boss)
         {
             IsBossDefeated = true;
-            hud.Say(IsLast ? "something is moving behind the stone" : "the way down is open", 4.5f, new Color(1f, 0.84f, 0.5f));
+            hud.Say(IsLast ? "something is moving behind the stone" : "the way down is open. someone is there", 4.5f, Hud.Gold);
         }
 
         IEnumerator DieAndReturn()
@@ -280,6 +288,7 @@ namespace LightSnack
             yield return Fade(0f, 1f, 1.4f);
             Vector2 place = NearestRest();
             Teleport(place);
+            Family.MakePeace();
             // Those who are left come along. The dead stay dead.
             foreach (ColonyFish fish in colony.Followers)
                 fish.BringTo(LevelMap.Current.NearestOpen(place + Random.insideUnitCircle * 5f, 1.5f));
@@ -319,14 +328,18 @@ namespace LightSnack
             SetControl(false);
             hud.IsQuiet = true;
             score.Play("journey", 2.5f, fromStart: true);
-            // They stay behind and look after it.
-            var left = new List<ColonyFish>(colony.Followers);
+            Family.Gather();
+            // The others stay behind and look after it.
+            var left = new List<ColonyFish>();
+            foreach (ColonyFish fish in colony.Followers)
+                if (!fish.IsFamily) left.Add(fish);
             foreach (ColonyFish fish in left)
             {
                 fish.Pause(true);
                 fish.Think("icon_heart", 6f);
             }
-            if (left.Count > 0) hud.Say("they will not follow you into the deep", 3.4f);
+            if (Family.NumberAlong > 0) hud.Say(left.Count > 0 ? "your family comes along. the others stay here" : "your family comes along", 3.4f);
+            else if (left.Count > 0) hud.Say("they will not follow you into the deep", 3.4f);
             View.Hold = 15f;
             for (float t = 0f; t < 4.2f; t += Time.deltaTime)
             {
@@ -345,23 +358,33 @@ namespace LightSnack
             yield return Enter(false);
         }
 
-        // ---- The end ----
+        // ---- The family ----
 
-        bool hasFoundFamily;
+        /// <summary>What the player learns when it finds the one in each level.</summary>
+        static readonly string[] FoundLines = { "it has a light like yours", "another light like yours", "the last light like yours" };
 
         void WatchCages()
         {
-            if (!hasFoundFamily)
+            bool isFound = false, isShut = Cage.IsAnyShut;
+            foreach (Cage cage in Cage.All) isFound |= cage.HasSeenPlayer && !cage.IsOpen;
+            if (isFound && !hasFoundFamily)
             {
-                foreach (Cage cage in Cage.All)
-                    if (cage.HasSeenPlayer) hasFoundFamily = true;
-                if (hasFoundFamily) StartCoroutine(FindFamily());
+                hasFoundFamily = true;
+                StartCoroutine(FindFamily());
+            }
+            if (isLeaving) return;
+            if (IsLast)
+            {
+                if (!isShut && Cage.All.Count > 0) StartCoroutine(End());
                 return;
             }
-            if (Cage.All.Count == 0 || isLeaving) return;
-            foreach (Cage cage in Cage.All)
-                if (!cage.IsOpen) return;
-            StartCoroutine(End());
+            if (!IsBossDefeated || Vector2.Distance(colony.LeaderPosition, Exit) > ExitRange) return;
+            if (!isShut) StartCoroutine(Leave());
+            else if (Time.time > nextReminder)
+            {
+                nextReminder = Time.time + 6f;
+                hud.Say("somebody is still locked in here", 2.5f, Hud.Gold);
+            }
         }
 
         IEnumerator FindFamily()
@@ -370,54 +393,64 @@ namespace LightSnack
             plan.UseMusic("family");
             hud.IsQuiet = true;
             View.Hold = 12f;
-            yield return new WaitForSeconds(3f);
-            hud.Say("they have lights like yours", 3.5f);
-            yield return new WaitForSeconds(4.2f);
-            hud.Say("it is your family", 4f, new Color(1f, 0.84f, 0.5f));
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(1.5f);
+            hud.Say(FoundLines[Level], 3f);
+            yield return new WaitForSeconds(3.6f);
+            hud.Say("it is your family", 3.5f, Hud.Gold);
+            yield return new WaitForSeconds(1.5f);
             hud.IsQuiet = false;
             View.Hold = 0f;
-            hud.ShowGoal($"{Controls.Name("mouth")}: bite the locks open");
+            if (Cage.IsAnyShut) hud.ShowGoal($"{Controls.Name("mouth")}: bite the lock open");
         }
+
+        void OnCageOpened(Cage cage)
+        {
+            hud.ShowGoal(null);
+            if (!IsLast) hud.Say("your family stays with you, wherever you go", 4f, Hud.Gold);
+        }
+
+        // ---- The end ----
 
         IEnumerator End()
         {
             isLeaving = true;
-            hud.ShowGoal(null);
             yield return new WaitForSeconds(2.5f);
             isPlaying = false;
             Player.GetComponent<PlayerHealth>().Protect(1000f);
             SetControl(false);
             hud.IsQuiet = true;
             View.Hold = 8f;
-            yield return new WaitForSeconds(3f);
-            foreach (Cage cage in Cage.All) Splash.Ring(cage.Prisoner.transform.position, 4f, new Color(1f, 0.6f, 0.5f, 0.6f), 1.2f);
+            yield return new WaitForSeconds(1.5f);
+            Family.Gather();
+            foreach (ColonyFish fish in colony.Followers)
+            {
+                if (!fish.IsFamily) continue;
+                Splash.Ring(fish.Position, 4f, new Color(1f, 0.6f, 0.5f, 0.6f), 1.2f);
+                fish.Think("icon_heart", 5f);
+            }
             Player.GetComponent<PlayerInputManager>().PlayHappy();
             Sounds.Play("joined", 0.7f);
-            yield return new WaitForSeconds(3.5f);
-            yield return Fade(0f, 1f, 2.5f);
-
-            string[] lines =
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 4.5f)
             {
-                "together again", "a light snack", "art and music\ngustaf blix", "sound design\niram al-ojaili",
-                "programmer\naugust alexandersson", "more music\nkevin macleod\nstellardrone\nsei mutsuki (peritune)\nemma_ma, holiznacc0",
-                "thank you for playing",
-            };
-            foreach (string line in lines)
-            {
-                Lettering text = Lettering.Create(hud.transform, line, line.Contains('\n') ? 34f : 62f, new Color(0.914f, 0.847f, 0.827f));
-                for (float t = 0f; t < 4.6f; t += Time.deltaTime)
-                {
-                    text.Written = t / 1.6f;
-                    text.color = new Color(0.914f, 0.847f, 0.827f, Mathf.Clamp01((4.6f - t) * 1.5f));
-                    yield return null;
-                }
-                Destroy(text.gameObject);
+                hud.MarkThoughts();
+                hud.Shade(Mathf.InverseLerp(0.5f, 1f, t), Homecoming.Glare);
+                yield return null;
             }
+            Unload();
+            bars.SetActive(false);
+            yield return null;
+            yield return Homecoming.Play(this);
+
+            StartOver();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+        }
+
+        static void StartOver()
+        {
             PlayerPrefs.SetInt(SavedLevel, 0);
+            Family.Forget();
             Hints.Forget();
             PlayerPrefs.Save();
-            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }
     }
 }

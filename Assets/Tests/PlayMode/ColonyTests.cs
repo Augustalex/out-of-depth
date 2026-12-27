@@ -21,7 +21,7 @@ namespace LightSnack.Tests
     {
         const string SavedLevel = "deep.level";
 
-        int savedLevel;
+        int savedLevel, savedFamily;
         DeepGame game;
         Colony colony;
 
@@ -29,14 +29,25 @@ namespace LightSnack.Tests
 
         // The game saves how far the player has come, and that must survive the tests.
         [SetUp]
-        public void KeepProgress() => savedLevel = PlayerPrefs.GetInt(SavedLevel, -1);
+        public void KeepProgress()
+        {
+            savedLevel = PlayerPrefs.GetInt(SavedLevel, -1);
+            savedFamily = PlayerPrefs.GetInt(Family.SavedAs, -1);
+            PlayerPrefs.DeleteKey(Family.SavedAs);
+        }
 
         [TearDown]
         public void RestoreProgress()
         {
             Time.timeScale = 1f;
-            if (savedLevel < 0) PlayerPrefs.DeleteKey(SavedLevel);
-            else PlayerPrefs.SetInt(SavedLevel, savedLevel);
+            Restore(SavedLevel, savedLevel);
+            Restore(Family.SavedAs, savedFamily);
+
+            static void Restore(string name, int value)
+            {
+                if (value < 0) PlayerPrefs.DeleteKey(name);
+                else PlayerPrefs.SetInt(name, value);
+            }
         }
 
         IEnumerator Begin(int level = 0)
@@ -135,7 +146,7 @@ namespace LightSnack.Tests
             Vector2 ground = LevelMap.Current.FloorBelow(VisitBerries().Middle);
             foreach (BerryPatch patch in BerryPatch.All.ToArray()) Object.DestroyImmediate(patch.gameObject);
             yield return new WaitForSeconds(0.5f);
-            var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("striker", Vector2.right * 3f, true) };
+            var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("stonehead", Vector2.right * 3f, true) };
             foreach (ColonyFish one in fish) one.Feed(0.3f - one.Food);
             Crumb.Scatter(ground + Vector2.up, 6, Content);
             float end = Time.time + 12f;
@@ -239,7 +250,7 @@ namespace LightSnack.Tests
             yield return Begin();
             ClearFish();
             BerryPatch patch = VisitBerries();
-            var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("striker", Vector2.right * 3f, true), Spawn("stonehead", Vector2.up * 2f, true) };
+            var fish = new[] { Spawn("worker", Vector2.left * 3f, true), Spawn("worker", Vector2.right * 3f, true), Spawn("stonehead", Vector2.up * 2f, true) };
             foreach (ColonyFish one in fish)
             {
                 one.Feed(0.3f - one.Food);
@@ -348,39 +359,99 @@ namespace LightSnack.Tests
             Assert.IsTrue(friend.IsGone, "can be eaten in peace");
         }
 
-        [UnityTest]
-        public IEnumerator PebblesAreSpatOneAtATimeAndHurt()
+        /// <summary>A quiet place with nothing lying about.</summary>
+        void ClearAround()
         {
-            yield return Begin();
             ClearFish();
+            foreach (Pickup old in Pickup.All.ToArray()) Object.DestroyImmediate(old.gameObject);
             foreach (Spittable old in Spittable.Loose.ToArray()) Object.DestroyImmediate(old.gameObject);
             game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 5f));
-            Health.Protect(60f);
+            Health.Protect(100f);
+        }
+
+        IEnumerator Collect(string kind, int count)
+        {
+            int before = Stomach.Current.Count(ItemKind.Get(kind));
+            for (int i = 0; i < count; i++) Pickup.Create(Content, PlayerBody.position + new Vector2(1.5f - i * 0.4f, -1.8f), kind);
+            yield return WaitUntil(() => Stomach.Current.Count(ItemKind.Get(kind)) == before + count, 3f, $"should pick up {kind} by itself");
+        }
+
+        [UnityTest]
+        public IEnumerator PebblesArePickedUpByThemselvesAndHidden()
+        {
+            yield return Begin();
+            ClearAround();
+            ItemKind pebble = ItemKind.Get("pebble");
             var mouth = Player.GetComponent<PlayerMouth>();
+            for (int i = 0; i < pebble.Most + 2; i++) Pickup.CreatePebble(Content, PlayerBody.position + new Vector2(i * 0.5f - 2f, -2.2f));
+            yield return WaitUntil(() => Stomach.Current.Count(pebble) == pebble.Most, 4f, "should fill up");
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(pebble.Most, Stomach.Current.Count(pebble));
+            Assert.AreEqual(2, Pickup.All.Count, "the rest stays where it is");
+            Assert.AreEqual(MouthState.Closed, mouth.State, "should be free to eat");
+
+            // With weapons all around, a bite is still a bite.
             ColonyFish friend = Spawn("worker", Vector2.right * 2f, true);
+            friend.enabled = false;
             Hold(Key.Space);
-            yield return new WaitForSeconds(0.2f);
-            for (int i = 0; i < 4; i++) Spittable.CreatePebble(Content, mouth.MouthPosition + new Vector2(0.2f * i, 0f));
+            yield return new WaitForSeconds(0.4f);
             friend.BringTo(mouth.MouthPosition);
             yield return new WaitForFixedUpdate();
             Hold();
-            yield return WaitUntil(() => mouth.IsLoaded, 1f, "should pick them up");
-            Assert.IsFalse(friend.IsGone, "should take the pebbles and not the friend");
-            Assert.AreEqual(3, mouth.Pebbles, "there is room for three");
+            yield return WaitUntil(() => friend.IsGone, 1f, "should eat the fish");
+        }
 
+        [UnityTest]
+        public IEnumerator TheSelectorPicksWhatIsSpat()
+        {
+            yield return Begin();
+            ClearAround();
+            Stomach stomach = Stomach.Current;
+            yield return Collect("pebble", 2);
+            yield return Collect("needle", 1);
+            yield return Collect("smoke", 1);
+            Assert.AreEqual("pebble", stomach.Selected.Name);
+            yield return Tap(Key.Q);
+            Assert.AreEqual("needle", stomach.Selected.Name);
+            yield return Tap(Key.Q);
+            Assert.AreEqual("smoke", stomach.Selected.Name, "should pass over kinds that it doesn't have");
+            yield return Tap(Key.Q);
+            Assert.AreEqual("pebble", stomach.Selected.Name);
+            yield return Tap(Key.Digit2);
+            Assert.AreEqual("needle", stomach.Selected.Name);
+            yield return Tap(Key.Digit3);
+            Assert.AreEqual("needle", stomach.Selected.Name, "has no such thing");
+            yield return Tap(Key.V);
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(3, All<Projectile>().Length, "should spit needles and not pebbles");
+            Assert.AreEqual(0, stomach.Count(ItemKind.Get("needle")));
+            Assert.AreEqual(2, stomach.Count(ItemKind.Get("pebble")));
+            Assert.AreEqual("smoke", stomach.Selected.Name, "should go on with the next kind");
+        }
+
+        [UnityTest]
+        public IEnumerator PebblesHurtEnemiesAndMissFriends()
+        {
+            yield return Begin();
+            ClearAround();
+            yield return Collect("pebble", 2);
+            var mouth = Player.GetComponent<PlayerMouth>();
+            ItemKind pebble = ItemKind.Get("pebble");
+            ColonyFish friend = Spawn("worker", Vector2.right * 2f, true);
             ColonyFish enemy = Spawn("raider", (Vector2)Player.Facing * 9f, false);
             enemy.Vitals.Side = Side.Raiders;
-            enemy.enabled = friend.enabled = false;
-            Vector2 between = (enemy.Position + mouth.MouthPosition) * 0.5f;
-            friend.BringTo(between);
-            Hold(Key.Space);
+            enemy.enabled = false;
+            // It has to have noticed that it is a friend first.
+            yield return new WaitForSeconds(0.4f);
+            friend.enabled = false;
+            friend.BringTo((enemy.Position + mouth.MouthPosition) * 0.5f);
+            Hold(Key.V);
             yield return new WaitForSeconds(0.9f);
-            Assert.AreEqual(3, mouth.Pebbles, "should wait for the button to be let go of");
-            Assert.AreEqual(1f, mouth.Power);
+            Assert.AreEqual(2, Stomach.Current.Count(pebble), "should wait for the button to be let go of");
             Hold();
             yield return WaitUntil(() => enemy.Vitals.Part < 1f, 1.5f, "should hit the enemy, past the friend");
-            Assert.AreEqual(2, mouth.Pebbles);
-            Assert.AreEqual(3.5f, enemy.Vitals.MaxHealth - enemy.Vitals.Health, 0.01f);
+            Assert.AreEqual(1, Stomach.Current.Count(pebble));
+            Assert.AreEqual(pebble.Damage, enemy.Vitals.MaxHealth - enemy.Vitals.Health, 0.01f);
             Assert.AreEqual(1f, friend.Vitals.Part, "should not hurt the friend");
         }
 
@@ -388,25 +459,21 @@ namespace LightSnack.Tests
         public IEnumerator APebbleStunsAWildFish()
         {
             yield return Begin();
-            ClearFish();
-            foreach (Spittable old in Spittable.Loose.ToArray()) Object.DestroyImmediate(old.gameObject);
-            game.Teleport(LevelMap.Current.NearestOpen(colony.LeaderPosition, 5f));
-            var mouth = Player.GetComponent<PlayerMouth>();
-            Hold(Key.Space);
-            yield return new WaitForSeconds(0.2f);
-            Spittable pebble = Spittable.CreatePebble(Content, mouth.MouthPosition);
-            yield return new WaitForFixedUpdate();
-            Hold();
-            yield return WaitUntil(() => mouth.IsLoaded, 1f, "should pick it up");
-            ColonyFish fish = Spawn("worker", (Vector2)Player.Facing * 8f, false);
-            Hold(Key.Space);
-            yield return new WaitForSeconds(0.5f);
-            Hold();
+            ClearAround();
+            yield return Collect("pebble", 1);
+            ColonyFish fish = Spawn("stonehead", (Vector2)Player.Facing * 8f, false);
+            fish.enabled = false;
+            yield return Tap(Key.V);
             yield return WaitUntil(() => fish.IsStunned, 1.5f, "should be hit");
-            Assert.AreEqual(1f, fish.Vitals.Part, "should not be hurt");
-            yield return new WaitForSeconds(0.5f);
+            Assert.Less(fish.Vitals.Part, 1f, "should hurt a little");
+            yield return new WaitForSeconds(0.8f);
+            Pickup pebble = Pickup.All.Single();
+            ItemKind kind = pebble.Kind;
             Assert.IsFalse(pebble.IsFlying);
-            Assert.IsTrue(pebble.gameObject.activeSelf, "can be picked up again");
+            Vector2 place = pebble.Position;
+            yield return new WaitForSeconds(1f);
+            game.Teleport(LevelMap.Current.NearestOpen(place + Vector2.up, 1.5f));
+            yield return WaitUntil(() => Stomach.Current.Count(kind) == 1, 2f, "can be picked up again");
         }
 
         [UnityTest]
@@ -414,11 +481,103 @@ namespace LightSnack.Tests
         {
             yield return Begin(level);
             yield return new WaitForSeconds(2f);
-            Spittable[] pebbles = Spittable.Loose.Where(thing => thing.IsPebble).ToArray();
+            Pickup[] pebbles = Pickup.All.Where(thing => thing.Kind.IsPebble).ToArray();
             Debug.Log($"PEBBLES {level}: {pebbles.Length}, {pebbles.Count(pebble => pebble.Body.IsAwake())} awake");
             Assert.Greater(pebbles.Length, 40);
-            foreach (Spittable pebble in pebbles)
+            foreach (Pickup pebble in pebbles)
                 Assert.Greater(LevelMap.Current.Distance(pebble.Position), 0.05f, $"{pebble.Position} is inside the rock");
+        }
+
+        [UnityTest]
+        public IEnumerator BerriesRunOutAndGrowBackSlowly()
+        {
+            yield return Begin();
+            ClearFish();
+            BerryPatch patch = VisitBerries();
+            Health.Protect(500f);
+            ColonyFish eater = Spawn("worker", Vector2.left * 3f, true);
+            foreach (BerryPatch.Berry berry in patch.Berries)
+                for (int bite = 0; bite < 4; bite++) patch.Bite(berry, eater);
+            Assert.IsFalse(patch.HasFood);
+            Assert.AreEqual(0f, patch.FoodLeft);
+            eater.Feed(0.3f - eater.Food);
+            Time.timeScale = 12f;
+            yield return new WaitForSeconds(50f);
+            Assert.IsFalse(patch.HasFood, "should stay bare for long");
+            Assert.Less(eater.Food, 0.35f, "there was nothing to eat");
+            yield return WaitUntil(() => patch.HasFood, 70f, "should grow back in the end");
+            Assert.Less(patch.FoodLeft, 0.4f, "but not all at once");
+        }
+
+        [UnityTest]
+        public IEnumerator TheKilledSinkAndFeedMeatEaters()
+        {
+            yield return Begin();
+            ClearAround();
+            foreach (BerryPatch patch in BerryPatch.All.ToArray()) Object.DestroyImmediate(patch.gameObject);
+            ColonyFish raider = Spawn("raider", Vector2.right * 5f, false);
+            Vector2 before = raider.Position;
+            raider.Vitals.TakeHit(1000f, null, before + Vector2.up);
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsTrue(raider != null && raider.TryGetComponent(out Carcass _), "the body should stay");
+            Assert.IsFalse(ColonyFish.All.Contains(raider), "but it is not one of the living");
+            Assert.Less(raider.Position.y, before.y - 0.4f, "should sink");
+            Assert.AreEqual(0, All<Crumb>().Length, "should not fall apart by itself");
+
+            Meat meat = raider.GetComponent<Meat>();
+            ColonyFish worker = Spawn("worker", Vector2.left * 3f, true);
+            worker.Feed(0.3f - worker.Food);
+            yield return new WaitForSeconds(3f);
+            Assert.AreEqual(1f, meat.Part, "workers don't eat meat");
+            ColonyFish striker = Spawn("striker", Vector2.up * 3f, true);
+            striker.Feed(0.3f - striker.Food);
+            yield return WaitUntil(() => striker.Food > 0.45f, 10f, "strikers do");
+            Assert.Less(meat.Part, 1f);
+            striker.Feed(-striker.Food + 0.1f);
+            yield return WaitUntil(() => raider == null, 15f, "should be eaten up");
+            Assert.Greater(Spittable.Loose.Count, 0, "should leave bones");
+        }
+
+        [UnityTest]
+        public IEnumerator ThePlayerEatsTheDead()
+        {
+            yield return Begin();
+            ClearAround();
+            ColonyFish raider = Spawn("raider", Vector2.right * 5f, false);
+            raider.Vitals.TakeHit(1000f, null, raider.Position);
+            Spawn("worker", Vector2.up * 5f, false);
+            yield return new WaitForSeconds(0.5f);
+            Hunger.Hunger = 0.3f;
+            var mouth = Player.GetComponent<PlayerMouth>();
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.3f);
+            raider.transform.position = mouth.MouthPosition;
+            Physics2D.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            Hold();
+            yield return WaitUntil(() => mouth.IsLoaded, 6f, "should swallow it in one bite and keep the bones");
+            Assert.Greater(Hunger.Hunger, 0.45f, "should be fed");
+            Assert.AreEqual(0f, colony.Reputation.Fear, "nobody minds");
+        }
+
+        [UnityTest]
+        public IEnumerator BittenFamilyAttacksUntilTheLightMakesPeace()
+        {
+            yield return Begin(2);
+            Assert.AreEqual(2, colony.Followers.Count(fish => fish.IsFamily), "those from the levels before are along");
+            foreach (ColonyFish fish in ColonyFish.All.ToArray())
+                if (!fish.IsFamily) Object.DestroyImmediate(fish.gameObject);
+            foreach (Shoal shoal in Object.FindObjectsByType<Shoal>()) shoal.enabled = false;
+            Hunger.Hunger = 1f;
+            ColonyFish[] family = colony.Followers.ToArray();
+            yield return new WaitForSeconds(2.5f);
+            Assert.IsTrue(family[0].GetComponent<Edible>().Resists(), "too strong to swallow at once");
+            Assert.IsTrue(family.All(fish => fish.IsAngry), "all of them mind");
+            Assert.AreEqual(0, colony.Followers.Count);
+            yield return WaitUntil(() => Hunger.Hunger < 0.9f, 12f, "should bite back");
+            Health.Protect(100f);
+            Hold(Key.F);
+            yield return WaitUntil(() => family.All(fish => fish.State == Life.Following), 12f, "should forgive");
         }
 
         [UnityTest]
@@ -447,8 +606,22 @@ namespace LightSnack.Tests
             yield return WaitUntil(() => game.IsBossDefeated, 15f, "should fall");
             Time.timeScale = 3f;
             game.Teleport(game.Exit);
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(game.IsPlaying, "should not leave anyone locked in");
+            yield return OpenCage();
             yield return WaitUntil(() => game.Level == level + 1 && game.IsPlaying, 40f, "should reach the next level");
-            Assert.AreEqual(0, colony.Followers.Count, "followers stay behind");
+            Assert.AreEqual(level + 1, colony.Followers.Count, "the family comes along");
+            Assert.IsTrue(colony.Followers.All(fish => fish.IsFamily), "the others stay behind");
+            Assert.AreEqual(level + 1, Family.NumberAlong);
+        }
+
+        static IEnumerator OpenCage()
+        {
+            Cage cage = Cage.All.Single();
+            for (int bite = 0; bite < 3; bite++) cage.GetComponentInChildren<Edible>().Resists();
+            Assert.IsTrue(cage.IsOpen);
+            yield return null;
+            Assert.AreEqual(Life.Following, cage.Freed.State);
         }
 
         /// <summary>To the Warden, who is awake and about to do something.</summary>
@@ -520,7 +693,7 @@ namespace LightSnack.Tests
                 if (stage < 2) yield return WaitUntil(() => Boss.Current.Vitals.TakeHit(0.01f, colony.LeaderVitals, PlayerBody.position) > 0f, 25f, "should go on");
             }
             yield return WaitUntil(() => game.IsBossDefeated, 20f, "should fall");
-            Assert.AreEqual(3, Cage.All.Count);
+            Assert.AreEqual(1, Cage.All.Count);
             game.Teleport(LevelMap.Current.NearestOpen(Cage.All[0].transform.position + Vector3.left * 6f, 2f));
             yield return WaitUntil(() => Cage.All.Any(cage => cage.HasSeenPlayer), 5f, "they should notice you");
         }

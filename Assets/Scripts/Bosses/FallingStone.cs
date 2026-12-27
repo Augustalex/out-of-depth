@@ -59,7 +59,7 @@ namespace LightSnack.Bosses
             Splash.Debris(place, drawn.color, 8, 8f, 0.7f);
             Sounds.Play("debris", place, 0.6f);
             Shake.Add(0.15f);
-            if (number % 6 == 0) Spittable.CreatePebble(transform.parent, place + Vector2.up);
+            if (number % 6 == 0) Pickup.CreatePebble(transform.parent, place + Vector2.up);
             else if (number % 3 == 0) Pickup.Create(transform.parent, place + Vector2.up, "bomb");
             Destroy(gameObject);
         }

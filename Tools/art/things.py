@@ -195,6 +195,8 @@ def icons():
          [(56, 50), (56, 78)], [(72, 50), (72, 80)], [(88, 54), (88, 76)], dots=[(36, 60, 5)], width=7)
     icon("angry", [(24, 32), (44, 48), (30, 66)], [(98, 26), (84, 46), (102, 62)], [(40, 100), (52, 82), (66, 98)], [(80, 98), (92, 82)], width=11)
     icon("heart", fill=[([(64, 44), (84, 20), (112, 34), (108, 66), (64, 110, 1), (20, 66), (16, 34), (44, 20)], CORAL)])
+    icon("meat", [(20, 40), (40, 24), (76, 26), (96, 50), (88, 82), (60, 94), (30, 80), (20, 40)], [(90, 76), (112, 100)], [(104, 108), (118, 94)],
+         [(44, 48), (60, 44), (70, 56)], width=9)
     icon("sleep", [(24, 40), (56, 38), (26, 78), (60, 76)], [(74, 20), (98, 18), (76, 48), (100, 46)], width=9)
     icon("bite", [(16, 38), (40, 24), (66, 20), (94, 26), (114, 42)], [(20, 42), (34, 76), (46, 34)], [(50, 32), (64, 84), (78, 32)],
          [(82, 34), (96, 76), (108, 44)], width=8)
@@ -219,6 +221,42 @@ def icons():
     c = Canvas(160)
     c.stroke([(80, 14), (128, 30), (146, 80), (126, 130), (78, 146), (30, 128), (14, 78), (32, 30), (80, 13)], CHALK, 6, taper=False)
     c.save("Icons/slot")
+
+
+def dead():
+    """What tells a body from a fish that swims."""
+    c = Canvas(160)
+    for a, b, bend in (((24, 26), (136, 134), 8), ((134, 24), (26, 138), -7)):
+        middle = ((a[0] + b[0]) / 2 + bend, (a[1] + b[1]) / 2)
+        c.line(curve([a, middle, b]), CREAM, 38)
+    for a, b, bend in (((24, 26), (136, 134), 8), ((134, 24), (26, 138), -7)):
+        middle = ((a[0] + b[0]) / 2 + bend, (a[1] + b[1]) / 2)
+        c.line(curve([a, middle, b]), INK, 24)
+    c.save("Species/dead_eye")
+
+    # A hole that somebody's teeth left. Only its outline is used.
+    c = Canvas(200, seed=8)
+    c.dot(100, 100, 58, "ffffff")
+    for a in np.linspace(0, 2 * np.pi, 9)[:-1]:
+        c.dot(100 + np.cos(a) * 56, 100 + np.sin(a) * 56, c.random.uniform(20, 28), "ffffff")
+    c.save("Species/bite_mark")
+
+
+def meat():
+    """Pieces of something too big to sink in one."""
+    for i, (outline, fat, bone) in enumerate((
+            ([(22, 70), (40, 28), (92, 20), (136, 46), (132, 92), (84, 116), (36, 106)], [(34, 60), (62, 40), (104, 38)], ((112, 80), (145, 111))),
+            ([(20, 52), (66, 22), (124, 34), (142, 78), (104, 112), (48, 104)], [(40, 78), (76, 88), (116, 80)], ((44, 50), (19, 27))),
+            ([(30, 36), (84, 18), (130, 52), (120, 104), (70, 122), (24, 88)], [(50, 46), (60, 74), (50, 98)], None))):
+        c = Canvas(164, 136, i + 3)
+        if bone:
+            c.line(bone, INK, 22)
+            c.line(bone, BONE, 14)
+            for dx, dy in ((6, -6), (-6, 6)):
+                c.dot(bone[1][0] + dx * 0.9, bone[1][1] + dy * 0.9, 8, BONE)
+        line = c.shape(outline, "a8483f", INK, 5)
+        c.only_inside(line, lambda d: [d.shape([(x + 6, y + 26) for x, y in outline], "7c2f2e"), d.stroke(fat, "eab9a0", 10)])
+        c.save(f"Items/meat_{i + 1}")
 
 
 def stones():
@@ -254,6 +292,8 @@ def stones():
 
 items()
 food()
+dead()
+meat()
 stones()
 enemy_things()
 icons()

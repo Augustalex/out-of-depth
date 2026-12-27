@@ -5,10 +5,12 @@ using UnityEngine;
 
 namespace LightSnack.Items
 {
-    /// <summary>An item on its way out of the stomach and into somebody's face.</summary>
+    /// <summary>An item on its way out of the mouth and into somebody's face.</summary>
     public sealed class Projectile : MonoBehaviour
     {
-        const float Drag = 0.9f;
+        internal const float Drag = 0.9f;
+        /// <summary>How fast it starts to sink: things that go off, and needles.</summary>
+        internal const float HeavyFall = 5f, LightFall = 1.5f;
         const float Lifetime = 2.6f;
         const float BlastRadius = 7.5f;
 
@@ -51,7 +53,7 @@ namespace LightSnack.Items
             }
 
             velocity *= Mathf.Exp(-Drag * Time.fixedDeltaTime);
-            velocity += Vector2.down * ((kind.Fuse > 0f ? 5f : 1.5f) * Time.fixedDeltaTime);
+            velocity += Vector2.down * ((kind.Fuse > 0f ? HeavyFall : LightFall) * Time.fixedDeltaTime);
             if (kind.Pierces) transform.right = velocity;
             else transform.Rotate(0f, 0f, -velocity.x * 25f * Time.fixedDeltaTime);
 

@@ -205,14 +205,38 @@ def berrybush(seed, width=360, height=380):
     return c
 
 
-def berry():
+def berry(bites=0):
+    """Whole, or with up to three bites taken out of it."""
     c = Canvas(120, 130, 3)
     c.dot(60, 72, 50, "c9772e")
     c.dot(60, 69, 47, "f2b13c")
     c.shape([(30, 60), (46, 34), (76, 30), (94, 52), (78, 66), (48, 72)], "ffdf7a")
     c.dot(45, 52, 9, "fff8dc", 12)
-    c.shape([(60, 30), (34, 20, 1), (54, 16), (60, 2, 1), (68, 16), (88, 20, 1)], "5f7046")
+    # From below, so that the last piece hangs from its stalk. The flesh inside is paler than the skin.
+    marks = [[(106, 92, 22), (86, 112, 23), (110, 66, 16)], [(16, 96, 23), (40, 114, 24), (62, 106, 20)],
+             [(90, 72, 24), (66, 90, 22), (24, 72, 17)]][:bites]
+    for x, y, size in sum(marks, []):
+        c.only_inside(circle(60, 72, 50), lambda d: d.dot(x, y, size + 6, "ffe9b0"))
+    for x, y, size in sum(marks, []):
+        c.erase(circle(x, y, size), smooth=False)
+    berry_cap(c)
     return c
+
+
+def berry_cap(c, colour="5f7046"):
+    c.shape([(60, 30), (34, 20, 1), (54, 16), (60, 2, 1), (68, 16), (88, 20, 1)], colour)
+
+
+def berry_gone():
+    """Only a dry cap on the stalk is left."""
+    c = Canvas(120, 130, 3)
+    c.stroke([(60, 24), (58, 36), (62, 46)], "7a6a4c", 6)
+    berry_cap(c, "6f6549")
+    return c
+
+
+def circle(x, y, size):
+    return [(x + np.cos(a) * size, y + np.sin(a) * size) for a in np.linspace(0, 2 * np.pi, 40)[:-1]]
 
 
 for i, picture in enumerate([grass(1), grass(2, 260, 180, 50), grass(3, 380, 150, 70, ["4d5a3c", "667a45", "7c8f4c"])]):
@@ -237,3 +261,6 @@ anemone(91, "c96a72").save("Plants/anemone_1")
 anemone(93, "d8a860").save("Plants/anemone_2")
 berrybush(101).save("Plants/berrybush")
 berry().save("Items/berry")
+for i in (1, 2, 3):
+    berry(i).save(f"Items/berry_bitten_{i}")
+berry_gone().save("Items/berry_gone")

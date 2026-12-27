@@ -293,7 +293,7 @@ namespace LightSnack.Bosses
             {
                 ColonyFish fish = ColonyFish.All[i];
                 if (fish.IsGone || fish.Vitals.Side != Side.Colony || Vector2.Distance(fish.Position, mouth) > reach) continue;
-                if (fish.Species.Role == Role.Tank)
+                if (!fish.Species.IsMouthful)
                 {
                     fish.Vitals.TakeHit(8f, Vitals, place);
                     gulp = Time.time + 0.1f;
@@ -364,6 +364,8 @@ namespace LightSnack.Bosses
         /// <returns>Whether it changed sides.</returns>
         bool Tempt(ColonyFish fish)
         {
+            // They know what it did to them.
+            if (fish.IsFamily) return false;
             float distance = Vector2.Distance(fish.Position, place);
             if (distance > LightRange * shine || !Map.CanSee(place, fish.Position, 0f)) return false;
             if (Colony.Light.Covers(fish.Position))

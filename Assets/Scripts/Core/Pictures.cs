@@ -8,7 +8,14 @@ namespace LightSnack
         public static SpriteRenderer Add(Transform parent, Sprite picture, Vector2 place, float size, int order,
             string material = "Water Sprite", string layer = "Characters")
         {
-            var drawn = new GameObject(picture.name).AddComponent<SpriteRenderer>();
+            return Dress(new GameObject(picture.name), parent, picture, place, size, order, material, layer);
+        }
+
+        /// <summary>Turns something that is already there into a picture.</summary>
+        public static SpriteRenderer Dress(GameObject thing, Transform parent, Sprite picture, Vector2 place, float size, int order,
+            string material = "Water Sprite", string layer = "Characters")
+        {
+            var drawn = thing.AddComponent<SpriteRenderer>();
             drawn.transform.SetParent(parent, false);
             drawn.transform.position = place;
             drawn.transform.localScale = Vector3.one * size;

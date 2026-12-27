@@ -71,6 +71,31 @@ namespace LightSnack.Colonies
             }
         }
 
+        /// <summary>Small bits of food that fly into somebody's mouth.</summary>
+        public static void Morsels(Vector2 place, ColonyFish eater, Color colour, int count, string material = "Water Sprite")
+        {
+            for (int i = 0; i < count; i++)
+            {
+                SpriteRenderer bit = Pictures.Add(null, "dot", place + Random.insideUnitCircle * 0.3f, Random.Range(0.1f, 0.2f), 30, material);
+                bit.color = colour;
+                bit.gameObject.AddComponent<Runner>().StartCoroutine(Fly(bit.transform));
+            }
+
+            IEnumerator Fly(Transform bit)
+            {
+                Vector2 start = bit.position, burst = Random.insideUnitCircle * 0.9f;
+                Vector3 size = bit.localScale;
+                float time = Random.Range(0.22f, 0.45f);
+                for (float t = 0f; t < 1f && eater != null; t += Time.deltaTime / time)
+                {
+                    bit.position = Vector2.Lerp(start, eater.MouthPlace, t * t) + burst * Mathf.Sin(t * Mathf.PI);
+                    bit.localScale = size * (1f - 0.5f * t);
+                    yield return null;
+                }
+                Object.Destroy(bit.gameObject);
+            }
+        }
+
         /// <summary>A flash of light in the water.</summary>
         public static void Flash(Vector2 place, Color colour, float strength, float range, float time)
         {

@@ -26,6 +26,7 @@ namespace LightSnack.Bosses
         Transform[] fins;
         Transform[] pupils;
         SpriteRenderer lids;
+        SpriteRenderer shutEye;
         LineRenderer cord;
         float openness;
         bool isOpen;
@@ -47,6 +48,8 @@ namespace LightSnack.Bosses
         public Vector2 Look { get; set; }
         public WaterLamp Lamp { get; private set; }
         public SpriteRenderer BulbPicture { get; private set; }
+        /// <summary>The picture of its body with the mouth shut.</summary>
+        public SpriteRenderer Skin { get; private set; }
         /// <summary>Follows the head, for crowns and scars.</summary>
         public Transform Body => pivot;
         public Vector2 MouthPlace => pivot.TransformPoint(new Vector3(1.9f, -0.2f));
@@ -80,7 +83,7 @@ namespace LightSnack.Bosses
             line.transform.localRotation = Quaternion.Euler(0f, 0f, LineSlope);
 
             pupils = new Transform[2];
-            Part("angler_body_2", closed, Vector2.zero, 2, tint);
+            Skin = Part("angler_body_2", closed, Vector2.zero, 2, tint);
             Part("angler_pattern_mouth_closed", closed, Vector2.zero, 3, tint);
             Part("angler_teeth_2", closed, Vector2.zero, 12, Color.white);
             pupils[0] = Eye(closed);
@@ -116,7 +119,8 @@ namespace LightSnack.Bosses
 
             Transform Eye(Transform side)
             {
-                Part("angler_eye_3", side, Vector2.zero, 6, Color.white);
+                SpriteRenderer eye = Part("angler_eye_3", side, Vector2.zero, 6, Color.white);
+                if (side == closed) shutEye = eye;
                 return Part("angler_pupil", side, new Vector2(0f, 0.486f), 7, Color.white).transform;
             }
 
@@ -138,6 +142,20 @@ namespace LightSnack.Bosses
 
         /// <summary>Squashes it for a moment, as when something hits it.</summary>
         public void Flinch(float strength) => squashSpeed += strength;
+
+        /// <summary>Its mouth shuts, its light goes out and its eyes turn to crosses.</summary>
+        public void Die()
+        {
+            Mouth = openness = Pitch = Effort = 0f;
+            isOpen = false;
+            open.gameObject.SetActive(false);
+            closed.gameObject.SetActive(true);
+            pupils[0].gameObject.SetActive(false);
+            SetLids(false);
+            Lamp.enabled = false;
+            BulbPicture.color *= 0.35f;
+            Carcass.CrossOut(shutEye);
+        }
 
         void Settle(float deltaTime)
         {
@@ -183,7 +201,8 @@ namespace LightSnack.Bosses
         void Dangle(float deltaTime)
         {
             Vector2 tip = pivot.TransformPoint(new Vector3(2.08f, 2.798f));
-            float length = 1.15f * size;
+            float shown = Mathf.Abs(transform.lossyScale.y);
+            float length = 1.15f * shown;
             for (float left = Mathf.Min(deltaTime, 0.05f); left > 0f; left -= 0.01f)
             {
                 float step = Mathf.Min(left, 0.01f);
@@ -198,7 +217,7 @@ namespace LightSnack.Bosses
             for (int i = 0; i < 6; i++)
             {
                 float t = i / 5f;
-                cord.SetPosition(i, Vector2.Lerp(tip, bulbPlace, t) + Vector2.up * (Mathf.Sin(t * Mathf.PI) * 0.12f * size));
+                cord.SetPosition(i, Vector2.Lerp(tip, bulbPlace, t) + Vector2.up * (Mathf.Sin(t * Mathf.PI) * 0.12f * shown));
             }
         }
     }

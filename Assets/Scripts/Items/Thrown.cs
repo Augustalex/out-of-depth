@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LightSnack.Items
 {
     /// <summary>
-    /// Something that was spat out. While it is fast it hurts the first enemy it hits, stuns wild fish, and passes
+    /// Something that was spat out. While it is fast it hurts the first one it hits, stuns wild fish that live through it, and passes
     /// friends and the one who spat it.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
@@ -87,8 +87,9 @@ namespace LightSnack.Items
         void Strike(Vitals target)
         {
             Vector2 velocity = body.linearVelocity;
-            if (target.Side == Side.Wild) target.GetComponent<ColonyFish>().Stun(StunTime, velocity * (isPebble ? 0.25f : 0.05f));
-            else target.TakeHit(shot.Damage, Colony.Current.LeaderVitals, body.position - velocity);
+            bool isWild = target.Side == Side.Wild;
+            target.TakeHit(shot.Damage, Colony.Current.LeaderVitals, body.position - velocity);
+            if (isWild && !target.IsDead) target.GetComponent<ColonyFish>().Stun(StunTime, velocity * (isPebble ? 0.25f : 0.05f));
 
             float strength = Mathf.InverseLerp(LeastSpeed, 30f, velocity.magnitude);
             if (isPebble)

@@ -8,21 +8,34 @@ using UnityEngine.UI;
 namespace LightSnack
 {
     /// <summary>
-    /// Everything drawn on top of the water: who is watching, who follows, what is in the stomach, thoughts, prompts,
+    /// Everything drawn on top of the water: who is watching, who follows, which weapons there are, thoughts, prompts,
     /// messages and the health of bosses.
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
         static readonly Color Chalk = new(0.914f, 0.847f, 0.827f);
-        static readonly Color Coral = new(0.86f, 0.42f, 0.34f);
-        static readonly Color Gold = new(1f, 0.84f, 0.5f);
+        internal static readonly Color Coral = new(0.86f, 0.42f, 0.34f);
+        internal static readonly Color Gold = new(1f, 0.84f, 0.5f);
         static readonly Color Cool = new(0.55f, 0.85f, 1f);
 
         readonly List<Image> marks = new();
-        readonly List<Image> slots = new();
-        readonly List<Image> slotItems = new();
+        readonly List<Slot> slots = new();
         const float BossBarWidth = 710f;
         const float PickUpHintRange = 5f;
+        const float FoodRange = 17f;
+        const float SlotSpacing = 96f;
+        static readonly Vector2 SlotPlace = new(200f, 66f);
+
+        /// <summary>One kind of weapon.</summary>
+        sealed class Slot
+        {
+            public ItemKind Kind;
+            public Image Back;
+            public Image Ring;
+            public Image Picture;
+            public Lettering Count;
+            public Lettering Number;
+        }
 
         readonly Queue<(string text, Color colour)> messages = new();
         readonly Dictionary<Role, (Image icon, Lettering count)> counts = new();
@@ -53,7 +66,7 @@ namespace LightSnack
         Image shade;
         float messageAge = 99f;
         float messageTime;
-        float itemNameUntil;
+        float slotPop;
         float eyeShock;
         string promptText;
         Vector2 promptPlace;
@@ -104,13 +117,17 @@ namespace LightSnack
             AddCount(Role.Fighter, "icon_bite", 1);
             AddCount(Role.Worker, "icon_leaf", 2);
 
-            for (int i = 0; i < Stomach.Room; i++)
-            {
-                float x = 200f + (i - (Stomach.Room - 1) * 0.5f) * 74f;
-                slots.Add(AddImage(bar, "slot", new Vector2(0.5f, 0f), new Vector2(x, 62f), 70f, Chalk));
-                slotItems.Add(AddImage(bar, "slot", new Vector2(0.5f, 0f), new Vector2(x, 62f), 48f, Color.white));
-            }
-            itemName = AddText(bar, 20f, Chalk, new Vector2(0.5f, 0f), new Vector2(200f, 122f));
+            AddCount(Role.Family, "icon_heart", 3);
+
+            var bottom = new Vector2(0.5f, 0f);
+            // Dark behind, so that they can be seen over anything.
+            foreach (ItemKind kind in ItemKind.All)
+                slots.Add(new Slot
+                {
+                    Kind = kind, Back = AddImage(bar, "dot", bottom, SlotPlace, 72f, new Color(0.03f, 0.06f, 0.09f, 0.6f)), Ring = AddImage(bar, "slot", bottom, SlotPlace, 72f, Chalk), Picture = AddImage(bar, kind.Picture, bottom, SlotPlace, 46f, Color.white),
+                    Count = AddText(bar, 22f, Chalk, bottom, SlotPlace), Number = AddText(bar, 17f, Chalk, bottom, SlotPlace),
+                });
+            itemName = AddText(bar, 19f, Chalk, bottom, SlotPlace + new Vector2(0f, 66f));
             message = AddText(transform, 34f, Chalk, new Vector2(0.5f, 1f), new Vector2(0f, -190f));
             hint = AddText(transform, 27f, Chalk, new Vector2(0.5f, 0f), new Vector2(0f, 206f));
             prompt = AddText(transform, 22f, Chalk, new Vector2(0f, 0f), Vector2.zero);
@@ -138,19 +155,20 @@ namespace LightSnack
             shade.sprite = null;
             MapView.Stretch(shade.rectTransform);
             ShowBoss(null, "");
-            ShowItems();
         }
 
         Transform markLayer;
 
         public void Listen(Colony colony, Stomach stomach)
         {
-            stomach.Changed += () =>
+            stomach.Changed += () => slotPop = Mathf.Max(slotPop, 0.4f);
+            stomach.Browsed += () =>
             {
-                ShowItems();
-                itemNameUntil = Time.time + 2.2f;
+                slotPop = 1f;
+                if (stomach.Kinds == 1) Say($"you only have {stomach.Selected.Title}", 1.4f);
             };
-            stomach.Refused += () => Say(stomach.IsFull ? "stomach is full" : "nothing to spit", 1.4f);
+            stomach.Refused += () => Say("nothing to spit", 1.4f);
+            BerryPatch.Emptied += OnEmptied;
             colony.Lost += (fish, byItself) =>
             {
                 if (!byItself || fish.Species.Role == Role.Bait) return;
@@ -164,6 +182,11 @@ namespace LightSnack
                 Say(count == 1 ? "somebody saw that" : count + " fish saw that", 2.2f, Coral);
             };
             colony.Reputation.Unseen += () => Say("nobody saw", 1.6f);
+        }
+
+        void OnEmptied(BerryPatch patch)
+        {
+            if (Vector2.Distance(patch.Middle, Colony.Current.LeaderPosition) < FoodRange * 1.5f) Say("nothing left to eat here. it grows back, slowly", 3f);
         }
 
         // ---- Building blocks ----
@@ -309,6 +332,7 @@ namespace LightSnack
                 bool isMap = MapView.Current.IsMap;
                 ShowReputation(colony);
                 ShowCounts(colony);
+                ShowItems();
                 if (isMap) MarkMap(colony);
                 else MarkWater(colony);
             }
@@ -327,7 +351,6 @@ namespace LightSnack
             hint.color = new Color(Chalk.r, Chalk.g, Chalk.b, hintText == null ? Mathf.Clamp01(1f - hintAge * 3f) : 1f);
             hint.enabled = hint.color.a > 0f && !IsQuiet;
             ShowBossHealth();
-            itemName.enabled = Time.time < itemNameUntil;
         }
 
         void ShowReputation(Colony colony)
@@ -346,26 +369,49 @@ namespace LightSnack
             {
                 int number = colony.Count(role) + (role == Role.Worker ? colony.Count(Role.Bait) : 0);
                 count.Text = number.ToString();
-                icon.color = count.color = new Color(Chalk.r, Chalk.g, Chalk.b, number > 0 ? 1f : 0.3f);
+                Color colour = role == Role.Family ? Gold : Chalk;
+                icon.color = count.color = new Color(colour.r, colour.g, colour.b, number > 0 ? 1f : role == Role.Family ? 0f : 0.3f);
             }
         }
 
+        /// <summary>Only the kinds that the player has, always in the same order, with the one that is ready in gold.</summary>
         void ShowItems()
         {
             Stomach stomach = Stomach.Current;
-            int held = stomach == null ? 0 : stomach.Items.Count;
-            for (int i = 0; i < slots.Count; i++)
+            slotPop = Mathf.MoveTowards(slotPop, 0f, Time.deltaTime * 3.5f);
+            float x = SlotPlace.x - (stomach.Kinds - 1) * 0.5f * SlotSpacing;
+            foreach (Slot slot in slots)
             {
-                bool isHeld = i < held, isReady = isHeld && i == stomach.Selected;
-                slots[i].enabled = held > 0;
-                slots[i].color = isReady ? Gold : new Color(Chalk.r, Chalk.g, Chalk.b, isHeld ? 0.5f : 0.14f);
-                slots[i].rectTransform.localScale = Vector3.one * (isReady ? 1.16f : 1f);
-                slotItems[i].enabled = isHeld;
+                int count = stomach.Count(slot.Kind);
+                bool isReady = slot.Kind == stomach.Selected, isHeld = count > 0;
+                slot.Back.enabled = slot.Ring.enabled = slot.Picture.enabled = slot.Count.enabled = isHeld;
+                slot.Number.enabled = isHeld && stomach.Kinds > 1 && !Controls.UsesGamepad;
                 if (!isHeld) continue;
-                slotItems[i].sprite = GameContent.Get<Sprite>(stomach.Items[i].Picture);
-                slotItems[i].rectTransform.localScale = Vector3.one * (isReady ? 1.16f : 0.9f);
+
+                float size = isReady ? 1.18f + 0.35f * slotPop : 0.88f;
+                Color colour = isReady ? Gold : new Color(Chalk.r, Chalk.g, Chalk.b, 0.45f);
+                Place(slot.Back, Vector2.zero);
+                Place(slot.Ring, Vector2.zero);
+                Place(slot.Picture, Vector2.zero);
+                Place(slot.Count, new Vector2(34f, -24f));
+                Place(slot.Number, new Vector2(-34f, 27f));
+                slot.Ring.color = colour;
+                slot.Picture.color = new Color(1f, 1f, 1f, isReady ? 1f : 0.7f);
+                slot.Count.color = slot.Number.color = isReady ? Gold : Chalk;
+                slot.Count.Text = count.ToString();
+                slot.Number.Text = slot.Kind.Number.ToString();
+                x += SlotSpacing;
+
+                void Place(Graphic part, Vector2 offset)
+                {
+                    part.rectTransform.anchoredPosition = new Vector2(x, SlotPlace.y) + offset;
+                    part.rectTransform.localScale = Vector3.one * size;
+                }
             }
-            if (held > 0) itemName.Text = stomach.Items[stomach.Selected].Title;
+            itemName.enabled = stomach.Selected != null;
+            if (!itemName.enabled) return;
+            string next = stomach.Kinds > 1 ? $"   {Controls.Name("browse")}: next" : "";
+            itemName.Text = $"{Controls.Name("spit")}: spit {stomach.Selected.Title}{next}";
         }
 
         void MarkWater(Colony colony)
@@ -406,19 +452,30 @@ namespace LightSnack
             }
             foreach (Camp camp in Camp.All)
                 if (camp.Pole.Part < 0.99f) ShowHealth(camp.Pole, scale);
+            MarkFood(colony, scale);
             MarkMouth(colony, scale);
         }
 
-        /// <summary>The pebbles left in the mouth, or what could be picked up.</summary>
+        /// <summary>How much there is left to eat at the closest berries.</summary>
+        void MarkFood(Colony colony, float scale)
+        {
+            if (BerryPatch.Nearest(colony.LeaderPosition, FoodRange, isEmptyToo: true) is not { } patch) return;
+            Vector2 below = patch.Ground + Vector2.down * 1.5f;
+            float near = Mathf.Clamp01((FoodRange - Vector2.Distance(patch.Middle, colony.LeaderPosition)) / 3f);
+            Color faint = new(Chalk.r, Chalk.g, Chalk.b, 0.3f * near), full = new(Gold.r, Gold.g, Gold.b, near);
+            Mark("slot", below, 66f * scale, faint);
+            Image ring = Mark("slot", below, 66f * scale, full);
+            ring.type = Image.Type.Filled;
+            ring.fillMethod = Image.FillMethod.Radial360;
+            ring.fillOrigin = (int)Image.Origin360.Top;
+            ring.fillAmount = patch.FoodLeft;
+            Mark("icon_berry", below, 40f * scale, patch.HasFood ? full : new Color(0.6f, 0.6f, 0.6f, 0.5f * near));
+        }
+
+        /// <summary>Bones that could be picked up.</summary>
         void MarkMouth(Colony colony, float scale)
         {
             var mouth = colony.Player.GetComponent<PlayerMouth>();
-            if (mouth.IsLoaded)
-            {
-                for (int i = 0; i < mouth.Pebbles; i++)
-                    Mark("item_pebble", colony.LeaderPosition + Vector2.up * 2.6f, 34f * scale, Color.white, new Vector2((i - (mouth.Pebbles - 1) * 0.5f) * 26f * scale, 0f));
-                return;
-            }
             if (mouth.State is not (MouthState.Closed or MouthState.Open)) return;
             foreach (Spittable thing in Spittable.Loose)
             {
@@ -514,6 +571,7 @@ namespace LightSnack
 
         void OnDestroy()
         {
+            BerryPatch.Emptied -= OnEmptied;
             if (Current == this) Current = null;
         }
     }

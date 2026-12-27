@@ -190,7 +190,7 @@ namespace LightSnack.Bosses
             yield return new WaitForSecondsRealtime(0.55f);
             Time.timeScale = 1f;
             yield return Die();
-            Crumb.Scatter(transform.position, 24, transform.parent);
+            Meat.Scatter(transform.position, 12, transform.parent);
             Sounds.Play("conquered", 0.9f);
             Gate.OpenAll();
             Defeated?.Invoke(this);

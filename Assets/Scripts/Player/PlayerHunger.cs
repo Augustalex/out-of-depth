@@ -40,7 +40,8 @@ namespace LightSnack
 
         void OnAte(Edible food)
         {
-            if (food.TryGetComponent(out ColonyFish fish)) Hunger += fish.Species.Nutrition;
+            if (food.TryGetComponent(out Meat meat)) Hunger += meat.Nutrition;
+            else if (food.TryGetComponent(out ColonyFish fish)) Hunger += fish.Species.Nutrition;
             else if (food.CompareTag("Fish")) Hunger += fishNutrition;
         }
     }

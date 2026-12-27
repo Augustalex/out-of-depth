@@ -51,6 +51,8 @@ tunnel 11 588 134 614 126 628 124
 room 660 120 46 62
 box 628 84 692 130
 tunnel 13 664 70 672 40 668 8
+# Where one of the family is locked in
+room 681 32 25 18
 
 start 36 256
 exit 669 22
@@ -105,6 +107,7 @@ big 536 172
 boulder 606 128 7 8
 gate 668 56 8
 boss 660 120 jelly
+cage 684 32 1
 
 # More to eat along the way
 berries 24 242 2

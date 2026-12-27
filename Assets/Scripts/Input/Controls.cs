@@ -51,6 +51,11 @@ namespace LightSnack
                 Key = "Q", Pad = "LB", Paths = new[] { "<Keyboard>/tab", "<Keyboard>/q", "<Gamepad>/leftShoulder", "<Gamepad>/dpad/right" },
             },
             ["browse back"] = new() { Paths = new[] { "<Gamepad>/dpad/left" } },
+            ["weapon 1"] = new() { Paths = new[] { "<Keyboard>/1" } },
+            ["weapon 2"] = new() { Paths = new[] { "<Keyboard>/2" } },
+            ["weapon 3"] = new() { Paths = new[] { "<Keyboard>/3" } },
+            ["weapon 4"] = new() { Paths = new[] { "<Keyboard>/4" } },
+            ["weapon 5"] = new() { Paths = new[] { "<Keyboard>/5" } },
             ["ram"] = new() { Key = "E", Pad = "Y", Paths = new[] { "<Keyboard>/e", "<Gamepad>/buttonNorth" } },
             ["map"] = new() { Key = "M", Pad = "SELECT", Paths = new[] { "<Keyboard>/m", "<Gamepad>/select" } },
             ["happy"] = new() { Key = "H", Pad = "DOWN", Paths = new[] { "<Keyboard>/h", "<Gamepad>/dpad/down" } },
@@ -58,6 +63,7 @@ namespace LightSnack
 
         readonly List<GameButton> steering = new();
         readonly List<GameButton> others = new();
+        readonly GameButton[] weapons = new GameButton[5];
         readonly KeyPair horizontal;
         readonly KeyPair vertical;
 
@@ -73,6 +79,7 @@ namespace LightSnack
             Spit = Add("spit", others);
             Browse = Add("browse", others);
             BrowseBack = Add("browse back", others);
+            for (int i = 0; i < weapons.Length; i++) weapons[i] = Add($"weapon {i + 1}", others);
             Ram = Add("ram", others);
             Map = Add("map", others);
             Happy = Add("happy", others);
@@ -86,6 +93,8 @@ namespace LightSnack
         public GameButton Spit { get; }
         public GameButton Browse { get; }
         public GameButton BrowseBack { get; }
+        /// <summary>One for each kind of weapon.</summary>
+        public IReadOnlyList<GameButton> Weapons => weapons;
         public GameButton Ram { get; }
         public GameButton Map { get; }
         public GameButton Happy { get; }

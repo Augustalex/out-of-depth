@@ -25,16 +25,18 @@ namespace LightSnack
 
     /// <summary>
     /// The player's mouth. Hold the button to open it and let go to bite. Food is sucked in, chewed and swallowed, and
-    /// its bones are left. Loose bones and pebbles are only picked up. With something like that in the mouth, holding the
-    /// button aims and letting go spits, and nothing else can be eaten until it is empty.
+    /// its bones are left between the lips. Loose bones can be picked up in the same way. With bones in the mouth, holding
+    /// the button aims and letting go spits, and nothing else can be eaten until they are gone. Weapons take no such room:
+    /// see <see cref="Stomach"/>.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class PlayerMouth : MonoBehaviour
     {
         /// <summary>How close an enemy must be for the mouth to leave followers alone.</summary>
         const float FightRange = 9f;
-        /// <summary>How far beyond the lips loose things are drawn in, and picked up.</summary>
-        const float Suction = 2f, PickUpReach = 0.5f;
+        /// <summary>How far beyond the lips loose bones and the dead are drawn in.</summary>
+        const float Suction = 2f;
+        const float SipTime = 0.16f, SipOpening = 0.55f;
 
         [SerializeField, Tooltip("Food inside this circle is caught by a bite")] CircleCollider2D mouthCollider;
         [SerializeField] PlayerMouthRig rig;
@@ -70,6 +72,7 @@ namespace LightSnack
         int chewsDone;
         EatingSounds meal = EatingSounds.Small;
         bool isFullPower;
+        float sipUntil;
 
         /// <summary>Raised for each thing swallowed, just before it is destroyed.</summary>
         public event Action<Edible> Ate;
@@ -132,9 +135,20 @@ namespace LightSnack
             else if (State == MouthState.Aiming) Enter(MouthState.Loaded);
         }
 
-        /// <summary>Has bones or pebbles in it, ready to be spat out.</summary>
+        /// <summary>Has bones in it, ready to be spat out.</summary>
         public bool IsLoaded => State is MouthState.Loaded or MouthState.Aiming;
-        public int Pebbles => load.Pebbles;
+        /// <summary>Not in the middle of a meal.</summary>
+        public bool CanSpit => State is MouthState.Closed or MouthState.Open || IsLoaded;
+        /// <summary>Where things leave it.</summary>
+        public Vector2 LipsPlace => (Vector2)rig.Lips.position + Forward * 0.6f;
+        /// <summary>Where nobody can see what it keeps.</summary>
+        public Vector2 Throat => (Vector2)rig.Lips.position - Forward * 1.1f;
+        /// <summary>Set to fill the cheeks, for spitting a weapon. From 0 to 1.</summary>
+        public float Bracing { get; set; }
+
+        /// <summary>Opens a little for a moment, to slurp something in.</summary>
+        public void Sip() => sipUntil = Time.time + SipTime;
+
         /// <summary>How hard it would spit now, from 0 to 1. Quick at first.</summary>
         public float Power
         {
@@ -146,21 +160,19 @@ namespace LightSnack
             }
         }
 
-        /// <summary>Spits out what it holds without aiming for long.</summary>
-        public void SpitQuickly()
+        /// <summary>Spits out its bones without waiting for the button.</summary>
+        public void SpitBones(float power)
         {
-            if (IsLoaded) Spit(Mathf.Max(Power, 0.4f));
+            if (IsLoaded) Spit(power);
         }
 
-        /// <summary>Coughs something up from the stomach. Returns where it leaves the lips, or null if the mouth is busy.</summary>
-        public Vector2? Cough()
+        /// <summary>Opens up for a weapon on its way out.</summary>
+        public void Cough()
         {
-            if (State is not (MouthState.Closed or MouthState.Open)) return null;
             Enter(MouthState.Spitting);
             squisher.TriggerSquish(FishSquisher.SquishActionType.Attack);
-            // Stored items are small, regardless of the previous meal.
+            // Weapons are small, regardless of the previous meal.
             sounds.PlaySpitSound(EatingSounds.Small);
-            return (Vector2)rig.Lips.position + Forward * 0.6f;
         }
 
         /// <summary>
@@ -170,14 +182,14 @@ namespace LightSnack
         {
             Physics2D.OverlapCircle(MouthPosition, MouthRadius, ContactFilter2D.noFilter, hits);
             bool sparesFriends = EnemyWithin(FightRange) != null;
-            // Followers are always around, also when it reaches for a pebble.
-            sparesFriends |= MouthLoad.IsAnythingAt(MouthPosition, MouthRadius + PickUpReach);
+            bool sparesFamily = HasOtherFood();
             float longest = 0f;
             bool hasBroken = false;
             foreach (Collider2D hit in hits)
             {
                 var food = hit.GetComponentInParent<Edible>();
                 if (food == null || sparesFriends && food.TryGetComponent(out Vitals eaten) && eaten.Side == Side.Colony) continue;
+                if (sparesFamily && IsFamily(food)) continue;
                 float length = food.Length;
                 if (!food.TryTake()) continue;
                 if (food.BreaksWhenBitten)
@@ -204,7 +216,7 @@ namespace LightSnack
                 sounds.PlayGulpSound(meal);
                 return;
             }
-            if (!hasBroken && !Nip() && load.TryTake(MouthPosition, MouthRadius + PickUpReach, rig.Lips))
+            if (!hasBroken && !Nip() && load.TryTake(MouthPosition, MouthRadius, rig.Lips))
             {
                 meal = EatingSounds.Small;
                 Enter(MouthState.Gulping);
@@ -214,6 +226,16 @@ namespace LightSnack
             Snap(MouthState.Closed);
             sounds.PlayMouthClose();
         }
+
+        /// <summary>Nobody means to bite the family when there is something else in the mouth.</summary>
+        bool HasOtherFood()
+        {
+            foreach (Collider2D hit in hits)
+                if (hit.GetComponentInParent<Edible>() is { } food && !IsFamily(food)) return true;
+            return false;
+        }
+
+        static bool IsFamily(Edible food) => food.TryGetComponent(out ColonyFish fish) && fish.IsFamily && !fish.IsDead && !fish.IsAngry;
 
         /// <summary>Hurts an enemy that is too big to swallow. Returns whether there was one.</summary>
         bool Nip()
@@ -295,15 +317,21 @@ namespace LightSnack
                     Aim();
                     break;
                 case MouthState.Spitting when stateTime >= spitTime:
-                    // Holding on after spitting opens up for the next bite, or aims the next pebble.
-                    Enter(!load.IsEmpty ? MouthState.Loaded : isHeld ? MouthState.Open : MouthState.Closed);
+                    // Holding on after spitting opens up for the next bite.
+                    Enter(isHeld ? MouthState.Open : MouthState.Closed);
+                    break;
+                case MouthState.Closed:
+                    rig.Target = Time.time < sipUntil ? SipOpening : 0f;
+                    rig.CheekTarget = Bracing > 0f ? Mathf.Lerp(0.3f, 1.05f, Bracing) : 0f;
                     break;
             }
         }
 
         void FixedUpdate()
         {
-            if (IsOpen) MouthLoad.Attract(MouthPosition, body.linearVelocity, MouthRadius + Suction);
+            if (!IsOpen) return;
+            MouthLoad.Attract(MouthPosition, body.linearVelocity, MouthRadius + Suction);
+            Carcass.Attract(MouthPosition, MouthRadius + Suction * 0.5f);
         }
 
         // After the fish has moved and the jaw has been posed.
@@ -403,7 +431,7 @@ namespace LightSnack
             load.Tuck(rig);
             Snap(MouthState.Loaded);
             rig.PuffCheeks(7f);
-            Sounds.Play("tick", 0.5f, load.IsPebbleNext ? 0.6f : 0.9f);
+            Sounds.Play("tick", 0.5f, 0.9f);
         }
 
         /// <summary>Fills its cheeks, and shows where it would hit.</summary>
@@ -414,7 +442,7 @@ namespace LightSnack
             rig.CheekTarget = Mathf.Lerp(0.5f, 1.15f, power) + (power >= 1f ? 0.12f * Mathf.Sin(Time.time * 50f) : 0f);
             if (power >= 1f && !isFullPower) Sounds.Play("tick", 0.45f, 1.5f);
             isFullPower = power >= 1f;
-            Shot shot = Shot.For(load.IsPebbleNext, power);
+            Shot shot = Shot.Bones(power);
             Vector2 aim = SpitAim.Direction(player, rig.Lips.position, shot.Speed, true);
             SpitAim.Draw(rig.Lips.position, aim * shot.Speed + body.linearVelocity * 0.4f, shot, power);
         }
@@ -422,7 +450,7 @@ namespace LightSnack
         void Spit(float power)
         {
             isFullPower = false;
-            Shot shot = Shot.For(load.IsPebbleNext, power);
+            Shot shot = Shot.Bones(power);
             Vector2 lips = rig.Lips.position;
             Vector2 aim = SpitAim.Direction(player, lips, shot.Speed, true);
             load.Launch(shot, lips, aim, body);
