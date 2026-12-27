@@ -7,6 +7,8 @@ namespace LightSnack
     /// <summary>The bones between the player's lips: of what it ate, and loose ones that it picked up.</summary>
     public sealed class MouthLoad
     {
+        /// <summary>How much of the player's own speed goes into what it spits.</summary>
+        public const float CarriedSpeed = 0.4f;
         const int MostBones = 8;
         const float SuctionSpeed = 8f;
 
@@ -115,7 +117,7 @@ namespace LightSnack
         }
 
         static Vector2 Stray(Vector2 aim, Shot shot, Rigidbody2D by) =>
-            by.linearVelocity * 0.6f + (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-shot.Spread, shot.Spread)) * aim) * (shot.Speed * Random.Range(0.85f, 1.1f));
+            by.linearVelocity * CarriedSpeed + (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-shot.Spread, shot.Spread)) * aim) * (shot.Speed * Random.Range(0.85f, 1.1f));
 
         static void Launch(Held held, Vector2 from, Vector2 velocity, Shot shot, Rigidbody2D by)
         {

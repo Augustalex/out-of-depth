@@ -1,62 +1,70 @@
 using System.Collections;
+using LightSnack.Bosses;
+using LightSnack.Colonies;
+using LightSnack.Levels;
 using UnityEngine;
 
 namespace LightSnack
 {
     /// <summary>
-    /// Between levels: the player and the family swim through open water, down and away, while the name of the next
-    /// place is written across the view.
+    /// Between levels: out of one tunnel, down through wide water, and into the next. The place is a small level of its
+    /// own, which the player swims through by itself with its family while the name of what comes next is written.
     /// </summary>
     public sealed class Journey : MonoBehaviour
     {
-        const float Length = 17f;
         const float SkipAfter = 1.5f;
+        const float FadeTime = 1.1f;
+        /// <summary>Goes on even if something is in the way (seconds).</summary>
+        const float Longest = 45f;
+        /// <summary>How big the view is on the way: close in the tunnels, and wide where it opens up.</summary>
+        static readonly AnimationCurve ViewSize = new(new(0f, 9f), new(0.1f, 11f), new(0.24f, 19f), new(0.52f, 18.5f), new(0.72f, 13f), new(0.9f, 9f));
+        static readonly Color Chalk = new(0.914f, 0.847f, 0.827f), Rust = new(0.86f, 0.62f, 0.5f);
 
         OpenWater water;
+        LevelPlan plan;
+        Giant giant;
 
-        public static IEnumerator Play(DeepGame game, int next, string name, string subtitle)
+        /// <summary>Somebody huge in the dark, who lights its bulb for a moment as the player passes.</summary>
+        sealed class Giant
+        {
+            public AnglerPuppet Puppet;
+            public float Light;
+        }
+
+        /// <param name="plan">The place in between, which has been built already.</param>
+        public static IEnumerator Play(DeepGame game, LevelPlan plan, LevelPlan next)
         {
             var journey = new GameObject("Journey").AddComponent<Journey>();
-            yield return journey.Run(game, next, name, subtitle);
+            journey.plan = plan;
+            yield return journey.Run(game, next);
             Destroy(journey.gameObject);
         }
 
-        IEnumerator Run(DeepGame game, int next, string name, string subtitle)
+        IEnumerator Run(DeepGame game, LevelPlan next)
         {
             PlayerController player = game.Player;
+            var body = player.GetComponent<Rigidbody2D>();
             Hud hud = Hud.Current;
-            float depth = next / 3f;
-            WaterLightFeature.Surroundings = new WaterLightFeature.Environment
-            {
-                SurfaceHeight = OpenWater.Start.y + Mathf.Lerp(26f, 70f, depth), SunBrightness = Mathf.Lerp(1f, 0.15f, depth),
-                Tint = Color.Lerp(new Color(0.35f, 0.75f, 0.9f), new Color(0.35f, 0.38f, 0.65f), depth),
-            };
-            game.Teleport(OpenWater.Start);
-            game.View.Hold = 13f;
-            water = OpenWater.Create(transform, Color.Lerp(new Color(0.09f, 0.2f, 0.27f), new Color(0.035f, 0.06f, 0.1f), depth));
-            AddShapes(next);
-            Escort.Create(transform, player);
+            Route route = Route.Of(plan.Find("path"));
+            AddShapes(route.Points[0]);
+            Lettering title = Write(next.Name, 74f, Chalk, 400f);
+            Lettering second = Write(next.Subtitle, 30f, Rust, 310f);
 
-            Lettering title = Lettering.Create(hud.transform, name, 74f, new Color(0.914f, 0.847f, 0.827f));
-            Lettering second = Lettering.Create(hud.transform, subtitle, 30f, new Color(0.86f, 0.62f, 0.5f));
-            title.rectTransform.anchoredPosition = new Vector2(0f, 300f);
-            second.rectTransform.anchoredPosition = new Vector2(0f, 205f);
-            title.Written = second.Written = 0f;
-
-            for (float t = 0f; t < Length; t += Time.deltaTime)
+            float startedAt = Time.time, endsAt = float.MaxValue;
+            while (Time.time < endsAt)
             {
-                if (t > SkipAfter && t < Length - 1.2f && AnyInput.WasPressedThisFrame) t = Length - 1.2f;
-                // Down at first, and then level.
-                float dive = Mathf.Lerp(-0.75f, -0.16f, Mathf.SmoothStep(0f, 1f, t / 9f));
-                player.SetMoveInput(new Vector2(1f, dive + Mathf.Sin(t * 1.1f) * 0.16f).normalized);
-                player.SetSprint(t > 2.2f && t < 5.5f);
-                hud.Shade(Mathf.Max(1f - t / 1.6f, (t - (Length - 1.2f)) / 1.1f), Color.black);
-                title.Written = Mathf.InverseLerp(5.5f, 8f, t);
-                second.Written = Mathf.InverseLerp(8.2f, 9.8f, t);
-                float fade = Mathf.InverseLerp(Length - 1f, Length - 2.6f, t);
-                title.color = WithAlpha(title.color, fade);
-                second.color = WithAlpha(second.color, fade);
+                float now = Time.time - startedAt, part = route.Progress;
+                bool isSkipped = now > SkipAfter && AnyInput.WasPressedThisFrame;
+                if (endsAt == float.MaxValue && (part > 0.93f || isSkipped || now > Longest)) endsAt = Time.time + FadeTime;
+                player.SetMoveInput(route.Steer(body.position));
+                player.SetSprint(part > 0.06f);
+                game.View.Hold = ViewSize.Evaluate(part);
+                hud.Shade(Mathf.Clamp01(Mathf.Max(1f - now / FadeTime, 1f - (endsAt - Time.time) / FadeTime)), Color.black);
+                Show(title, Mathf.InverseLerp(0.36f, 0.48f, part), part);
+                Show(second, Mathf.InverseLerp(0.5f, 0.58f, part), part);
+                water.Shade(ShadeAt(body.position.y));
                 water.Move(game.View.transform.position);
+                if (giant != null) Wake(giant, body.position);
                 yield return null;
             }
             hud.Shade(1f, Color.black);
@@ -67,18 +75,66 @@ namespace LightSnack
             Destroy(second.gameObject);
         }
 
-        static Color WithAlpha(Color colour, float alpha) => new(colour.r, colour.g, colour.b, alpha);
-
-        void AddShapes(int next)
+        static Lettering Write(string text, float size, Color colour, float height)
         {
-            water.AddWhale(5.5f, 0.72f, new Vector2(34f, 7f), new Vector2(-1.3f, 0.12f));
-            water.AddJelly(1.4f, 0.55f, new Vector2(26f, -13f), new Vector2(-0.2f, 0.5f));
-            water.AddJelly(0.8f, 0.65f, new Vector2(48f, -4f), new Vector2(-0.2f, 0.35f));
-            water.AddSchool(16, 0.45f, new Vector2(42f, 4f), new Vector2(-3.2f, 0.4f));
-            // The deeper it gets, the bigger and closer.
-            if (next < 2) return;
-            water.AddWhale(9f, 0.82f, new Vector2(70f, -20f), new Vector2(-1f, 0.5f));
-            water.AddJelly(2.2f, 0.6f, new Vector2(62f, -20f), new Vector2(-0.3f, 0.6f));
+            Lettering line = Lettering.Create(Hud.Current.transform, text, size, colour);
+            line.rectTransform.anchoredPosition = new Vector2(0f, height);
+            line.Written = 0f;
+            // Never above the dark at the end.
+            line.transform.SetSiblingIndex(0);
+            return line;
+        }
+
+        static void Show(Lettering line, float written, float part)
+        {
+            line.Written = written;
+            Color colour = line.color;
+            colour.a = Mathf.InverseLerp(0.86f, 0.76f, part);
+            line.color = colour;
+        }
+
+        /// <summary>The colour of the water in the distance, darker the deeper it is.</summary>
+        Color ShadeAt(float height)
+        {
+            float light = Mathf.Exp(-(plan.Surface - height) * 0.011f) * Mathf.Lerp(0.35f, 1f, plan.SunBrightness);
+            return plan.Water * (0.05f + 0.42f * light);
+        }
+
+        void AddShapes(Vector2 start)
+        {
+            water = OpenWater.Create(transform, start, ShadeAt(start.y));
+            foreach (LevelPlan.Thing thing in plan.Things)
+            {
+                if (thing.Kind is not ("whale" or "ray" or "jelly" or "giant")) continue;
+                Vector2 place = thing.Position;
+                float size = thing.Number(0, 1f), distance = thing.Number(1, 0.6f);
+                switch (thing.Kind)
+                {
+                    case "whale": water.AddWhale(size, distance, place, new Vector2(-1.2f, 0.15f)); break;
+                    case "ray": water.AddRay(size, distance, place, new Vector2(-2f, 0.5f)); break;
+                    case "jelly": water.AddJelly(size, distance, place, new Vector2(-0.2f, 0.7f)); break;
+                    case "giant":
+                        var light = new Color(1f, 0.32f, 0.2f);
+                        giant = new Giant { Puppet = AnglerPuppet.Create(transform, size, new Color(0.42f, 0.38f, 0.5f), light, -60) };
+                        giant.Puppet.transform.position = place;
+                        giant.Puppet.FacesRight = false;
+                        giant.Puppet.Effort = 0.15f;
+                        giant.Puppet.Lamp.Configure(light, 2.6f, 0.8f, 40f);
+                        giant.Puppet.Lamp.Brightness = 0f;
+                        break;
+                }
+            }
+        }
+
+        static void Wake(Giant giant, Vector2 player)
+        {
+            Vector2 offset = player - (Vector2)giant.Puppet.transform.position;
+            bool isNear = offset.magnitude < 40f;
+            if (isNear && giant.Light == 0f) Sounds.Play("deep_boom", 0.5f, 0.6f);
+            giant.Light = Mathf.MoveTowards(giant.Light, isNear ? 1f : 0f, Time.deltaTime / 1.8f);
+            giant.Puppet.Lamp.Brightness = giant.Light * (0.85f + 0.15f * Mathf.Sin(Time.time * 11f));
+            giant.Puppet.Look = offset;
+            giant.Puppet.Mouth = giant.Light * 0.25f;
         }
     }
 }

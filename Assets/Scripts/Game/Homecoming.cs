@@ -12,6 +12,8 @@ namespace LightSnack
     {
         const float Length = 46f;
         const float SkipAfter = 4f, SkipTime = 1.8f;
+        /// <summary>Far away from every level.</summary>
+        static readonly Vector2 Start = new(-3000f, 0f);
         /// <summary>To the right, since the credits are to the left.</summary>
         static readonly Vector2 PlayerPlace = new(0.2f, 0.06f);
         static readonly Color Chalk = new(0.95f, 0.9f, 0.87f);
@@ -34,15 +36,16 @@ namespace LightSnack
             hud = Hud.Current;
             PlayerController player = game.Player;
             Light(0f);
-            game.Teleport(OpenWater.Start);
+            game.Teleport(Start);
             game.Frame(PlayerPlace);
             game.View.Hold = 13f;
             Score.Current.Play("IntroMusic", 0.8f, fromStart: true);
-            OpenWater water = OpenWater.Create(transform, new Color(0.1f, 0.25f, 0.33f));
+            OpenWater water = OpenWater.Create(transform, Start, new Color(0.1f, 0.25f, 0.33f));
             water.AddWhale(6f, 0.75f, new Vector2(46f, 20f), new Vector2(-1.1f, 0.4f));
             water.AddSchool(18, 0.5f, new Vector2(30f, 5f), new Vector2(-1.5f, 0.8f));
             water.AddSchool(22, 0.6f, new Vector2(95f, 45f), new Vector2(-1.8f, 0.2f));
-            water.AddJelly(1.1f, 0.6f, new Vector2(60f, 5f), new Vector2(-0.2f, 0.9f));
+            water.AddRay(1.5f, 0.55f, new Vector2(78f, 14f), new Vector2(-1.6f, 0.5f));
+            water.AddJelly(1.4f, 0.6f, new Vector2(60f, 5f), new Vector2(-0.2f, 0.9f));
             Escort.Create(transform, player);
 
             string ending = Family.NumberAlong switch
@@ -75,7 +78,7 @@ namespace LightSnack
         /// <summary>The surface comes closer, and the sun with it.</summary>
         static void Light(float part) => WaterLightFeature.Surroundings = new WaterLightFeature.Environment
         {
-            SurfaceHeight = OpenWater.Start.y + 125f, SunBrightness = Mathf.Lerp(0.8f, 2.2f, part), Tint = Color.Lerp(Deep, Shallow, part),
+            SurfaceHeight = Start.y + 125f, SunBrightness = Mathf.Lerp(0.8f, 2.2f, part), Tint = Color.Lerp(Deep, Shallow, part),
         };
 
         IEnumerator Write(string text, float size, Vector2 place, float from, float until)

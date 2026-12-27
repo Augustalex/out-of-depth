@@ -37,6 +37,8 @@ namespace LightSnack
                     case "boulder": Boulder.Create(parent, place, thing.Number(0, 6f), (int)thing.Number(1, 6f)); break;
                     case "gate": Gate.Create(parent, place, thing.Number(0, 6f)); break;
                     case "boss": Boss.Create(parent, place, thing.Word(0)); break;
+                    case "grate": Grate.Create(parent, place, thing.Number(0, 0f), thing.Number(1, 11f)); break;
+                    case "exit": WayOut.Create(parent, new Vector2(thing.Number(0, place.x), thing.Number(1, place.y)), DeepGame.Current.LightOutside); break;
                     case "cage": Cage.Create(parent, place, (int)thing.Number(0, 0f)); break;
                 }
             }

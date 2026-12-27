@@ -1,4 +1,5 @@
 using LightSnack.Colonies;
+using LightSnack.Levels;
 using UnityEngine;
 
 namespace LightSnack
@@ -91,7 +92,7 @@ namespace LightSnack
         public static void Arrive(Vector2 place, Transform parent)
         {
             for (int i = 0; i < members.Length; i++)
-                if (IsAlong(i)) Join(i, place + new Vector2(-2.5f - i * 1.5f, 1f - i), parent);
+                if (IsAlong(i)) Join(i, LevelMap.Current.NearestOpen(place + new Vector2(-2.5f - i * 1.5f, 1f - i), 1.2f), parent);
         }
 
         public static ColonyFish Join(int number, Vector2 place, Transform parent)

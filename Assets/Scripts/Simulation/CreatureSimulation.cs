@@ -1,3 +1,4 @@
+using LightSnack.Colonies;
 using LightSnack.Levels;
 using LightSnack.Simulation;
 using Unity.Core;
@@ -31,9 +32,10 @@ namespace LightSnack
             if (group?.World != world)
             {
                 group = world.GetOrCreateSystemManaged<CreatureSimulationGroup>();
-                level = world.EntityManager.CreateEntity(typeof(Waters));
+                level = world.EntityManager.CreateEntity(typeof(Waters), typeof(Leader));
             }
             world.EntityManager.SetComponentData(level, PathFinder.Current?.ToWaters() ?? default);
+            world.EntityManager.SetComponentData(level, Colony.Current != null ? Colony.Current.ToLeader() : default);
             world.PushTime(new TimeData(Time.fixedTimeAsDouble, Time.fixedDeltaTime));
             group.Update();
             world.PopTime();

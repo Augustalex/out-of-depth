@@ -128,5 +128,31 @@ namespace LightSnack.Tests
             Assert.AreEqual(expected.x, value.x, 0.001f);
             Assert.AreEqual(expected.y, value.y, 0.001f);
         }
+
+        static readonly Leader Swimmer = new() { Body = 0f, Mouth = new float2(2f, 0f), Room = 100f };
+
+        [Test]
+        public void FollowersNeverSwimIntoTheMouth()
+        {
+            float2 wanted = FishLogic.GiveWay(Swimmer, 3f, new float2(4f, 0f), new float2(-6f, 0f));
+            Assert.Greater(wanted.x, 0f);
+        }
+
+        [Test]
+        public void FollowersMoveAsideWhenThePlayerComes()
+        {
+            Leader charging = Swimmer;
+            charging.Velocity = new float2(10f, 0f);
+            float2 wanted = FishLogic.GiveWay(charging, 3f, new float2(4f, 0.2f), 0f);
+            Assert.Greater(wanted.y, 5f);
+        }
+
+        [Test]
+        public void ThePlayerIsNoConcernFromFurtherAwayOrWithoutABerth()
+        {
+            var wanted = new float2(-6f, 0f);
+            Assert.AreEqual(wanted, FishLogic.GiveWay(Swimmer, 3f, new float2(6f, 0f), wanted));
+            Assert.AreEqual(wanted, FishLogic.GiveWay(Swimmer, 0f, new float2(3f, 0f), wanted));
+        }
     }
 }

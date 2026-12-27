@@ -14,6 +14,7 @@ namespace LightSnack
         [SerializeField, Tooltip("How quickly it reaches the wanted speed (seconds)")] float swimResponse = 0.12f;
         [SerializeField, Tooltip("Strongest push the fins can give")] float maxAcceleration = 45f;
         [SerializeField, Tooltip("How far the nose points up or down when swimming (degrees)")] float maxPitch = 28f;
+        [SerializeField, Tooltip("How far the nose points up or down when aiming (degrees)")] float maxLookPitch = 48f;
         [SerializeField] float rotationStabilitySpeed = 10f;
         [SerializeField, Tooltip("How long a knockback overrides steering (seconds)")] float knockbackDuration = 0.25f;
 
@@ -79,6 +80,8 @@ namespace LightSnack
         public Vector2 MouthPosition => mouth.MouthPosition;
         public Vector2 MoveInput => moveInput;
         public Vector2 Facing => fishVisuals.FacesRight ? Vector2.right : Vector2.left;
+        /// <summary>Where it looks while it aims, or null to look where it swims.</summary>
+        public Vector2? Look { get; set; }
         public bool IsDodging => Time.time < dodgeEndTime;
         public bool IsDashing => Time.time < dashEndTime;
         /// <summary>1 when it is rested, and 0 right after a dash.</summary>
@@ -179,7 +182,8 @@ namespace LightSnack
             if (IsSprinting && !wasSprinting) PlaySprintStart();
             wasSprinting = IsSprinting;
 
-            fishVisuals.UpdateVisuals(moveInput);
+            if (Look is { } look && !IsDashing && !IsDodging) fishVisuals.LookTowards(look);
+            else fishVisuals.UpdateVisuals(moveInput);
             breath = Mathf.MoveTowards(breath, 1f, Time.deltaTime / breathTime);
             eyeLidController.SetEyeState(IsSprinting || IsBoosted || IsDashing || IsDodging
                 ? EyeLidController.EyeState.Open
@@ -224,6 +228,9 @@ namespace LightSnack
             body.angularVelocity = Mathf.DeltaAngle(body.rotation, wanted) * rotationStabilitySpeed * 2.5f;
         }
 
+        /// <summary>Whether a direction is behind it, or it is not done turning around.</summary>
+        public bool IsTurnedAwayFrom(Vector2 direction) => fishVisuals.IsTurning || Mathf.Abs(direction.x) > FishVisualController.LeastSideways && direction.x > 0f != fishVisuals.FacesRight;
+
         static Vector2 Turn(Vector2 direction, Vector2 towards, float most)
         {
             float angle = Mathf.MoveTowardsAngle(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg,
@@ -235,6 +242,11 @@ namespace LightSnack
         {
             Vector2 velocity = body.linearVelocity;
             float speed = velocity.magnitude;
+            if (Look is { } look)
+            {
+                float up = Mathf.Clamp(Mathf.Asin(look.normalized.y) * Mathf.Rad2Deg, -maxLookPitch, maxLookPitch);
+                return fishVisuals.FacesRight ? up : -up;
+            }
             if (speed < 0.1f) return 0f;
             float pitch = velocity.y / speed * Mathf.Clamp01(speed / moveSpeed) * maxPitch;
             return fishVisuals.FacesRight ? pitch : -pitch;

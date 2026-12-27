@@ -21,6 +21,8 @@ namespace LightSnack.Items
         Rigidbody2D body;
         Shot shot;
         float damping, gravity;
+        /// <summary>How it flew before the latest step, since bumping into someone stops it.</summary>
+        Vector2 flight;
         bool isPebble;
 
         public static void Launch(GameObject thing, Shot shot, Vector2 velocity, Rigidbody2D by, bool isPebble)
@@ -41,7 +43,7 @@ namespace LightSnack.Items
             body.gravityScale = shot.Gravity;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             body.excludeLayers = LayerMask.GetMask("Followers", "Props");
-            body.linearVelocity = velocity;
+            body.linearVelocity = flight = velocity;
             body.angularVelocity = Random.Range(-160f, 160f);
             // Down to its fins and its lamp.
             by.GetComponentsInChildren(own);
@@ -67,7 +69,8 @@ namespace LightSnack.Items
 
         void FixedUpdate()
         {
-            if (body.linearVelocity.magnitude < LeastSpeed) enabled = false;
+            flight = body.linearVelocity;
+            if (flight.magnitude < LeastSpeed) enabled = false;
             else if (Colony.Current != null && FindHit(body.position, Reach) is { } target) Strike(target);
         }
 
@@ -86,7 +89,7 @@ namespace LightSnack.Items
 
         void Strike(Vitals target)
         {
-            Vector2 velocity = body.linearVelocity;
+            Vector2 velocity = flight;
             bool isWild = target.Side == Side.Wild;
             target.TakeHit(shot.Damage, Colony.Current.LeaderVitals, body.position - velocity);
             if (isWild && !target.IsDead) target.GetComponent<ColonyFish>().Stun(StunTime, velocity * (isPebble ? 0.25f : 0.05f));
@@ -109,7 +112,13 @@ namespace LightSnack.Items
 
         void OnCollisionEnter2D(Collision2D hit)
         {
-            if (!enabled || !isPebble) return;
+            if (!enabled) return;
+            if (Colony.Current != null && hit.rigidbody != null && hit.rigidbody.TryGetComponent(out Vitals target) && CanHit(target))
+            {
+                Strike(target);
+                return;
+            }
+            if (!isPebble) return;
             Sounds.Play("tick", body.position, Mathf.Clamp01(hit.relativeVelocity.magnitude / 25f), Random.Range(0.6f, 0.75f));
         }
     }

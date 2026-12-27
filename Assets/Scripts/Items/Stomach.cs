@@ -21,6 +21,7 @@ namespace LightSnack.Items
         readonly Dictionary<ItemKind, int> counts = new();
         PlayerMouth mouth;
         PlayerController player;
+        PlayerAim aim;
         Rigidbody2D body;
         bool isAiming;
         float aimedFor;
@@ -43,6 +44,8 @@ namespace LightSnack.Items
             }
         }
 
+        /// <summary>The button is held, or something is on its way out.</summary>
+        public bool IsAiming => isAiming || Time.time < spitUntil;
         /// <summary>How hard it would spit now, from 0 to 1.</summary>
         float Power => Mathf.Lerp(LeastPower, 1f, Mathf.Clamp01(aimedFor / AimTime));
 
@@ -64,6 +67,8 @@ namespace LightSnack.Items
             player = GetComponent<PlayerController>();
             body = GetComponent<Rigidbody2D>();
         }
+
+        void Start() => aim = GetComponent<PlayerAim>();
 
         void OnDestroy()
         {
@@ -152,17 +157,17 @@ namespace LightSnack.Items
 
         void LateUpdate()
         {
-            if (!isAiming || Selected == null || !mouth.CanSpit) return;
+            // The stick shows where it points even before the button is pressed.
+            if (!(isAiming || aim.IsStickOut) || Selected == null || !mouth.CanSpit || aim.IsTurning) return;
             Shot shot = Shot.For(Selected, Power);
             Vector2 lips = mouth.LipsPlace;
-            Vector2 aim = SpitAim.Direction(player, lips, shot.Speed, Selected.IsPebble);
-            SpitAim.Draw(lips, aim * shot.Speed + body.linearVelocity * 0.4f, shot, Mathf.InverseLerp(LeastPower, 1f, Power));
+            SpitAim.Draw(lips, LaunchVelocity(Selected, lips, shot, out _), shot, Mathf.InverseLerp(LeastPower, 1f, Power));
         }
 
         /// <returns>False if the mouth is busy.</returns>
         bool TrySpit(float power)
         {
-            if (!mouth.CanSpit) return false;
+            if (!mouth.CanSpit || Selected != null && aim.IsTurning) return false;
             if (Selected == null)
             {
                 if (mouth.IsLoaded)
@@ -190,21 +195,28 @@ namespace LightSnack.Items
         void Launch(ItemKind kind, Shot shot)
         {
             Vector2 lips = mouth.LipsPlace;
-            Vector2 aim = SpitAim.Direction(player, lips, shot.Speed, kind.IsPebble);
+            Vector2 velocity = LaunchVelocity(kind, lips, shot, out Vector2 way);
             if (kind.IsPebble)
             {
-                Pickup.Spit(DeepGame.Content, lips, shot, aim * shot.Speed + body.linearVelocity * 0.4f, body);
+                Pickup.Spit(DeepGame.Content, lips, shot, velocity, body);
             }
             else
             {
                 for (int i = 0; i < kind.Count; i++)
                 {
                     float spread = (i - (kind.Count - 1) * 0.5f) * NeedleSpread;
-                    Projectile.Launch(kind, lips, (Vector2)(Quaternion.Euler(0f, 0f, spread) * aim) * shot.Speed + body.linearVelocity * 0.4f);
+                    Projectile.Launch(kind, lips, Quaternion.Euler(0f, 0f, spread) * velocity);
                 }
                 Sounds.Play("spit_item", 0.5f);
             }
-            body.linearVelocity -= aim * 3f;
+            body.linearVelocity -= way * 3f;
+        }
+
+        Vector2 LaunchVelocity(ItemKind kind, Vector2 lips, Shot shot, out Vector2 way)
+        {
+            Vector2 carried = body.linearVelocity * MouthLoad.CarriedSpeed;
+            way = SpitAim.Direction(player, lips, shot, carried, kind.IsPebble);
+            return way * shot.Speed + carried;
         }
     }
 }

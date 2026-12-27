@@ -1,6 +1,6 @@
 name The Lightless Deep
 subtitle Nothing comes back from here
-size 800 290
+size 860 290
 surface 700
 sun 0
 water 0.40 0.36 0.62
@@ -10,6 +10,8 @@ music deep
 flora glowcap tubes bones
 
 room 52 206 38 25
+# Where the player comes in
+tunnel 11 18 278 23 262 30 226
 tunnel 11 84 202 120 186 152 188
 room 200 184 52 34
 rock 184 190 12 5
@@ -42,10 +44,14 @@ tunnel 11 538 164 562 154 586 152
 box 584 112 726 182
 room 654 146 82 46
 room 756 128 26 19
+# The way home
+tunnel 11 772 136 796 152 800 182 790 208 796 240 794 264
 tunnel 15 726 134 742 130
 
+entrance 23 262
 start 32 208
-exit 757 124
+grate 786 145 34 11
+exit 793 222 795 250
 shoal 60 210 bait 10 14
 shoal 60 200 worker 3 12
 berries 58 186 3

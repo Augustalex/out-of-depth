@@ -97,6 +97,18 @@ namespace LightSnack.Levels
             throw new KeyNotFoundException($"The level {Name} has no {kind}");
         }
 
+        public bool TryFind(string kind, out Thing found)
+        {
+            found = default;
+            foreach (Thing thing in things)
+            {
+                if (thing.Kind != kind) continue;
+                found = thing;
+                return true;
+            }
+            return false;
+        }
+
         void ReadLine(string[] words)
         {
             float Number(int index) => Parse(words[index]);

@@ -158,6 +158,20 @@ def enemy_things():
     c.line([(75, 108), (75, 134)], INK, 9)
     c.save("Enemies/lock")
 
+    # A grate across a tunnel. It slides up into the roof.
+    c = Canvas(280, 1500)
+    for x in (52, 140, 228):
+        c._polygon([(x - 15, 20), (x + 15, 20), (x + 15, 1420), (x, 1490), (x - 15, 1420)], rgb(INK) + (255,))
+        c._polygon([(x - 10, 26), (x + 10, 26), (x + 10, 1418), (x, 1472), (x - 10, 1418)], rgb("3d373f") + (255,))
+        c._polygon([(x - 7, 26), (x - 3, 26), (x - 3, 1418), (x - 7, 1418)], rgb("6d6470") + (255,))
+    for y in range(80, 1400, 165):
+        c.shape([(18, y), (262, y - 4), (262, y + 24), (18, y + 28)], "2f2a30", INK, 4, smooth=False)
+        for x in (52, 140, 228):
+            c.dot(x, y + 12, 7, "6d6470")
+    for x, y in ((56, 300), (222, 640), (138, 930), (60, 1180), (230, 160)):
+        c.stroke([(x, y), (x + 5, y + 40), (x - 3, y + 110)], "8a4a2e", 10)
+    c.save("Enemies/grate")
+
     # Cracks to draw on top of the wall that explosives open.
     c = Canvas(600, seed=4)
     r = c.random

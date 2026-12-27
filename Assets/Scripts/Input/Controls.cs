@@ -10,7 +10,10 @@ namespace LightSnack
     {
         /// <summary>A stick that doesn't quite return to the middle should not make the fish drift.</summary>
         const float StickDrift = 0.1f;
-        const float ZoomStickDrift = 0.25f;
+        /// <summary>Aiming needs a clear direction.</summary>
+        const float LeastAim = 0.35f;
+        /// <summary>A mouse that moves less is only being bumped into (pixels).</summary>
+        const float LeastMouseMove = 1.5f;
 
         sealed class Binding
         {
@@ -39,13 +42,11 @@ namespace LightSnack
             {
                 Key = "F", Pad = "LT", Paths = new[] { "<Keyboard>/f", "<Keyboard>/l", "<Mouse>/rightButton", "<Gamepad>/leftTrigger" },
             },
-            ["stay"] = new() { Key = "R", Pad = "RT", Paths = new[] { "<Keyboard>/r", "<Mouse>/middleButton", "<Gamepad>/rightTrigger" } },
+            ["stay"] = new() { Key = "R", Pad = "X", Paths = new[] { "<Keyboard>/r", "<Mouse>/middleButton", "<Gamepad>/buttonWest" } },
             // Not on control: together with an arrow key that switches desktops on a Mac, which takes the keyboard away.
             ["dodge"] = new() { Key = "C", Pad = "B", Paths = new[] { "<Keyboard>/c", "<Keyboard>/k", "<Gamepad>/buttonEast" } },
-            ["spit"] = new()
-            {
-                Key = "V", Pad = "X", Paths = new[] { "<Keyboard>/v", "<Keyboard>/j", "<Mouse>/leftButton", "<Gamepad>/buttonWest" },
-            },
+            ["aim"] = new() { Key = "MOUSE", Pad = "RIGHT STICK" },
+            ["spit"] = new() { Key = "CLICK", Pad = "RT", Paths = new[] { "<Mouse>/leftButton", "<Gamepad>/rightTrigger" } },
             ["browse"] = new()
             {
                 Key = "Q", Pad = "LB", Paths = new[] { "<Keyboard>/tab", "<Keyboard>/q", "<Gamepad>/leftShoulder", "<Gamepad>/dpad/right" },
@@ -58,12 +59,16 @@ namespace LightSnack
             ["weapon 5"] = new() { Paths = new[] { "<Keyboard>/5" } },
             ["ram"] = new() { Key = "E", Pad = "Y", Paths = new[] { "<Keyboard>/e", "<Gamepad>/buttonNorth" } },
             ["map"] = new() { Key = "M", Pad = "SELECT", Paths = new[] { "<Keyboard>/m", "<Gamepad>/select" } },
-            ["happy"] = new() { Key = "H", Pad = "DOWN", Paths = new[] { "<Keyboard>/h", "<Gamepad>/dpad/down" } },
+            ["happy"] = new() { Key = "H", Pad = "R3", Paths = new[] { "<Keyboard>/h", "<Gamepad>/rightStickPress" } },
+            ["zoom out"] = new() { Paths = new[] { "<Gamepad>/dpad/up" } },
+            ["zoom in"] = new() { Paths = new[] { "<Gamepad>/dpad/down" } },
         };
 
         readonly List<GameButton> steering = new();
         readonly List<GameButton> others = new();
         readonly GameButton[] weapons = new GameButton[5];
+        readonly GameButton zoomOut;
+        readonly GameButton zoomIn;
         readonly KeyPair horizontal;
         readonly KeyPair vertical;
 
@@ -83,6 +88,8 @@ namespace LightSnack
             Ram = Add("ram", others);
             Map = Add("map", others);
             Happy = Add("happy", others);
+            zoomOut = Add("zoom out", others);
+            zoomIn = Add("zoom in", others);
         }
 
         public GameButton Sprint { get; }
@@ -101,6 +108,12 @@ namespace LightSnack
 
         /// <summary>Where to swim, at most 1 long.</summary>
         public Vector2 Move { get; private set; }
+        /// <summary>Where the right stick points, or zero.</summary>
+        public Vector2 AimStick { get; private set; }
+        /// <summary>Where the mouse is, in pixels. Null without a mouse, or when a gamepad is used in its place.</summary>
+        public Vector2? Pointer { get; private set; }
+        /// <summary>The mouse was moved or clicked right now.</summary>
+        public bool IsPointing { get; private set; }
         /// <summary>Above 0 zooms in and below 0 out, one step at a time.</summary>
         public float Scroll { get; private set; }
         /// <summary>From -1 to 1: how fast to zoom out.</summary>
@@ -142,8 +155,19 @@ namespace LightSnack
             if (keys == Vector2.zero && tilt > 0.5f) UsesGamepad = true;
 
             Scroll = Mouse.current?.scroll.y.ReadValue() ?? 0f;
-            float zoom = Gamepad.current?.rightStick.y.ReadValue() ?? 0f;
-            ZoomOut = Mathf.Abs(zoom) < ZoomStickDrift ? 0f : -zoom;
+            ZoomOut = (zoomOut.IsHeld ? 1f : 0f) - (zoomIn.IsHeld ? 1f : 0f);
+            ReadAim();
+        }
+
+        void ReadAim()
+        {
+            Vector2 stick = Gamepad.current?.rightStick.ReadValue() ?? Vector2.zero;
+            AimStick = stick.magnitude < LeastAim ? Vector2.zero : stick.normalized;
+            if (AimStick != Vector2.zero) UsesGamepad = true;
+            Mouse mouse = Mouse.current;
+            IsPointing = mouse != null && (mouse.delta.ReadValue().magnitude > LeastMouseMove || mouse.leftButton.isPressed);
+            if (IsPointing) UsesGamepad = false;
+            Pointer = mouse == null || UsesGamepad ? null : mouse.position.ReadValue();
         }
 
         /// <summary>
@@ -156,6 +180,9 @@ namespace LightSnack
             foreach (GameButton button in others) button.Mute();
             Move = Vector2.zero;
             Scroll = ZoomOut = 0f;
+            AimStick = Vector2.zero;
+            Pointer = null;
+            IsPointing = false;
         }
 
         /// <summary>Lets go of everything until it is pressed anew, for when what the system says about the keys can't be trusted.</summary>

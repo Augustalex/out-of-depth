@@ -6,12 +6,13 @@ namespace LightSnack
 {
     /// <summary>What only the deep has buttons for: the light, dodging, weapons and what to tell followers.</summary>
     [RequireComponent(typeof(PlayerController), typeof(PlayerInputManager), typeof(LeaderLight))]
-    [RequireComponent(typeof(StayCall), typeof(Stomach))]
+    [RequireComponent(typeof(StayCall), typeof(Stomach), typeof(PlayerAim))]
     public sealed class DeepControls : MonoBehaviour
     {
         PlayerController player;
         PlayerInputManager input;
         Stomach stomach;
+        PlayerAim aim;
         LeaderLight light;
         StayCall stayCall;
         EarlyPress dodge;
@@ -27,6 +28,7 @@ namespace LightSnack
             player = GetComponent<PlayerController>();
             input = GetComponent<PlayerInputManager>();
             stomach = GetComponent<Stomach>();
+            aim = GetComponent<PlayerAim>();
             light = GetComponent<LeaderLight>();
             stayCall = GetComponent<StayCall>();
             dodge = new EarlyPress(Dodge);
@@ -45,6 +47,7 @@ namespace LightSnack
             light.Press(controls.Shine.Depth, controls.Shine.HasDepth);
             stayCall.Press(controls.Stay.Depth, controls.Stay.HasDepth);
             dodge.Update(controls.Dodge.WasPressed);
+            aim.Point(controls);
             stomach.Hold(controls.Spit.IsHeld);
             if (controls.Browse.WasPressed) stomach.Browse(1);
             if (controls.BrowseBack.WasPressed) stomach.Browse(-1);
@@ -60,6 +63,7 @@ namespace LightSnack
             light.Press(0f, false);
             stayCall.Press(0f, false);
             stomach.Relax();
+            aim.LetGo();
             dodge.Forget();
             ZoomOut = 0f;
         }

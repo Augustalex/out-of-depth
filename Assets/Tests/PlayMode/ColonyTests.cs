@@ -62,6 +62,54 @@ namespace LightSnack.Tests
             colony = Colony.Current;
         }
 
+        // ---- The mouse ----
+
+        Mouse mouse;
+        Vector2 pointer;
+        bool isPressed;
+
+        [SetUp]
+        public void AddMouse()
+        {
+            pointer = Vector2.zero;
+            isPressed = false;
+            mouse = InputSystem.AddDevice<Mouse>();
+            mouse.MakeCurrent();
+        }
+
+        [TearDown]
+        public void RemoveMouse() => InputSystem.RemoveDevice(mouse);
+
+        /// <summary>Points at a place in the water.</summary>
+        void PointAt(Vector2 place)
+        {
+            Vector2 before = pointer;
+            pointer = Camera.main.WorldToScreenPoint(place);
+            Send(pointer - before + Vector2.one * 3f);
+        }
+
+        void Press(bool isHeld)
+        {
+            isPressed = isHeld;
+            Send(Vector2.zero);
+        }
+
+        void Send(Vector2 moved) => InputSystem.QueueStateEvent(mouse,
+            new MouseState { position = pointer, delta = moved }.WithButton(MouseButton.Left, isPressed));
+
+        IEnumerator Click()
+        {
+            // Without having been told otherwise, straight ahead.
+            if (pointer == Vector2.zero) PointAt(colony.LeaderPosition + Player.Facing * 9f);
+            yield return null;
+            Press(true);
+            yield return null;
+            yield return null;
+            Press(false);
+            yield return null;
+            yield return null;
+        }
+
         /// <summary>Takes all other fish away, for a quiet place to test in.</summary>
         static void ClearFish()
         {
@@ -235,8 +283,8 @@ namespace LightSnack.Tests
                 InputSystem.QueueStateEvent(gamepad, new GamepadState());
                 Spawn("worker", Vector2.right * 3f, true);
                 yield return null;
-                InputSystem.QueueStateEvent(gamepad, new GamepadState { rightTrigger = 1f });
-                yield return WaitUntil(() => colony.Followers.Count == 0, 2f, "the other trigger should make them stay");
+                InputSystem.QueueStateEvent(gamepad, new GamepadState(GamepadButton.West));
+                yield return WaitUntil(() => colony.Followers.Count == 0, 2f, "X should make them stay");
             }
             finally
             {
@@ -421,7 +469,7 @@ namespace LightSnack.Tests
             Assert.AreEqual("needle", stomach.Selected.Name);
             yield return Tap(Key.Digit3);
             Assert.AreEqual("needle", stomach.Selected.Name, "has no such thing");
-            yield return Tap(Key.V);
+            yield return Click();
             yield return new WaitForSeconds(0.1f);
             Assert.AreEqual(3, All<Projectile>().Length, "should spit needles and not pebbles");
             Assert.AreEqual(0, stomach.Count(ItemKind.Get("needle")));
@@ -445,14 +493,99 @@ namespace LightSnack.Tests
             yield return new WaitForSeconds(0.4f);
             friend.enabled = false;
             friend.BringTo((enemy.Position + mouth.MouthPosition) * 0.5f);
-            Hold(Key.V);
+            PointAt(enemy.Position);
+            yield return null;
+            Press(true);
             yield return new WaitForSeconds(0.9f);
+            // It has drifted a bit.
+            PointAt(enemy.Position);
+            yield return null;
             Assert.AreEqual(2, Stomach.Current.Count(pebble), "should wait for the button to be let go of");
-            Hold();
+            Press(false);
             yield return WaitUntil(() => enemy.Vitals.Part < 1f, 1.5f, "should hit the enemy, past the friend");
             Assert.AreEqual(1, Stomach.Current.Count(pebble));
             Assert.AreEqual(pebble.Damage, enemy.Vitals.MaxHealth - enemy.Vitals.Health, 0.01f);
             Assert.AreEqual(1f, friend.Vitals.Part, "should not hurt the friend");
+        }
+
+        [UnityTest]
+        public IEnumerator PebblesFlyToTheMouse([Values(0, 1, 2, 3)] int number)
+        {
+            yield return Begin();
+            ClearAround();
+            yield return Collect("pebble", 1);
+            // Up ahead, down ahead, behind, and straight up.
+            Vector2 offset = new[] { new Vector2(9f, 6f), new Vector2(8f, -5f), new Vector2(-10f, 2f), new Vector2(0.2f, 9f) }[number];
+            offset.x *= Player.Facing.x;
+            Vector2 target = PlayerBody.position + offset;
+            PointAt(target);
+            yield return Click();
+            yield return WaitUntil(() => Pickup.All.Count == 1, 1f, "should be spat");
+            Pickup pebble = Pickup.All.Single();
+            float closest = float.MaxValue;
+            for (float t = 0f; t < 1f; t += Time.deltaTime)
+            {
+                closest = Mathf.Min(closest, Vector2.Distance(pebble.Position, target));
+                yield return null;
+            }
+            Assert.Less(closest, 1f, "should pass where the mouse is");
+        }
+
+        [UnityTest]
+        public IEnumerator TheRightStickAimsAndTheTriggerSpits()
+        {
+            yield return Begin();
+            ClearAround();
+            yield return Collect("pebble", 1);
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                Vector2 aim = new Vector2(-Player.Facing.x, 0.5f).normalized;
+                InputSystem.QueueStateEvent(pad, new GamepadState { rightStick = aim, rightTrigger = 1f });
+                yield return new WaitForSeconds(0.5f);
+                InputSystem.QueueStateEvent(pad, new GamepadState { rightStick = aim });
+                yield return WaitUntil(() => Pickup.All.Count == 1, 1f, "should be spat");
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.Less(Vector2.Angle(aim, Pickup.All.Single().Body.linearVelocity), 12f);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pad);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FollowersKeepAwayFromTheMouth()
+        {
+            yield return Begin();
+            ClearAround();
+            Health.Protect(100f);
+            Hunger.Hunger = 1f;
+            game.Teleport(LevelMap.Current.NearestOpen(new Vector2(75f, 145f), 6f));
+            var fish = new List<ColonyFish>();
+            for (int i = 0; i < 10; i++) fish.Add(Spawn(i % 3 == 0 ? "striker" : "worker", Random.insideUnitCircle.normalized * 5f, true));
+            Hold(Key.Space);
+            yield return new WaitForSeconds(1.2f);
+            float inMouth = 0f, all = 0f;
+            for (float t = 0f; t < 8f; t += Time.deltaTime)
+            {
+                // Back and forth, right through where they are.
+                Hold(Key.Space, (int)(t / 1.6f) % 2 == 0 ? Key.A : Key.D);
+                foreach (ColonyFish one in fish)
+                {
+                    all += Time.deltaTime;
+                    if (Vector2.Distance(one.Position, Player.MouthPosition) < 1.3f) inMouth += Time.deltaTime;
+                }
+                yield return null;
+            }
+            Hold(Key.Space);
+            yield return new WaitForSeconds(0.6f);
+            Hold();
+            yield return new WaitForSeconds(0.5f);
+            Assert.Less(inMouth / all, 0.02f, "should hardly ever be where it bites");
+            Assert.IsTrue(fish.All(one => !one.IsGone), "should not be eaten by mistake");
+            Assert.IsTrue(fish.All(one => Vector2.Distance(one.Position, PlayerBody.position) < 16f), "should still stay close");
         }
 
         [UnityTest]
@@ -463,7 +596,8 @@ namespace LightSnack.Tests
             yield return Collect("pebble", 1);
             ColonyFish fish = Spawn("stonehead", (Vector2)Player.Facing * 8f, false);
             fish.enabled = false;
-            yield return Tap(Key.V);
+            PointAt(fish.Position);
+            yield return Click();
             yield return WaitUntil(() => fish.IsStunned, 1.5f, "should be hit");
             Assert.Less(fish.Vitals.Part, 1f, "should hurt a little");
             yield return new WaitForSeconds(0.8f);
@@ -608,11 +742,29 @@ namespace LightSnack.Tests
             game.Teleport(game.Exit);
             yield return new WaitForSeconds(2f);
             Assert.IsTrue(game.IsPlaying, "should not leave anyone locked in");
-            yield return OpenCage();
+            yield return SwimOutThroughTheTunnel();
             yield return WaitUntil(() => game.Level == level + 1 && game.IsPlaying, 40f, "should reach the next level");
             Assert.AreEqual(level + 1, colony.Followers.Count, "the family comes along");
             Assert.IsTrue(colony.Followers.All(fish => fish.IsFamily), "the others stay behind");
             Assert.AreEqual(level + 1, Family.NumberAlong);
+        }
+
+        /// <summary>From the cage to the exit, with the real keys' speed and nothing but the way in the level.</summary>
+        IEnumerator SwimOutThroughTheTunnel()
+        {
+            var grate = Object.FindAnyObjectByType<Grate>();
+            PathFinder paths = PathFinder.Current;
+            int exit = paths.AddGoal(game.Exit);
+            game.Teleport(LevelMap.Current.NearestOpen(Cage.All[0].transform.position + Vector3.left * 5f, 2f));
+            Assert.AreEqual(PathFinder.Unreachable, paths.DistanceTo(exit, PlayerBody.position), "the grate should be in the way");
+            yield return OpenCage();
+            yield return WaitUntil(() => grate == null, 8f, "the grate should go up");
+            Player.GetComponent<PlayerInputManager>().enabled = false;
+            yield return WaitUntil(() =>
+            {
+                if (game.IsPlaying) Player.SetMoveInput(paths.WayTo(exit, PlayerBody.position));
+                return !game.IsPlaying;
+            }, 25f, "should be able to swim out");
         }
 
         static IEnumerator OpenCage()

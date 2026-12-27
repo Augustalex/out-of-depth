@@ -76,6 +76,7 @@ namespace LightSnack.Simulation
 
             if (!SystemAPI.TryGetSingleton(out Waters waters) || !waters.IsLevel)
                 waters = new Waters { Distance = nothing, Paths = nothing };
+            SystemAPI.TryGetSingleton(out Leader leader);
 
             double now = SystemAPI.Time.ElapsedTime;
             state.Dependency = new BuildGridJob { Grid = grid.AsParallelWriter() }
@@ -84,7 +85,7 @@ namespace LightSnack.Simulation
                 .ScheduleParallel(state.Dependency);
             state.Dependency = new HuntJob { Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
                 .ScheduleParallel(state.Dependency);
-            state.Dependency = new SwimJob { Grid = grid, Waters = waters, Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
+            state.Dependency = new SwimJob { Grid = grid, Waters = waters, Leader = leader, Now = now, DeltaTime = SystemAPI.Time.DeltaTime }
                 .ScheduleParallel(state.Dependency);
         }
 
@@ -146,6 +147,7 @@ namespace LightSnack.Simulation
         {
             [ReadOnly] public NativeParallelMultiHashMap<int2, Neighbour> Grid;
             [ReadOnly] public Waters Waters;
+            public Leader Leader;
             public double Now;
             public float DeltaTime;
 
@@ -167,7 +169,7 @@ namespace LightSnack.Simulation
                 }
                 else
                 {
-                    body.Velocity = FishLogic.SteerErrand(motor, errand, Waters, body.Position, body.Velocity, Now, DeltaTime, ref brain);
+                    body.Velocity = FishLogic.SteerErrand(motor, errand, Waters, Leader, body.Position, body.Velocity, Now, DeltaTime, ref brain);
                 }
                 body.AngularVelocity = FishLogic.UprightAngularVelocity(motor, body.RotationDegrees);
             }

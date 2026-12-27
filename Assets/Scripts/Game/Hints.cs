@@ -65,8 +65,8 @@ namespace LightSnack
             Add("swim", () => true, () => $"{Key("move")}: swim", () => swum > 12f);
             Add("call", () => WildNearby(17f), () => Growing("shine", "the closest fish follows", "all around"), () => colony.Followers.Count > 2);
             Add("eat", () => colony.Followers.Count > 1 || Hunger < 0.6f, () => $"only fish keep you alive and well. hold {Key("mouth")}, then let go to bite", () => hasEaten);
-            Add("spit", () => mouth.IsLoaded, () => $"hold {Key("mouth")} to aim, let go to spit. longer is harder", () => hasSpat);
-            Add("item", () => stomach.Selected != null, () => $"hold {Key("spit")} to aim, let go to spit {stomach.Selected?.Title}", () => hasThrown, 16f);
+            Add("spit", () => mouth.IsLoaded, () => $"hold {Key("mouth")}, aim with the {Key("aim")}, let go to spit", () => hasSpat);
+            Add("item", () => stomach.Selected != null, () => $"aim with the {Key("aim")}. {Key("spit")}: spit {stomach.Selected?.Title}. hold: harder", () => hasThrown, 16f);
             Add("browse", () => stomach.Kinds > 1, () => $"{Key("browse")}: pick another weapon", () => hasBrowsed, 14f);
             Add("dead", () => MeatNearby(12f), () => "the dead are food for you, and for your meat eaters", () => false, 7f);
             Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
@@ -108,7 +108,7 @@ namespace LightSnack
         }
 
         /// <summary>For the calls that reach further the longer or deeper they are pressed.</summary>
-        static string Growing(string action, string little, string much) => Controls.UsesGamepad
+        static string Growing(string action, string little, string much) => Controls.UsesGamepad && action == "shine"
             ? $"squeeze {Key(action)} a little: {little}. all the way: {much}"
             : $"tap {Key(action)}: {little}. hold: {much}";
 

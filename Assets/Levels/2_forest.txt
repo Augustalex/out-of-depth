@@ -1,6 +1,6 @@
 name The Glowing Forest
 subtitle Something glows down here
-size 720 306
+size 820 306
 surface 420
 sun 0.8
 water 0.22 0.62 0.62
@@ -10,6 +10,8 @@ music forest
 flora glowcap tubes fan grass
 
 room 52 254 40 26
+# Where the player comes in
+tunnel 11 18 302 28 287 40 266
 # A long shaft down the west side
 tunnel 15 46 232 38 196 58 160 44 118 60 92
 rock 50 200 6 4
@@ -50,12 +52,16 @@ rock 562 134 10 4
 tunnel 11 588 134 614 126 628 124
 room 660 120 46 62
 box 628 84 692 130
-tunnel 13 664 70 672 40 668 8
+tunnel 13 664 70 672 40 670 28
 # Where one of the family is locked in
 room 681 32 25 18
+# The way out
+tunnel 11 700 30 726 36 752 26 778 30 798 28
 
+entrance 27 288
 start 36 256
-exit 669 22
+grate 716 33 13 11
+exit 754 27 782 30
 shoal 60 258 bait 12 16
 shoal 66 246 worker 4 14
 berries 60 230 3

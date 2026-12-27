@@ -28,6 +28,7 @@ namespace LightSnack.Colonies
     [RequireComponent(typeof(FishAgent), typeof(Rigidbody2D))]
     public sealed class ColonyFish : MonoBehaviour
     {
+        const float ShutMouthBerth = 2.3f, OpenMouthBerth = 3.3f;
         const float ThinkInterval = 0.2f;
         const float FarAway = 110f;
         const float Hungry = 0.35f;
@@ -825,13 +826,33 @@ namespace LightSnack.Colonies
 
         // ---- Swimming ----
 
+        /// <summary>
+        /// Followers keep clear of the player, so that it doesn't bite them by mistake. More so while its mouth is open,
+        /// and less while they eat.
+        /// </summary>
+        float Berth
+        {
+            get
+            {
+                if (State != Life.Following) return 0f;
+                if (Colony.Player.IsMouthOpen) return OpenMouthBerth + Species.Radius * 0.6f;
+                return meal != null ? 0f : ShutMouthBerth + Species.Radius * 0.6f;
+            }
+        }
+
+        void Swim(Errand errand)
+        {
+            errand.Berth = Berth;
+            agent.Go(errand);
+        }
+
         void Wander(float speed = 1.3f) =>
-            agent.Go(new Errand { Kind = ErrandKind.Wander, Target = Home, Radius = HomeRadius, Speed = speed });
+            Swim(new Errand { Kind = ErrandKind.Wander, Target = Home, Radius = HomeRadius, Speed = speed });
 
         void GoTo(Vector2 place, float speed, float arrive) =>
-            agent.Go(new Errand { Kind = ErrandKind.Go, Target = place, Speed = speed, Radius = arrive });
+            Swim(new Errand { Kind = ErrandKind.Go, Target = place, Speed = speed, Radius = arrive });
 
-        void FollowPath(int goal, float speed) => agent.Go(new Errand { Kind = ErrandKind.Path, Goal = goal, Speed = speed });
+        void FollowPath(int goal, float speed) => Swim(new Errand { Kind = ErrandKind.Path, Goal = goal, Speed = speed });
 
         void FleeFrom(Vector2 threat)
         {

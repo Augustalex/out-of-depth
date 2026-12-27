@@ -25,7 +25,11 @@ namespace LightSnack
         float tiltVelocity;
         float turn;
 
+        /// <summary>It only turns around for what is at least this far to the side.</summary>
+        public const float LeastSideways = 0.12f;
+
         public bool FacesRight { get; private set; }
+        public bool IsTurning => Mathf.Abs(turn - (FacesRight ? 1f : -1f)) > 0.6f;
 
         void Awake()
         {
@@ -38,6 +42,16 @@ namespace LightSnack
             ChooseFacing(velocity.x);
             Turn();
             Tilt(velocity);
+        }
+
+        /// <summary>Turns at once, for something that it is looking at.</summary>
+        public void LookTowards(Vector2 direction)
+        {
+            direction.Normalize();
+            if (flipEnabled && Mathf.Abs(direction.x) > LeastSideways) FacesRight = direction.x > 0f;
+            Turn();
+            // The body points there already.
+            Tilt(Vector2.zero);
         }
 
         void ChooseFacing(float horizontalVelocity)

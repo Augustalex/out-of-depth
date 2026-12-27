@@ -69,6 +69,7 @@ namespace LightSnack.Simulation
         const float FleeLookAhead = 4.5f;
         const float AvoidLookAhead = 1f;
         const float RockClearance = 1.6f;
+        const float GiveWaySpeed = 9f;
         public const float LeaveRangeFactor = 1.1f;
 
         /// <summary>Priority: flee, then keep distance, then approach something tasty, then wander.</summary>
@@ -124,12 +125,13 @@ namespace LightSnack.Simulation
         }
 
         /// <summary>Speeds up towards what it wants, bending off before it swims into rock.</summary>
-        public static float2 SteerErrand(in FishMotor motor, in Errand errand, in Waters waters, float2 position,
-            float2 velocity, double now, float deltaTime, ref FishBrain brain)
+        public static float2 SteerErrand(in FishMotor motor, in Errand errand, in Waters waters,
+            in Leader leader, float2 position, float2 velocity, double now, float deltaTime, ref FishBrain brain)
         {
             bool isDashing = brain.IsDashing(now);
             float2 desired = isDashing ? brain.DashHeading * motor.DashSpeed : ErrandVelocity(motor, errand, waters, position, now, ref brain);
             if (!isDashing) desired += brain.Separation * math.max(errand.Speed, motor.IdleSpeed) * 0.8f;
+            desired = GiveWay(leader, errand.Berth, position, desired);
             if (waters.IsLevel) desired = KeepOffRock(waters, position, desired);
             if (errand.Kind == ErrandKind.Wander) brain.WanderHeading = math.normalizesafe(desired, brain.WanderHeading);
             brain.Wanted = desired;
@@ -163,6 +165,32 @@ namespace LightSnack.Simulation
                 default:
                     return 0f;
             }
+        }
+
+        /// <summary>
+        /// Keeps out of the player's way, and most of all away from its mouth: never closer, and aside when it comes.
+        /// </summary>
+        public static float2 GiveWay(in Leader leader, float berth, float2 position, float2 desired)
+        {
+            berth = math.min(berth, leader.Room);
+            if (berth <= 0f) return desired;
+            float2 body = leader.Mouth - leader.Body;
+            float along = math.saturate(math.dot(position - leader.Body, body) / math.max(math.lengthsq(body), 0.01f));
+            float2 offset = position - (leader.Body + body * along);
+            float distance = math.length(offset);
+            if (distance >= berth) return desired;
+
+            float2 away = math.normalizesafe(offset, new float2(0f, 1f));
+            float closeness = 1f - distance / berth;
+            float into = math.min(math.dot(desired - leader.Velocity, away), 0f);
+            desired += away * (closeness * GiveWaySpeed - into);
+            // Straight ahead of it there is no getting away, so it goes to the side.
+            float speed = math.length(leader.Velocity);
+            float2 heading = math.normalizesafe(leader.Velocity);
+            float ahead = math.dot(heading, away);
+            if (speed < 1f || ahead < 0.3f) return desired;
+            float2 side = new(-heading.y, heading.x);
+            return desired + side * (math.dot(side, offset) < 0f ? -speed : speed) * ahead;
         }
 
         /// <summary>Slides along rock and the surface in place of swimming into them.</summary>

@@ -83,6 +83,27 @@ namespace LightSnack.Tests
         }
 
         [Test]
+        public void TheWayBetweenLevelsIsOpen([Values("between_1", "between_2")] string passage)
+        {
+            Load(passage);
+            Route route = Route.Of(plan.Find("path"));
+            Assert.Greater(Vector2.Distance(route.Points[0], route.Points[^1]), 100f);
+            for (float along = 0f; along < route.Length; along += 1f)
+                Assert.IsTrue(map.IsOpen(route.At(along), 1.8f), $"there is rock at {route.At(along)}");
+        }
+
+        [Test]
+        public void TheTunnelsInAndOutAreOpen([ValueSource(nameof(Levels))] string level)
+        {
+            Load(level);
+            LevelPlan.Thing exit = plan.Find("exit");
+            var end = new Vector2(exit.Number(0, 0f), exit.Number(1, 0f));
+            Assert.IsTrue(map.CanSee(exit.Position, end, 1.5f), "the way out goes on");
+            Assert.Less(map.Distance(exit.Position), 9f, "it should be a tunnel");
+            if (plan.TryFind("entrance", out LevelPlan.Thing entrance)) Assert.IsTrue(map.CanSee(entrance.Position, plan.Find("start").Position, 1.5f));
+        }
+
+        [Test]
         public void PeopleAndPlacesAreKnown([ValueSource(nameof(Levels))] string level)
         {
             Load(level);

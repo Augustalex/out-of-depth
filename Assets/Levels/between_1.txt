@@ -1,0 +1,38 @@
+# Swum by itself between the first level and the second: out of a cliff in the sun, down past the drop, and in under a
+# shelf where the first things glow.
+name Down the Drop
+size 300 230
+surface 222
+sun 1
+water 0.18 0.64 0.80
+stone 0.35 0.56 0.60
+roughness 1.2
+seed 5
+flora kelp fan grass sponge lettuce
+
+box 46 50 238 240
+# Out of the shelf
+tunnel 11 4 170 24 167 52 160
+# Ledges on the cliff
+wall 9 42 138 66 132
+wall 7 42 190 60 194
+wall 12 38 98 64 88
+rock 84 46 24 15
+rock 130 44 18 10
+# The shelf to dive under
+wall 24 172 100 212 110 262 114
+rock 164 98 12 8
+# Into the next level
+tunnel 12 222 66 244 56 266 40 296 32
+
+start 25 167
+path 25 167 50 160 78 153 108 134 132 104 154 74 184 67 212 68 232 61 249 52 266 40
+shoal 72 160 worker 7 6
+shoal 92 150 bait 26 8
+shoal 104 124 bait 22 8
+shoal 120 148 worker 6 8
+shoal 128 110 worker 7 7
+shoal 96 84 striker 2 10
+shoal 186 72 bait 8 8
+whale 56 -4 5 0.62
+ray 72 -52 2.2 0.5

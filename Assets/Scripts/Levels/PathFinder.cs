@@ -115,6 +115,9 @@ namespace LightSnack.Levels
             return best;
         }
 
+        /// <summary>Which way to swim to get closer to a goal, or zero when there is no way.</summary>
+        public Vector2 WayTo(int goal, Vector2 from) => ToWaters().WayTo(goal, from);
+
         void SolveAll()
         {
             for (int i = 0; i < goalCount; i++) Solve(i);

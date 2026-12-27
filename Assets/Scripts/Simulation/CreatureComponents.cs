@@ -120,6 +120,18 @@ namespace LightSnack.Simulation
         public float Speed;
         /// <summary>How far to wander, or how close counts as there.</summary>
         public float Radius;
+        /// <summary>How far to keep from the player's body and mouth on the way. 0 doesn't mind.</summary>
+        public float Berth;
+    }
+
+    /// <summary>Where the player is, for those who keep out of its way.</summary>
+    public struct Leader : IComponentData
+    {
+        public float2 Body;
+        public float2 Mouth;
+        public float2 Velocity;
+        /// <summary>Distance from the player to the nearest rock. In a narrow place nobody can keep further away than this.</summary>
+        public float Room;
     }
 
     /// <summary>Lets a creature react when a target comes into sight.</summary>

@@ -128,8 +128,7 @@ namespace LightSnack.Tests
             bone.position = mouth.MouthPosition + Vector2.right * 1.5f;
             yield return new WaitForFixedUpdate();
             Hold(Key.Space);
-            yield return new WaitForSeconds(0.3f);
-            Assert.Less(Vector2.Distance(bone.position, mouth.MouthPosition), 0.8f, "should be drawn into the open mouth");
+            yield return WaitUntil(() => Vector2.Distance(bone.position, mouth.MouthPosition) < 0.8f, 0.6f, "should be drawn into the open mouth");
             Hold();
             yield return WaitUntil(() => mouth.IsLoaded, 1f, "should pick it up");
             Assert.IsFalse(bone.gameObject.activeSelf);

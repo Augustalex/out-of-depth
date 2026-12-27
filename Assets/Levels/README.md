@@ -28,7 +28,10 @@ followed by the plants that grow there.
 
 | Line | Meaning |
 | --- | --- |
-| `start x y`, `exit x y` | Where the player comes in, and the way out |
+| `start x y` | Where the player starts |
+| `entrance x y` | In the tunnel that the player swims in through, on its way to the start. It has to be a straight way |
+| `exit x y toX toY` | Where the level is left, and where the tunnel goes on to: the player swims there by itself while it gets dark |
+| `grate x y angle width` | Bars across the way out, which are pulled up when everyone in the level is free |
 | `shoal x y species count radius` | Wild fish |
 | `raiders x y species count radius` | Enemies on patrol |
 | `camp x y species count` | An enemy home. More enemies come until it is destroyed |
@@ -44,3 +47,14 @@ followed by the plants that grow there.
 | `hint x y word` | Where a hint is shown |
 
 Things that stand on the ground are placed on the nearest floor below.
+
+## Between the levels
+
+`between_1.txt` and `between_2.txt` are the places that the player swims through by itself from one level to the next.
+They are levels like the others, with a few things of their own. The big things in the distance are placed from the start.
+
+| Line | Meaning |
+| --- | --- |
+| `path x y x y ...` | The way it swims. The first place is the start |
+| `whale x y size distance`, `ray ...`, `jelly ...` | Somebody big far away. 0 is close by, and 1 so far away that it follows the view |
+| `giant x y size` | A huge angler that lights up as the player passes. Placed in the level itself |

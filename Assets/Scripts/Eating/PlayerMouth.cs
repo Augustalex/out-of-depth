@@ -443,8 +443,9 @@ namespace LightSnack
             if (power >= 1f && !isFullPower) Sounds.Play("tick", 0.45f, 1.5f);
             isFullPower = power >= 1f;
             Shot shot = Shot.Bones(power);
-            Vector2 aim = SpitAim.Direction(player, rig.Lips.position, shot.Speed, true);
-            SpitAim.Draw(rig.Lips.position, aim * shot.Speed + body.linearVelocity * 0.4f, shot, power);
+            Vector2 carried = body.linearVelocity * MouthLoad.CarriedSpeed;
+            Vector2 aim = SpitAim.Direction(player, rig.Lips.position, shot, carried, true);
+            SpitAim.Draw(rig.Lips.position, aim * shot.Speed + carried, shot, power);
         }
 
         void Spit(float power)
@@ -452,7 +453,7 @@ namespace LightSnack
             isFullPower = false;
             Shot shot = Shot.Bones(power);
             Vector2 lips = rig.Lips.position;
-            Vector2 aim = SpitAim.Direction(player, lips, shot.Speed, true);
+            Vector2 aim = SpitAim.Direction(player, lips, shot, body.linearVelocity * MouthLoad.CarriedSpeed, true);
             load.Launch(shot, lips, aim, body);
             load.Show(rig);
             Enter(MouthState.Spitting);

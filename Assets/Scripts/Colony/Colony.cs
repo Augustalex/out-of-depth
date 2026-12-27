@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LightSnack.Levels;
+using LightSnack.Simulation;
 using UnityEngine;
 
 namespace LightSnack.Colonies
@@ -122,6 +123,12 @@ namespace LightSnack.Colonies
                 fish.Slot = fish.Species.Role switch { Role.Tank => tanks++, Role.Fighter => fighters++, Role.Family => family++, _ => others++ };
         }
 
+        internal Leader ToLeader() => Player.IsCaught ? default : new Leader
+        {
+            Body = LeaderPosition, Mouth = Player.MouthPosition, Velocity = LeaderVelocity,
+            Room = LevelMap.Current?.Distance(LeaderPosition) ?? float.MaxValue,
+        };
+
         /// <summary>Where a follower belongs: tanks in front, fighters on the flanks, family close by and the rest behind.</summary>
         public Vector2 PlaceFor(ColonyFish fish)
         {
@@ -140,7 +147,7 @@ namespace LightSnack.Colonies
                     offset = side * (flank * (4.3f + row * 1.1f)) - Heading * (row * 2.2f + 0.6f);
                     break;
                 case Role.Family:
-                    offset = side * (flank * (2.1f + slot * 0.4f)) - Heading * (2.6f + slot * 1.3f);
+                    offset = side * (flank * (2.6f + slot * 0.4f)) - Heading * (2.9f + slot * 1.3f);
                     break;
                 default:
                     float radius = 1.25f * Mathf.Sqrt(slot + 0.5f);

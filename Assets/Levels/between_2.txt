@@ -1,0 +1,33 @@
+# Swum by itself between the second level and the third: down a chasm that the light doesn't reach the bottom of, where
+# something waits.
+name The Chasm
+size 280 230
+surface 222
+sun 0.55
+water 0.18 0.38 0.70
+stone 0.42 0.44 0.56
+roughness 1.3
+seed 9
+flora glowcap tubes bones
+
+box 44 38 168 240
+# Out of the forest
+tunnel 11 4 196 26 194 52 186
+# The chasm gets narrower
+wall 26 180 196 164 158
+wall 22 180 92 156 96
+wall 20 36 122 68 114
+rock 70 44 24 14
+# Into the next level
+tunnel 12 156 54 190 44 222 30 276 24
+
+start 27 194
+path 27 194 52 186 84 170 108 146 110 118 100 94 112 70 138 56 164 51 192 43 224 30
+shoal 80 170 bait 20 7
+shoal 100 156 worker 6 7
+shoal 104 128 worker 4 8
+shoal 60 74 stonehead 1 6
+jelly 70 10 2.4 0.55
+jelly 120 -44 3.4 0.7
+ray 70 -70 3 0.6
+giant 133 107 2.7
