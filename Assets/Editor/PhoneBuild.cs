@@ -3,6 +3,9 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+#if UNITY_IOS
+using UnityEditor.iOS.Xcode;
+#endif
 using UnityEngine;
 
 namespace LightSnack.Editing
@@ -28,6 +31,7 @@ namespace LightSnack.Editing
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException($"{report.summary.totalErrors} errors");
+            SayWhatIsSecret(options.locationPathName);
         }
 
         /// <summary>What an iPhone needs, saved in the project.</summary>
@@ -51,6 +55,18 @@ namespace LightSnack.Editing
                 PlayerSettings.SetIcons(NamedBuildTarget.iOS, icons, IconKind.Any);
             }
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The game talks to nobody, and so has no encryption that a store would have to ask about.</summary>
+        static void SayWhatIsSecret(string folder)
+        {
+#if UNITY_IOS
+            string path = Path.Combine(folder, "Info.plist");
+            var list = new PlistDocument();
+            list.ReadFromFile(path);
+            list.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
+            list.WriteToFile(path);
+#endif
         }
 
         static string Argument(string name)
