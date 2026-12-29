@@ -14,6 +14,8 @@ namespace LightSnack.Colonies
         Raiders,
         /// <summary>Enemies of everyone.</summary>
         Monsters,
+        /// <summary>Good fish that go after a bad player and those who follow it, and nobody else.</summary>
+        Avengers,
     }
 
     /// <summary>Gives something health and a side to fight on.</summary>
@@ -93,13 +95,20 @@ namespace LightSnack.Colonies
             return damage;
         }
 
-        public static bool AreEnemies(Side a, Side b) => a != b && a != Side.Wild && b != Side.Wild || a == Side.Monsters && b != a || b == Side.Monsters && a != b;
+        public static bool AreEnemies(Side a, Side b)
+        {
+            if (a == b) return false;
+            if (a == Side.Monsters || b == Side.Monsters) return true;
+            return (a == Side.Colony || b == Side.Colony) && a != Side.Wild && b != Side.Wild;
+        }
 
         /// <summary>The best target nearby that can be seen, or null.</summary>
-        public static Vitals FindFoe(Vitals self, Vector2 from, float range, Func<Vitals, float> weigh = null)
+        /// <param name="last">Only when there is nobody else.</param>
+        public static Vitals FindFoe(Vitals self, Vector2 from, float range, Vitals last = null)
         {
             Vitals best = null;
             float bestDistance = range;
+            bool isLastInReach = false;
             foreach (Vitals other in active)
             {
                 if (other.IsDead || !other.CanBeSeen || !AreEnemies(self.Side, other.Side)) continue;
@@ -107,12 +116,16 @@ namespace LightSnack.Colonies
                 float distance = Vector2.Distance(from, other.Position) - other.Radius;
                 if (distance > range) continue;
                 distance *= other.Stealth;
-                if (weigh != null) distance *= weigh(other);
                 if (distance >= bestDistance || !CanSee(from, other)) continue;
+                if (other == last)
+                {
+                    isLastInReach = true;
+                    continue;
+                }
                 best = other;
                 bestDistance = distance;
             }
-            return best;
+            return best != null || !isLastInReach ? best : last;
         }
 
         static bool CanSee(Vector2 from, Vitals other) => LevelMap.Current == null || LevelMap.Current.CanSee(from, other.Position);

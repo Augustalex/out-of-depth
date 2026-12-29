@@ -8,7 +8,7 @@ namespace LightSnack
     /// <summary>How many of each kind follow the player, in the top right corner. Shows who came, who left and who died.</summary>
     public sealed class FollowerCounts : MonoBehaviour
     {
-        const float RowHeight = 56f, Top = -176f, IconX = -112f, CountX = -62f, ChangeX = -176f, CauseX = -232f;
+        const float RowHeight = 56f, Top = -236f, IconX = -112f, CountX = -62f, ChangeX = -176f, CauseX = -232f;
         /// <summary>A change stays this long, and those that come during it are added to it (seconds).</summary>
         const float LossLasts = 3.2f, GainLasts = 1.4f;
 

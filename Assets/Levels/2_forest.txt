@@ -64,12 +64,12 @@ start 36 256
 grate 716 33 13 11
 exit 754 27 782 30
 shoal 60 258 bait 12 16
-shoal 66 246 worker 4 14
+reef 40 236 worker 6
 berries 60 230 3
 food 74 236 can
 shoal 48 180 bait 10 10
 shoal 56 118 bait 8 8
-shoal 74 76 striker 3 16
+reef 76 58 striker 4
 shoal 60 70 worker 3 14
 item 52 58 needle 4
 pebbles 88 58 2
@@ -78,7 +78,7 @@ berries 94 58 3
 shoal 190 150 bait 18 30
 shoal 170 130 worker 6 24
 shoal 226 146 puffer 2 14
-shoal 206 122 stonehead 2 14
+reef 204 118 stonehead 4
 berries 178 114 4
 food 150 124 can
 food 236 124 snus
@@ -95,7 +95,7 @@ raiders 350 172 brute 1 5
 item 362 146 needle 3
 food 402 146 can
 shoal 388 94 worker 5 24
-shoal 412 86 striker 3 14
+reef 404 72 striker 4
 shoal 366 84 stonehead 1 10
 berries 384 70 4
 food 356 76 can

@@ -304,6 +304,53 @@ def stones():
     c.save("Icons/icon_shock")
 
 
+def reef():
+    """Where good fish live, the counterpart of the raiders' skulls: a warm heap of coral with round doors. The light in
+    the doors is a picture of its own."""
+    c, light = Canvas(760, 620, seed=31), Canvas(760, 620, seed=32)
+    r = c.random
+    domes = [(380, 610, 215, 560, "d98a72"), (170, 625, 160, 330, "e0a878"), (590, 625, 165, 380, "c8717c"), (385, 640, 150, 250, "ecc08a")]
+    doors = [(372, 215, 47), (468, 330, 36), (290, 345, 33), (160, 440, 44), (600, 400, 46), (392, 505, 52)]
+    for x, bottom, wide, tall, colour in domes:
+        top = bottom - tall
+        outline = [(x - wide * 0.86, bottom, 1), (x - wide, bottom - tall * 0.42), (x - wide * 0.7, bottom - tall * 0.82), (x, top),
+                   (x + wide * 0.7, bottom - tall * 0.82), (x + wide, bottom - tall * 0.42), (x + wide * 0.86, bottom, 1)]
+        line = c.shape(outline, colour)
+
+        def paint(d, x=x, wide=wide, top=top, tall=tall, colour=colour):
+            # Winding ridges, like on brain coral.
+            for i in range(95):
+                px, py = x + r.uniform(-1, 1) * wide, top + r.uniform(0, 1) * tall
+                part = np.clip((py - top) / tall * 0.75 + (px - x) / wide * 0.2 + r.normal() * 0.1, 0, 1)
+                angle = r.uniform(-0.6, 0.6) + (px - x) / wide * 0.9
+                long_ = r.uniform(26, 60)
+                d.brush([(px - np.cos(angle) * long_, py - np.sin(angle) * long_), (px, py - r.uniform(6, 14)), (px + np.cos(angle) * long_, py + np.sin(angle) * long_)],
+                        mix(mix(colour, "fff0d8", 0.35), mix(colour, "4a2836", 0.6), part), r.uniform(9, 17), 0.35)
+
+        c.only_inside(line, paint)
+    for x, y, size in doors:
+        c.dot(x, y + 4, size + 11, "f3d9b0", size + 9)
+        c.dot(x, y + 4, size, "3b1f2c")
+        light.dot(x, y + 9, size * 0.8, "ffd98a")
+        light.dot(x, y + 14, size * 0.5, "fff3c4")
+    # Something soft grows on top.
+    for x, y, count, colour in ((250, 120, 13, "f0a0a4"), (505, 128, 13, "f6cf86"), (95, 352, 10, "f6cf86"), (675, 300, 11, "f0a0a4")):
+        for i in range(count):
+            angle = np.pi / 2 + (i / (count - 1) - 0.5) * -1.9 + r.normal() * 0.08
+            long_ = r.uniform(48, 80)
+            sx = x + (i / (count - 1) - 0.5) * 60
+            c.brush([(sx, y + 16), (sx + np.cos(angle) * long_ * 0.5, y - np.sin(angle) * long_ * 0.55), (sx + np.cos(angle) * long_, y - np.sin(angle) * long_)],
+                    mix(colour, "ffffff", r.uniform(0, 0.3)), 9, 0.15)
+    c.save("Plants/reef_home")
+    light.save("Plants/reef_home_light")
+
+    c = Canvas(128)
+    c.stroke([(16, 106, 1), (18, 66), (40, 30), (64, 20), (88, 30), (110, 66), (112, 106, 1)], CHALK, 9, taper=False)
+    c.line([(12, 107), (116, 107)], CHALK, 9)
+    c.dot(64, 74, 17, CHALK)
+    c.save("Icons/icon_home")
+
+
 items()
 food()
 dead()
@@ -311,3 +358,4 @@ meat()
 stones()
 enemy_things()
 icons()
+reef()

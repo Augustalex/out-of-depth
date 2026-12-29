@@ -23,6 +23,9 @@ namespace LightSnack.Simulation
         public float ThreatDistanceSq;
         public float AttractionDistanceSq;
 
+        /// <summary>Hunters go for somebody else, unless the player is closer by far.</summary>
+        const float PlayerLast = 9f;
+
         public static Perception Empty => new()
         {
             ThreatDistanceSq = float.MaxValue,
@@ -45,11 +48,13 @@ namespace LightSnack.Simulation
             }
             else if ((other.Kind & senses.AttractedTo) != 0)
             {
-                if (distanceSq < senses.AttractionRange * senses.AttractionRange && distanceSq < AttractionDistanceSq)
+                // Whoever follows the player is in the way.
+                float reluctance = (other.Kind & CreatureKind.Player) != 0 ? distanceSq * PlayerLast : distanceSq;
+                if (distanceSq < senses.AttractionRange * senses.AttractionRange && reluctance < AttractionDistanceSq)
                 {
                     SeesAttraction = true;
                     Attraction = other.Position;
-                    AttractionDistanceSq = distanceSq;
+                    AttractionDistanceSq = reluctance;
                 }
             }
             else if ((other.Kind & senses.Avoid) != 0 && distanceSq < senses.AvoidRange * senses.AvoidRange)

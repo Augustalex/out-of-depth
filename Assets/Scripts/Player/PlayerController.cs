@@ -11,6 +11,7 @@ namespace LightSnack
     {
         [Header("Movement")]
         [SerializeField] float moveSpeed = 5f;
+        [SerializeField, Tooltip("The same with a thumb, which can't hold on to sprint as easily")] float touchMoveSpeed = 7.5f;
         [SerializeField, Tooltip("How quickly it reaches the wanted speed (seconds)")] float swimResponse = 0.12f;
         [SerializeField, Tooltip("Strongest push the fins can give")] float maxAcceleration = 45f;
         [SerializeField, Tooltip("How far the nose points up or down when swimming (degrees)")] float maxPitch = 28f;
@@ -31,7 +32,7 @@ namespace LightSnack
         [SerializeField] float dashSpeed = 34f;
         [SerializeField, Tooltip("Seconds")] float dashTime = 0.34f;
         [SerializeField, Tooltip("How fast it can turn in a dash (degrees per second)")] float dashTurn = 320f;
-        [SerializeField, Tooltip("Seconds from one dash to the next. What really limits them is the stamina")] float dashInterval = 0.5f;
+        [SerializeField, Tooltip("Seconds from one dash to the next")] float dashInterval = 0.5f;
 
         [Header("Dodge")]
         [SerializeField] float dodgeSpeed = 31f;
@@ -57,7 +58,7 @@ namespace LightSnack
         PlayerHealth health;
         PlayerHiding hiding;
         DashTrail trail;
-        Stamina stamina;
+        PlayerHunger hunger;
         CreatureMarker bodyMarker;
         CreatureMarker mouthMarker;
 
@@ -74,7 +75,7 @@ namespace LightSnack
         float dashEndTime;
         float nextDashTime;
 
-        public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero && !stamina.IsExhausted;
+        public bool IsSprinting => isSprintHeld && moveInput != Vector2.zero;
         public bool IsBoosted => Time.time < boostEndTime;
         public bool IsMouthOpen => mouth.IsOpen;
         public bool IsCaught => capture.IsCaught;
@@ -85,7 +86,11 @@ namespace LightSnack
         public Vector2? Look { get; set; }
         public bool IsDodging => Time.time < dodgeEndTime;
         public bool IsDashing => Time.time < dashEndTime;
-        public Stamina Stamina => stamina;
+        /// <summary>Its fins are at work, by its own will.</summary>
+        public bool IsSwimming => moveInput != Vector2.zero && body.simulated && !IsCaught;
+        /// <summary>A moment has to pass between them.</summary>
+        public bool CanDash => Time.time >= nextDashTime;
+        public bool CanDodge => Time.time >= nextDodgeTime;
 
         void Awake()
         {
@@ -96,7 +101,7 @@ namespace LightSnack
             health = GetComponent<PlayerHealth>();
             hiding = GetComponent<PlayerHiding>();
             trail = gameObject.AddComponent<DashTrail>();
-            stamina = gameObject.AddComponent<Stamina>();
+            hunger = GetComponent<PlayerHunger>();
         }
 
         void OnEnable()
@@ -125,7 +130,8 @@ namespace LightSnack
         /// <summary>A burst of speed.</summary>
         public bool TryDash()
         {
-            if (IsCaught || !body.simulated || Time.time < nextDashTime || health.IsDead || !stamina.TrySpend(Stamina.DashCost)) return false;
+            if (IsCaught || !body.simulated || !CanDash || health.IsDead) return false;
+            hunger.Exert(PlayerHunger.DashCost);
             nextDashTime = Time.time + dashInterval;
             dashEndTime = Time.time + dashTime;
             dodgeEndTime = 0f;
@@ -151,7 +157,8 @@ namespace LightSnack
         /// <summary>A quick dart in the direction it is moving. Nothing can hurt it on the way.</summary>
         public bool TryDodge()
         {
-            if (IsCaught || !body.simulated || Time.time < nextDodgeTime || health.IsDead || !stamina.TrySpend(Stamina.DodgeCost)) return false;
+            if (IsCaught || !body.simulated || !CanDodge || health.IsDead) return false;
+            hunger.Exert(PlayerHunger.DodgeCost);
             nextDodgeTime = Time.time + dodgeInterval;
             dodgeEndTime = Time.time + dodgeTime;
             dashEndTime = 0f;
@@ -182,7 +189,6 @@ namespace LightSnack
         {
             if (IsSprinting && !wasSprinting) PlaySprintStart();
             wasSprinting = IsSprinting;
-            if (IsSprinting && !IsCaught && !IsDashing && !IsDodging) stamina.Sprint(Time.deltaTime);
 
             if (Look is { } look && !IsDashing && !IsDodging) fishVisuals.LookTowards(look);
             else fishVisuals.UpdateVisuals(moveInput);
@@ -210,7 +216,7 @@ namespace LightSnack
             body.angularVelocity = Mathf.DeltaAngle(body.rotation, WantedPitch()) * rotationStabilitySpeed;
             if (Time.time < knockbackEndTime) return;
 
-            float speed = IsSprinting ? sprintSpeed : moveSpeed;
+            float speed = IsSprinting ? sprintSpeed : Controls.UsesTouch ? touchMoveSpeed : moveSpeed;
             if (IsBoosted) speed *= boostSpeedMultiplier;
             body.linearVelocity = Hydrodynamics.Swim(body.linearVelocity, moveInput * speed, swimResponse,
                 maxAcceleration, Time.fixedDeltaTime);

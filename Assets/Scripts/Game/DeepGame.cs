@@ -389,7 +389,6 @@ namespace LightSnack
                 fish.BringTo(LevelMap.Current.NearestOpen(place + Random.insideUnitCircle * 5f, 1.5f));
             Player.GetComponent<PlayerHealth>().Revive();
             Player.GetComponent<LeaderLight>().Recharge();
-            colony.Reputation.Forget();
             yield return new WaitForSeconds(0.5f);
             SetControl(true);
             hud.IsQuiet = false;

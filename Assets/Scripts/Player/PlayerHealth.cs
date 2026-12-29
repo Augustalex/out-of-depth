@@ -79,7 +79,6 @@ namespace LightSnack
         public void Revive()
         {
             IsDead = false;
-            GetComponent<Stamina>().Refill();
             hunger.Hunger = Mathf.Max(hunger.Hunger, fedWhenRevived);
             invulnerableUntil = Time.time + hurtCooldown;
             objectToDisable.SetActive(true);

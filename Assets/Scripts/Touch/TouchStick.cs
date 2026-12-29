@@ -10,8 +10,8 @@ namespace LightSnack
     public sealed class TouchStick
     {
         const float Radius = 104f;
-        /// <summary>From its middle, as parts of the radius: doesn't count, asks for more speed, and moves the stick along.</summary>
-        const float DeadZone = 0.14f, Far = 1.42f, Leash = 1.75f;
+        /// <summary>From its middle, as parts of the radius: doesn't count, swims at its normal speed, asks for more speed, and moves the stick along.</summary>
+        const float DeadZone = 0.14f, FullSpeed = 0.6f, Far = 1.42f, Leash = 1.75f;
         const float LongestFlick = 0.2f, LeastFlick = 0.65f;
         /// <summary>The direction of a flick is kept, so that the fish knows where to dash (seconds).</summary>
         const float FlickMemory = 0.12f;
@@ -50,7 +50,7 @@ namespace LightSnack
             {
                 if (!isHeld) return Time.unscaledTime < flickedUntil ? flick : Vector2.zero;
                 Vector2 way = (thumb - middle) / Radius;
-                return way.magnitude < DeadZone ? Vector2.zero : way.normalized * Mathf.InverseLerp(DeadZone, 0.85f, way.magnitude);
+                return way.magnitude < DeadZone ? Vector2.zero : way.normalized * Mathf.InverseLerp(DeadZone, FullSpeed, way.magnitude);
             }
         }
 

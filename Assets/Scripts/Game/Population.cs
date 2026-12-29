@@ -19,6 +19,7 @@ namespace LightSnack
                 switch (thing.Kind)
                 {
                     case "shoal": Shoal.Create(parent, place, thing.Word(0), (int)thing.Number(1, 5f), thing.Number(2, 10f)); break;
+                    case "reef": Reef.Create(parent, place, thing.Word(0), (int)thing.Number(1, 5f)); break;
                     case "raiders":
                         for (int i = 0; i < (int)thing.Number(1, 2f); i++)
                             ColonyFish.Spawn(thing.Word(0), place + Random.insideUnitCircle * 4f, Life.Raiding, place, thing.Number(2, 6f), parent);

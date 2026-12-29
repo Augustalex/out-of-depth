@@ -43,8 +43,10 @@ namespace LightSnack.Colonies
         /// <summary>The player can swallow it once its health is below this part.</summary>
         public float SwallowBelow { get; private set; } = 1f;
 
-        /// <summary>Fighters don't touch berries, or anything else that doesn't bleed.</summary>
-        public bool EatsOnlyMeat => Role == Role.Fighter;
+        /// <summary>One of the raiders. They respect only those who are bad as well, see <see cref="Morality"/>.</summary>
+        public bool IsBad => Side == Side.Raiders;
+        /// <summary>Fighters and bad fish don't touch berries, or anything else that doesn't bleed.</summary>
+        public bool EatsOnlyMeat => Role == Role.Fighter || IsBad;
         /// <summary>Whether big mouths can swallow it whole.</summary>
         public bool IsMouthful => Role is not (Role.Tank or Role.Family);
         /// <summary>How many bites others can take of it once it is dead.</summary>
@@ -65,9 +67,9 @@ namespace LightSnack.Colonies
             Add(new Species { Name = "puffer", Prefab = "BlowFish", Role = Role.Tank, Health = 11f, Damage = 0.7f, BiteTime = 1.4f, Speed = 4.6f, Radius = 1.5f, CharmTime = 0.8f, Nutrition = 0.3f, Stamina = 350f, SwallowBelow = 0.4f });
             Add(new Species { Name = "stonehead", Prefab = "Stonehead", Role = Role.Tank, Health = 20f, Damage = 0.6f, BiteTime = 1.6f, Speed = 4.2f, Radius = 1.8f, CharmTime = 1.2f, Nutrition = 0.4f, Stamina = 360f, SwallowBelow = 0.3f });
 
-            Add(new Species { Name = "raider", Prefab = "Raider", Role = Role.Fighter, Side = Side.Raiders, Health = 5f, Damage = 1f, BiteTime = 1.1f, Speed = 5.6f, Radius = 1.4f, Nutrition = 0.3f, SwallowBelow = 0.45f });
-            Add(new Species { Name = "lancer", Prefab = "Lancer", Role = Role.Fighter, Side = Side.Raiders, Health = 8f, Damage = 2f, BiteTime = 1.7f, Speed = 7f, Radius = 1.8f, Nutrition = 0.36f, SwallowBelow = 0.35f });
-            Add(new Species { Name = "brute", Prefab = "Brute", Role = Role.Tank, Side = Side.Raiders, Health = 22f, Damage = 2f, BiteTime = 1.8f, Speed = 4f, Radius = 2.4f, Nutrition = 0.55f, SwallowBelow = 0.2f });
+            Add(new Species { Name = "raider", Prefab = "Raider", Role = Role.Fighter, Side = Side.Raiders, Health = 5f, Damage = 1f, BiteTime = 1.1f, Speed = 5.6f, Radius = 1.4f, CharmTime = 0.9f, Stamina = 380f, Nutrition = 0.3f, SwallowBelow = 0.45f });
+            Add(new Species { Name = "lancer", Prefab = "Lancer", Role = Role.Fighter, Side = Side.Raiders, Health = 8f, Damage = 2f, BiteTime = 1.7f, Speed = 7f, Radius = 1.8f, CharmTime = 1.2f, Stamina = 380f, Nutrition = 0.36f, SwallowBelow = 0.35f });
+            Add(new Species { Name = "brute", Prefab = "Brute", Role = Role.Tank, Side = Side.Raiders, Health = 22f, Damage = 2f, BiteTime = 1.8f, Speed = 4f, Radius = 2.4f, CharmTime = 1.6f, Stamina = 340f, Nutrition = 0.55f, SwallowBelow = 0.2f });
 
             // See Family.
             Add(new Species { Name = "elder", Prefab = "Striker", Role = Role.Family, Health = 26f, Damage = 2.2f, BiteTime = 1f, Speed = 7f, Radius = 1.4f, CharmTime = 1.5f, Nutrition = 0.6f, Stamina = float.PositiveInfinity, SwallowBelow = 0.35f });

@@ -33,6 +33,13 @@ namespace LightSnack
         void OnEnable() => agent.TargetSightChanged += OnTargetSightChanged;
         void OnDisable() => agent.TargetSightChanged -= OnTargetSightChanged;
 
+        /// <summary>Puffs up against something that it doesn't look for by itself, and calms down a while after the last call.</summary>
+        public void Brace()
+        {
+            controller.SetPuffed(true);
+            shrinkTime = Time.time + shrinkCooldown;
+        }
+
         void OnTargetSightChanged(bool isInSight)
         {
             seesTarget = isInSight;

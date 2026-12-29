@@ -419,12 +419,12 @@ namespace LightSnack
                     break;
                 case "dodge":
                     look.Picture = "icon_dash";
-                    look.IsReady = player.Stamina == null || player.Stamina.Amount >= Stamina.DodgeCost;
+                    look.IsReady = player.CanDodge;
                     look.Scale = 1.05f;
                     break;
                 case "dash" or "sprint":
                     look.Picture = "icon_exit";
-                    look.IsReady = player.Stamina == null || player.Stamina.Amount >= Stamina.DashCost;
+                    look.IsReady = player.CanDash;
                     break;
                 case "stay":
                     look.Picture = "icon_anchor";

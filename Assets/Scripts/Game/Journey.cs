@@ -50,6 +50,9 @@ namespace LightSnack
             Lettering title = Write(next.Name, 74f, Chalk, 400f);
             Lettering second = Write(next.Subtitle, 30f, Rust, 310f);
 
+            // Nobody chose this way, so it makes nobody hungry.
+            var hunger = player.GetComponent<PlayerHunger>();
+            hunger.IsCarried = true;
             float startedAt = Time.time, endsAt = float.MaxValue;
             while (Time.time < endsAt)
             {
@@ -58,8 +61,6 @@ namespace LightSnack
                 if (endsAt == float.MaxValue && (part > 0.93f || isSkipped || now > Longest)) endsAt = Time.time + FadeTime;
                 player.SetMoveInput(route.Steer(body.position));
                 player.SetSprint(part > 0.06f);
-                // Nobody chose this way, so nobody has to rest on it.
-                player.Stamina.Refill();
                 game.View.Hold = ViewSize.Evaluate(part);
                 hud.Shade(Mathf.Clamp01(Mathf.Max(1f - now / FadeTime, 1f - (endsAt - Time.time) / FadeTime)), Color.black);
                 Show(title, Mathf.InverseLerp(0.36f, 0.48f, part), part);
@@ -72,6 +73,7 @@ namespace LightSnack
             hud.Shade(1f, Color.black);
             player.SetMoveInput(Vector2.zero);
             player.SetSprint(false);
+            hunger.IsCarried = false;
             game.View.Hold = 0f;
             Destroy(title.gameObject);
             Destroy(second.gameObject);

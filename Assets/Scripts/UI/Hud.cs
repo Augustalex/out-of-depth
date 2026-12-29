@@ -28,7 +28,7 @@ namespace LightSnack
         /// <summary>For touch screens: the size of the health, how much room it has, and the buttons in the other corner.</summary>
         const float ThumbStatusSize = 0.74f, StatusHeight = 222f, ThumbButtonsWidth = 216f, ThumbCountsSize = 0.82f;
         /// <summary>Longer hints get two lines there, between the health and the buttons.</summary>
-        const float ThumbHintWidth = 740f;
+        const float ThumbHintWidth = 680f;
         static readonly Vector2 SlotPlace = new(200f, 66f);
 
         /// <summary>One kind of weapon.</summary>
@@ -56,9 +56,8 @@ namespace LightSnack
         float forThumbs;
         CanvasGroup barGroup;
         Image eye;
-        Image fearRing;
+        MoralityMeter morality;
         FollowerCounts counts;
-        StaminaFin stamina;
         Image painEdge;
         float pain;
         Lettering message;
@@ -121,14 +120,9 @@ namespace LightSnack
             everything = gameObject.AddComponent<CanvasGroup>();
             corner = AddArea(bar, "Corner");
             status = AddArea(bar, "Status");
-            fearRing = AddImage(corner, "slot", new Vector2(1f, 1f), new Vector2(-78f, -78f), 118f, Coral);
-            fearRing.type = Image.Type.Filled;
-            fearRing.fillMethod = Image.FillMethod.Radial360;
-            fearRing.fillOrigin = (int)Image.Origin360.Bottom;
-            fearRing.fillAmount = 0f;
-            eye = AddImage(corner, "icon_eye", new Vector2(1f, 1f), new Vector2(-78f, -78f), 82f, Chalk);
+            eye = AddImage(corner, "icon_eye", new Vector2(1f, 1f), new Vector2(-140f, -78f), 82f, Chalk);
+            morality = MoralityMeter.Create(corner);
             counts = FollowerCounts.Create(bar);
-            stamina = StaminaFin.Create(status);
 
             var bottom = new Vector2(0.5f, 0f);
             // Dark behind, so that they can be seen over anything.
@@ -181,7 +175,6 @@ namespace LightSnack
             };
             stomach.Refused += () => Say("nothing to spit", 1.4f);
             BerryPatch.Emptied += OnEmptied;
-            stamina.Show(colony.Player);
             colony.Player.GetComponent<PlayerHealth>().Hurt += () => pain = 1f;
             colony.Died += fish =>
             {
@@ -193,19 +186,39 @@ namespace LightSnack
             colony.Lost += (fish, byItself) =>
             {
                 if (!byItself || fish.Species.Role == Role.Bait) return;
-                if (!IsFighting) Say(fish.Food > 0.02f ? "someone is afraid of you" : fish.Species.Role == Role.Fighter ? "too hungry to be loyal!" : "someone left, looking for food", 2.4f, Coral);
+                if (!IsFighting) Say(fish.Food > 0.02f ? fish.Species.IsBad ? "a bad fish lost its respect for you" : "someone is afraid of you" : fish.Species.Role == Role.Fighter ? "too hungry to be loyal!" : "someone left, looking for food", 2.4f, Coral);
                 Sounds.Play("lost", 0.6f);
             };
             colony.Joined += fish => Sounds.Play("joined", 0.28f, fish.Species.Role switch { Role.Tank => 0.7f, Role.Fighter => 0.85f, Role.Bait => 1.35f, _ => 1.1f });
-            colony.Reputation.Seen += count =>
+            morality.Watch(colony.Morality);
+            colony.Morality.Seen += count =>
             {
                 eyeShock = 1f;
-                if (!IsFighting) Say(count == 1 ? "somebody saw that" : count + " fish saw that", 2.2f, Coral);
+                if (!IsFighting && !colony.Morality.IsBad) Say(count == 1 ? "a good fish saw that" : count + " good fish saw that", 2.2f, Coral);
             };
-            colony.Reputation.Unseen += () =>
+            colony.Morality.Redeemed += () => Say("some morality redeemed", 2.6f, Gold);
+            colony.Morality.Turned += () => TellMorality(colony.Morality);
+            colony.Morality.Unseen += () =>
             {
                 if (!IsFighting) Say("nobody saw", 1.6f);
             };
+        }
+
+        void TellMorality(Morality now)
+        {
+            if (now.IsBad)
+            {
+                Say("you are bad now. good fish fear you", 4f, Coral);
+                Sounds.Play("growl", 0.5f, 0.7f);
+            }
+            else if (now.IsGood)
+            {
+                Say("you are good now. good fish trust you", 3.5f, Gold);
+            }
+            else if (now.Value < 0f)
+            {
+                Say("you are no longer bad", 3f, Gold);
+            }
         }
 
         /// <summary>There is enough to look at then, without news about the colony.</summary>
@@ -293,7 +306,7 @@ namespace LightSnack
             // The same hint for another kind of controller is not written out again.
             if (hintText == null || text == null) hintAge = 0f;
             hintText = text;
-            if (text != null) hint.Text = Controls.UsesTouch ? hint.Wrap(text, Mathf.Min(ThumbHintWidth, area.rect.width - 760f)) : text;
+            if (text != null) hint.Text = Controls.UsesTouch ? hint.Wrap(text, Mathf.Min(ThumbHintWidth, area.rect.width - 900f)) : text;
         }
 
         /// <summary>A hint that stays over all others.</summary>
@@ -379,7 +392,7 @@ namespace LightSnack
             if (battery != null) battery.SetActive(part < 0.5f);
             bool isTouch = Controls.UsesTouch;
             hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = new Vector2(0.5f, isTouch ? 1f : 0f);
-            hint.rectTransform.anchoredPosition = isTouch ? new Vector2(24f, -76f) : new Vector2(0f, 206f);
+            hint.rectTransform.anchoredPosition = isTouch ? new Vector2(-50f, -76f) : new Vector2(0f, 206f);
             message.rectTransform.anchoredPosition = new Vector2(0f, isTouch ? -230f : -190f);
         }
 
@@ -399,7 +412,7 @@ namespace LightSnack
             if (isPlaying)
             {
                 bool isMap = MapView.Current.IsMap;
-                ShowReputation(colony);
+                ShowWitnesses(colony);
                 counts.Show(colony);
                 ShowItems();
                 if (isMap) MarkMap(colony);
@@ -426,14 +439,13 @@ namespace LightSnack
             ShowBossHealth();
         }
 
-        void ShowReputation(Colony colony)
+        void ShowWitnesses(Colony colony)
         {
             eyeShock = Mathf.MoveTowards(eyeShock, 0f, Time.deltaTime * 0.8f);
-            bool isWatched = colony.Reputation.Witnesses > 0;
+            bool isWatched = colony.Morality.Witnesses > 0;
             eye.sprite = GameContent.Get<Sprite>(isWatched ? "icon_eye" : "icon_eye_shut");
             eye.color = Color.Lerp(isWatched ? Chalk : new Color(Chalk.r, Chalk.g, Chalk.b, 0.45f), Coral, eyeShock);
             eye.rectTransform.localScale = Vector3.one * (1f + 0.35f * eyeShock);
-            fearRing.fillAmount = Mathf.MoveTowards(fearRing.fillAmount, colony.Reputation.Fear, Time.deltaTime * 0.5f);
         }
 
         /// <summary>Only the kinds that the player has, always in the same order, with the one that is ready in gold.</summary>
@@ -523,7 +535,11 @@ namespace LightSnack
                 {
                     Mark("icon_sleep", above, 26f * scale, Cool, new Vector2(0f, Mathf.Sin(Time.time * 1.5f + fish.Position.x) * 3f));
                 }
-                if (fish.Vitals.Part < 0.99f && fish.Vitals.Side is Side.Raiders or Side.Monsters or Side.Colony && fish.State != Life.Wild) ShowHealth(fish.Vitals, scale);
+                else if (fish.IsWellFed && fish.State == Life.Following)
+                {
+                    Mark("icon_star", above, 17f * scale, new Color(Gold.r, Gold.g, Gold.b, 0.75f));
+                }
+                if (fish.Vitals.Part < 0.99f && fish.Vitals.Side is Side.Raiders or Side.Avengers or Side.Monsters or Side.Colony && fish.State != Life.Wild) ShowHealth(fish.Vitals, scale);
             }
             foreach (Camp camp in Camp.All)
                 if (camp.Pole.Part < 0.99f) ShowHealth(camp.Pole, scale);
@@ -590,6 +606,8 @@ namespace LightSnack
             MapView map = MapView.Current;
             foreach (BerryPatch patch in BerryPatch.All)
                 if (patch.IsKnown || map.HasSeen(patch.Middle)) Mark("icon_berry", patch.Middle, 40f, patch.HasFood ? Gold : new Color(Chalk.r, Chalk.g, Chalk.b, 0.35f));
+            foreach (Reef reef in Reef.All)
+                if (reef.IsKnown || map.HasSeen(reef.Middle)) Mark("icon_home", reef.Middle, 42f, Cool);
             foreach (Camp camp in Camp.All)
                 if (camp.IsKnown || map.HasSeen(camp.Middle)) Mark("icon_skull", camp.Middle, 46f, Coral);
             foreach (Boulder boulder in Boulder.All)

@@ -1489,6 +1489,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 5
+  touchMoveSpeed: 7.5
   swimResponse: 0.12
   maxAcceleration: 45
   maxPitch: 28
@@ -1953,7 +1954,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hunger: 0.8
-  drainRate: 0.0016
+  swimCost: 0.002
+  sprintCost: 0.009
   fishNutrition: 0.1
   mouth: {fileID: 8791121697368941553}
   uiHungerController: {fileID: 0}

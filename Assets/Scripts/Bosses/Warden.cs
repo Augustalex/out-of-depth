@@ -407,7 +407,9 @@ namespace LightSnack.Bosses
             for (int side = -1; side <= 1; side += 2)
             {
                 Vector2 from = Map.NearestOpen(Lair + new Vector2(side * 46f, 12f), 2f);
-                guards.Add(ColonyFish.Spawn(kind, from, Life.Raiding, Lair, 30f, transform.parent));
+                ColonyFish guard = ColonyFish.Spawn(kind, from, Life.Raiding, Lair, 30f, transform.parent);
+                guard.ServeBoss();
+                guards.Add(guard);
                 Splash.Ring(from, 4f, Red, 0.6f);
             }
             for (float t = 0f; t < 1.5f; t += Time.deltaTime)

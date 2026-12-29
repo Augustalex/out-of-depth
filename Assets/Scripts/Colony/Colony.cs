@@ -29,7 +29,7 @@ namespace LightSnack.Colonies
         public IReadOnlyList<ColonyFish> Followers => followers;
         public PlayerController Player { get; private set; }
         public Vitals LeaderVitals { get; private set; }
-        public Reputation Reputation { get; private set; }
+        public Morality Morality { get; private set; }
         public LeaderLight Light { get; private set; }
         public Vector2 LeaderPosition => leader.position;
         public Vector2 LeaderVelocity => leader.linearVelocity;
@@ -58,7 +58,7 @@ namespace LightSnack.Colonies
             Physics2D.IgnoreLayerCollision(FollowerLayer, FollowerLayer);
             Player = player;
             leader = player.GetComponent<Rigidbody2D>();
-            Reputation = new Reputation(this);
+            Morality = new Morality(this);
             LeaderVitals = player.GetComponent<Vitals>();
             Light = player.GetComponent<LeaderLight>();
             player.GetComponent<PlayerMouth>().Ate += OnAte;
@@ -89,7 +89,7 @@ namespace LightSnack.Colonies
             followers.Clear();
             Target = null;
             Berries = null;
-            Reputation.Forget();
+            Morality.Forget();
             pathPlace = LeaderPosition;
             LeaderGoal = PathFinder.Current.AddGoal(LeaderPosition);
         }
@@ -115,6 +115,13 @@ namespace LightSnack.Colonies
             if (!followers.Remove(fish)) return;
             Renumber();
             Lost?.Invoke(fish, byItself);
+        }
+
+        /// <summary>The player has hurt somebody. The bad ones among the followers never miss a chance.</summary>
+        internal void SetUpon(ColonyFish victim)
+        {
+            foreach (ColonyFish fish in followers)
+                if (fish.Species.IsBad && fish != victim) fish.SetUpon(victim.Vitals);
         }
 
         internal void Mourn(ColonyFish fish) => Died?.Invoke(fish);
@@ -173,13 +180,13 @@ namespace LightSnack.Colonies
 
         void OnAte(Edible food)
         {
-            if (food.TryGetComponent(out ColonyFish fish)) Reputation.OnEaten(fish);
+            if (food.TryGetComponent(out ColonyFish fish)) Morality.OnEaten(fish);
         }
 
         void Update()
         {
             if (LevelMap.Current == null || leader == null) return;
-            Reputation.Update(Time.deltaTime);
+            Morality.Update();
             if (Target != null && Target.IsDead) Target = null;
             if (Berries == null || !Berries.HasFood || Vector2.Distance(Berries.Middle, LeaderPosition) > LongestMealRange)
                 Berries = BerryPatch.Nearest(LeaderPosition, MealRange);

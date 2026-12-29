@@ -76,7 +76,7 @@ namespace LightSnack.Tests
             Block("boulder");
             Block("gate");
             int start = paths.AddGoal(plan.Find("start").Position);
-            float fish = All("shoal").Where(shoal => shoal.Word(0) != "bait" && CanReach(start, shoal.Position))
+            float fish = All("shoal").Concat(All("reef")).Where(shoal => shoal.Word(0) != "bait" && CanReach(start, shoal.Position))
                 .Sum(shoal => shoal.Number(1, 0f));
             float needed = All("boulder").Max(boulder => boulder.Number(1, 0f));
             Assert.GreaterOrEqual(fish, needed * 2f, "some are eaten or lost on the way");
@@ -107,7 +107,7 @@ namespace LightSnack.Tests
         public void PeopleAndPlacesAreKnown([ValueSource(nameof(Levels))] string level)
         {
             Load(level);
-            foreach (LevelPlan.Thing thing in plan.Things.Where(thing => thing.Kind is "shoal" or "raiders" or "camp"))
+            foreach (LevelPlan.Thing thing in plan.Things.Where(thing => thing.Kind is "shoal" or "reef" or "raiders" or "camp"))
                 Assert.DoesNotThrow(() => Species.Get(thing.Word(0)), thing.Word(0));
         }
     }

@@ -65,12 +65,12 @@ exit 754 17 782 21
 shoal 60 128 bait 12 14
 shoal 95 135 bait 10 14
 shoal 70 138 worker 5 18
-shoal 112 128 worker 3 10
+reef 104 112 worker 6
 berries 74 110 3
 food 52 112 can
 food 24 126 snus
 shoal 58 52 bait 10 14
-shoal 134 40 worker 3 12
+reef 126 34 puffer 3
 item 62 18 bomb 2
 pebbles 70 18 2
 food 56 18 can
@@ -83,7 +83,7 @@ shoal 230 160 bait 14 16
 shoal 280 160 bait 14 16
 shoal 270 112 worker 5 24
 shoal 240 124 striker 2 12
-shoal 296 118 striker 2 12
+reef 272 92 worker 5
 shoal 262 140 puffer 2 14
 berries 246 92 4
 food 272 92 can
@@ -101,7 +101,7 @@ food 352 34 jar
 shoal 524 150 bait 16 18
 shoal 510 90 worker 5 20
 shoal 540 100 stonehead 2 14
-shoal 500 110 striker 2 12
+reef 530 72 striker 4
 berries 512 66 4
 food 494 74 can
 food 530 68 snus

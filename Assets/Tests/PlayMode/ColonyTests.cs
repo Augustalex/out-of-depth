@@ -89,6 +89,7 @@ namespace LightSnack.Tests
         {
             foreach (ColonyFish fish in ColonyFish.All.ToArray()) Object.DestroyImmediate(fish.gameObject);
             foreach (Shoal shoal in Object.FindObjectsByType<Shoal>()) shoal.enabled = false;
+            foreach (Reef reef in Reef.All) reef.enabled = false;
         }
 
         ColonyFish Spawn(string species, Vector2 offset, bool follows)
@@ -127,20 +128,6 @@ namespace LightSnack.Tests
             Hold();
             yield return new WaitForSeconds(1.5f);
             Assert.Less(Vector2.Distance(fish.Position, PlayerBody.position), 14f, "should keep up");
-        }
-
-        [UnityTest]
-        public IEnumerator EatingInFrontOfOthersIsRemembered()
-        {
-            yield return Begin();
-            ClearFish();
-            ColonyFish alone = Spawn("worker", Vector2.right * 3f, false);
-            colony.Reputation.OnEaten(alone);
-            Assert.AreEqual(0f, colony.Reputation.Fear, "nobody saw");
-            Spawn("worker", Vector2.up * 4f, false);
-            yield return null;
-            colony.Reputation.OnEaten(alone);
-            Assert.Greater(colony.Reputation.Fear, 0.02f, "somebody saw");
         }
 
         [UnityTest]
@@ -740,7 +727,7 @@ namespace LightSnack.Tests
             Hold();
             yield return WaitUntil(() => mouth.IsLoaded, 6f, "should swallow it in one bite and keep the bones");
             Assert.Greater(Hunger.Hunger, 0.45f, "should be fed");
-            Assert.AreEqual(0f, colony.Reputation.Fear, "nobody minds");
+            Assert.AreEqual(0f, colony.Morality.Value, "nobody minds");
         }
 
         [UnityTest]

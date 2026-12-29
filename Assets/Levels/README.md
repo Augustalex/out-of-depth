@@ -33,8 +33,9 @@ followed by the plants that grow there.
 | `exit x y toX toY` | Where the level is left, and where the tunnel goes on to: the player swims there by itself while it gets dark |
 | `grate x y angle width` | Bars across the way out, which are pulled up when everyone in the level is free |
 | `shoal x y species count radius` | Wild fish |
+| `reef x y species count` | A home of good fish. Others come when some have left, always from outside the view |
 | `raiders x y species count radius` | Enemies on patrol |
-| `camp x y species count` | An enemy home. More enemies come until it is destroyed |
+| `camp x y species count` | An enemy home. More enemies come, from outside the view, until it is destroyed |
 | `big x y` | A big fish that hunts everyone |
 | `boss x y kind` | The guard of the exit: `crab`, `jelly` or `warden` |
 | `gate x y radius` | A stone that breaks when the boss falls |

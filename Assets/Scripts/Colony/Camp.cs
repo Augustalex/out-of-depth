@@ -68,29 +68,31 @@ namespace LightSnack.Colonies
             lamp.transform.localPosition = new Vector3(0f, 3.6f);
             lamp.Configure(new Color(1f, 0.32f, 0.2f), 1.1f, 0.5f, 20f);
 
-            for (int i = 0; i < strength; i++) AddRaider();
+            for (int i = 0; i < strength; i++) AddRaider(Middle + Random.insideUnitCircle * 8f);
             all.Add(this);
         }
 
         void OnDestroy() => all.Remove(this);
 
-        void AddRaider() =>
-            raiders.Add(ColonyFish.Spawn(species, Middle + Random.insideUnitCircle * 8f, Life.Raiding, Middle, 11f, transform.parent));
+        void AddRaider(Vector2 place) =>
+            raiders.Add(ColonyFish.Spawn(species, place, Life.Raiding, Middle, 11f, transform.parent));
 
         void Update()
         {
             shake = Mathf.MoveTowards(shake, 0f, Time.deltaTime * 3f);
             drawing.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 50f) * 5f * shake + Mathf.Sin(Time.time * 0.8f) * 1.5f);
             float distance = Vector2.Distance(Colony.Current.LeaderPosition, Middle);
+            // Nobody tears down the pole of those who respect them.
+            pole.Side = Colony.Current.Morality.IsBad ? Side.Wild : Side.Raiders;
             if (distance < 26f) wasSeen = true;
 
-            raiders.RemoveAll(fish => fish == null || fish.IsGone);
+            raiders.RemoveAll(fish => fish == null || fish.IsGone || fish.State != Life.Raiding);
             if (raiders.Count < strength && Time.time > nextRaider)
             {
-                // Not while someone watches the place, and slower under siege.
+                // They swim in from where the player can't see, and slower under siege.
+                if (!Arrivals.TryFind(Middle, 8f, out Vector2 place)) return;
                 nextRaider = Time.time + RespawnTime * (distance < 30f ? 1.5f : 1f);
-                AddRaider();
-                Splash.Ring(Middle, 3f, new Color(1f, 0.3f, 0.2f, 0.4f));
+                AddRaider(place);
             }
         }
 

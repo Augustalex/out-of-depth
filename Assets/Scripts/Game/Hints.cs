@@ -18,7 +18,7 @@ namespace LightSnack
         const float Pause = 1.2f;
         static readonly string[] names =
         {
-            "swim", "call", "eat", "bones", "spit", "pebbles", "witness", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack", "browse", "dead",
+            "swim", "call", "eat", "bones", "spit", "pebbles", "witness", "bad", "home", "sprint", "dash", "berries", "stay", "hungry", "battery", "item", "dodge", "map", "crack", "browse", "dead",
         };
 
         sealed class Lesson
@@ -80,9 +80,11 @@ namespace LightSnack
             Add("item", () => stomach.Selected != null, () => Touch($"{(TouchLayout.ActOf("water") == "spit" ? "touch the water: spit" : "touch the weapon: spit")} {stomach.Selected?.Title}. or drag from the weapon to aim") ?? $"aim with the {Key("aim")}. {Key("spit")}: spit {stomach.Selected?.Title}. hold: harder", () => hasThrown, 16f, "spit");
             Add("browse", () => stomach.Kinds > 1, () => Touch("you have more than one weapon. touch the small one to take it") ?? $"{Key("browse")}: pick another weapon", () => hasBrowsed, 14f, "browse");
             Add("dead", () => MeatNearby(12f), () => "the dead are food for you, and for your meat eaters", () => false, 7f);
-            Add("witness", () => colony.Reputation.Fear > 0.08f, () => "they saw you eat. next time, do it when no one is looking", () => false, 6f);
-            Add("sprint", () => swum > 60f, () => Touch(TouchLayout.ActOf("push") == "sprint" ? "push the stick far out: swim faster, for as long as your stamina lasts" : null) ?? $"hold {Key("sprint")}: swim faster, for as long as your stamina lasts", () => sprinted > 0.8f, act: "move");
-            Add("dash", () => swum > 130f, () => Touch(TouchLayout.ActOf("flick") == "dash" ? "flick the stick: a quick dash, for a third of your stamina" : null) ?? $"tap {Key("sprint")}: a quick dash, for a third of your stamina", () => hasDashed, 14f, "move");
+            Add("witness", () => colony.Morality.Fear > 0.08f, () => "good fish saw you hurt one of them. your morality sinks, unless nobody looks", () => false, 7f);
+            Add("bad", () => colony.Morality.IsBad, () => "bad fish follow your light now. kill one near good fish to redeem yourself", () => !colony.Morality.IsBad, 10f);
+            Add("home", () => ReefNearby(20f), () => "good fish live here. more come when some have left", () => false, 6f);
+            Add("sprint", () => swum > 60f, () => Touch(TouchLayout.ActOf("push") == "sprint" ? "push the stick far out: swim faster. it makes you hungry sooner" : null) ?? $"hold {Key("sprint")}: swim faster. it makes you hungry sooner", () => sprinted > 0.8f, act: "move");
+            Add("dash", () => swum > 130f, () => Touch(TouchLayout.ActOf("flick") == "dash" ? "flick the stick: a quick dash" : null) ?? $"tap {Key("sprint")}: a quick dash", () => hasDashed, 14f, "move");
             Add("berries", () => BerryPatch.Nearest(colony.LeaderPosition, 14f) != null && colony.Followers.Count > 0, () => "berries feed your followers, until they are gone. just stay near", () => false, 7f);
             Add("stay", () => swum > 90f && colony.Followers.Count > 2, () => Growing("stay", "the closest one stays here", "everyone"), () => SomeoneIs(Life.Staying), 14f, "stay");
             Add("hungry", () => SomeoneIsHungry(), () => "hungry followers leave, or worse. most eat berries, but strikers want meat", () => false, 7f);
@@ -110,6 +112,13 @@ namespace LightSnack
         }
 
         bool EnemyNearby(float range) => Vitals.FindFoe(colony.LeaderVitals, colony.LeaderPosition, range) != null;
+
+        bool ReefNearby(float range)
+        {
+            foreach (Reef reef in Reef.All)
+                if (Vector2.Distance(reef.Middle, colony.LeaderPosition) < range) return true;
+            return false;
+        }
 
         bool MeatNearby(float range) => Meat.Nearest(colony.LeaderPosition, range) != null;
 

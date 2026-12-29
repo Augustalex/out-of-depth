@@ -24,23 +24,24 @@ namespace LightSnack
             shoal.species = species;
             shoal.size = size;
             shoal.radius = radius;
-            for (int i = 0; i < size; i++) shoal.Add();
+            for (int i = 0; i < size; i++) shoal.Add(shoal.SomePlace());
         }
 
-        void Add()
+        Vector2 SomePlace()
         {
-            Vector2 middle = transform.position;
             Vector2 offset = Random.insideUnitCircle * radius;
-            offset.y *= 0.6f;
-            fish.Add(ColonyFish.Spawn(species, middle + offset, Life.Wild, middle, radius, transform.parent));
+            return (Vector2)transform.position + new Vector2(offset.x, offset.y * 0.6f);
         }
+
+        void Add(Vector2 place) => fish.Add(ColonyFish.Spawn(species, place, Life.Wild, transform.position, radius, transform.parent));
 
         void Update()
         {
             if (Time.time < nextRefill || Colony.Current == null) return;
             nextRefill = Time.time + RefillTime * Random.Range(0.8f, 1.2f);
-            fish.RemoveAll(one => one == null || one.State != Life.Wild);
-            if (fish.Count < size && Vector2.Distance(Colony.Current.LeaderPosition, transform.position) > OutOfSight + radius) Add();
+            fish.RemoveAll(one => one == null || one.State is not (Life.Wild or Life.Hunting));
+            if (fish.Count < size && Vector2.Distance(Colony.Current.LeaderPosition, transform.position) > OutOfSight + radius
+                && Arrivals.TryFind(transform.position, radius, out Vector2 place)) Add(place);
         }
     }
 }

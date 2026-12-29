@@ -54,12 +54,12 @@ start 32 208
 grate 786 145 34 11
 exit 793 222 795 250
 shoal 60 210 bait 10 14
-shoal 60 200 worker 3 12
+reef 44 188 worker 5
 berries 58 186 3
 food 72 188 can
 shoal 200 186 bait 14 26
 shoal 186 172 worker 6 22
-shoal 222 192 striker 3 14
+reef 200 156 striker 4
 shoal 170 184 puffer 2 10
 berries 176 160 4
 food 168 164 can
@@ -87,7 +87,7 @@ food 364 136 can
 shoal 390 72 worker 7 26
 shoal 410 62 striker 3 14
 shoal 370 66 stonehead 2 12
-shoal 396 84 puffer 1 8
+reef 394 46 puffer 4
 berries 380 46 4
 berries 408 46 4
 food 360 54 can
