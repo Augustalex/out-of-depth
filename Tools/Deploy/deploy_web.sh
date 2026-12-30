@@ -45,5 +45,9 @@ for try in {1..12}; do
   [[ $try -lt 12 ]] || { echo "$SITE still has something else"; exit 1 }
   sleep 5
 done
-for file in $site/Build/*; do curl -fsS "$SITE/Build/${file:t}?$commit" -H "Accept-Encoding: br" -o online; cmp $file online; done
+for file in $site/Build/*; do
+  # As they were pressed here. Cloudflare would press the others by itself
+  pressed=(); if [[ $file == *.br ]]; then pressed=(-H "Accept-Encoding: br"); fi
+  curl -fsS "$SITE/Build/${file:t}?$commit" $pressed -o online; cmp $file online
+done
 step "Online: $commit at $SITE"
