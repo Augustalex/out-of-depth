@@ -26,7 +26,7 @@ namespace LightSnack
             if (!game.IsOnTitle) words.Add(("start this level over", () => Menu.Go(new AskAgainPage())));
             if (game.IsOnTitle && game.Level > 0) words.Add(("start from the beginning", () => Menu.Go(new AskBeginningPage())));
             if (!game.IsOnTitle) words.Add(("leave to the title", () => Menu.Go(new AskLeavePage())));
-            if (!Application.isMobilePlatform) words.Add(("quit the game", () => Menu.Go(new AskQuitPage())));
+            if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) words.Add(("quit the game", () => Menu.Go(new AskQuitPage())));
 
             float first = top - (Controls.UsesTouch ? 138f : 156f), room = first + Size.y * 0.5f - (Controls.UsesTouch ? 66f : 130f);
             float spacing = Mathf.Min(88f, room / (words.Count - 1));

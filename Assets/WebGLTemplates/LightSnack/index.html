@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Light Snack</title>
+<meta name="description" content="You are an anglerfish, and you are hungry. You are not the only one.">
+<meta name="theme-color" content="#222631">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #222631; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none }
+  #sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; opacity: 0; transition: opacity .6s }
+  .there #sea { opacity: 1 }
+  #wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 34px }
+  #wait img { width: 128px; height: 128px; border-radius: 29px }
+  #wait div { width: 200px; height: 5px; border-radius: 3px; background: #f0dcd61f; overflow: hidden }
+  #wait i { display: block; height: 100%; background: #ffd76a; transform: scaleX(0); transform-origin: left; transition: transform .25s }
+  #wait p { display: none; margin: 0; max-width: 26em; text-align: center; font: 17px/1.5 ui-rounded, system-ui, sans-serif; color: #f0dcd6 }
+  .there #wait { display: none }
+  .failed #wait div { display: none } .failed #wait p { display: block }
+</style>
+</head>
+<body>
+<canvas id="sea" tabindex="-1"></canvas>
+<div id="wait"><img src="icon.png" alt="A Light Snack"><div><i></i></div><p></p></div>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script type="module">
+  const sea = document.getElementById('sea'), bar = document.querySelector('#wait i'), page = document.documentElement
+  const fail = text => { document.querySelector('#wait p').textContent = text; page.classList.add('failed') }
+  // The right button is the light, and the middle one has the friends wait
+  for (const kind of ['contextmenu', 'auxclick']) addEventListener(kind, e => e.preventDefault())
+  sea.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault() })
+  sea.addEventListener('pointerdown', () => sea.focus())
+  const show = k => { bar.style.transform = `scaleX(${k})` }
+  // The pictures and sounds come in pieces, side by side, and are put together here. The build knows how many there are
+  const bring = async (name, count, size) => {
+    const end = name.endsWith('.br') ? '.br' : '', whole = new Array(count)
+    let here = 0
+    await Promise.all(Array.from(whole, async (_, i) => {
+      for (let tries = 1; ; tries++) {
+        let mine = 0
+        try {
+          const answer = await fetch(`${name.slice(0, name.length - end.length)}.${i}${end}`), parts = []
+          if (!answer.ok) throw new Error(answer.status)
+          for (const reader = answer.body.getReader(); ;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            parts.push(value); mine += value.length; here += value.length; show(here / size * 0.85)
+          }
+          whole[i] = new Blob(parts)
+          return
+        } catch (e) {
+          here -= mine
+          if (tries === 3) throw new Error('The game could not be downloaded. Check the connection and load the page again.')
+          await new Promise(again => setTimeout(again, tries * 1000))
+        }
+      }
+    }))
+    const all = new Blob(whole)
+    if (all.size !== size) throw new Error('The game has just been replaced by a newer one. Load the page again.')
+    return URL.createObjectURL(all)
+  }
+  try {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('This browser cannot draw the sea. Try a newer one, or download the game instead.')
+    const code = 'Build/{{{ CODE_FILENAME }}}'
+    // The code is on its way too meanwhile. Unity finds it in the browser's own cache
+    fetch(code).then(answer => answer.blob()).catch(() => {})
+    const data = await bring('Build/{{{ DATA_FILENAME }}}', PIECE_COUNT, PIECE_BYTES)
+    window.game = await createUnityInstance(sea, {
+      dataUrl: data,
+      frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+      codeUrl: code,
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      cacheControl: () => 'no-store',
+      showBanner: (text, kind) => kind === 'error' ? console.error(text) : console.warn(text),
+    }, k => show(0.85 + k * 0.15))
+    URL.revokeObjectURL(data)
+    page.classList.add('there')
+    sea.focus()
+  } catch (e) { fail(e?.message ?? String(e)); throw e }
+</script>
+</body>
+</html>

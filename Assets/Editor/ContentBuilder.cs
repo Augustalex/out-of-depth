@@ -52,13 +52,16 @@ namespace LightSnack.Editing
             }
         }
 
+        /// <summary>Pictures for the store pages, and the sea of the old arena, would only make the game larger.</summary>
+        static bool IsLeftOut(string path) => path.StartsWith("Assets/Images/press/") || path.StartsWith("Assets/Images/background_");
+
         static void ListContent()
         {
             var items = new List<Object>();
             foreach (string guid in AssetDatabase.FindAssets("", ContentFolders).Distinct())
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (AssetDatabase.IsValidFolder(path) || path.EndsWith(".md")) continue;
+                if (AssetDatabase.IsValidFolder(path) || path.EndsWith(".md") || IsLeftOut(path)) continue;
                 foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
                     if (asset is Sprite or AudioClip or Material or TextAsset || asset is GameObject && AssetDatabase.IsMainAsset(asset))
                         items.Add(asset);

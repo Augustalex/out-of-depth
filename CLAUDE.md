@@ -8,7 +8,8 @@ It takes a few minutes, so run it in the background. It is done when it prints "
 `Tools/Deploy/deploy.sh <older commit>`.
 
 `Tools/Deploy/deploy_windows.sh` does the same for Windows (https://download.522.games/A-Light-Snack-windows.zip), also on the
-Mac. The two are deployed separately. The Mac cannot try the Windows version: have it tried on August's Windows PC after.
+Mac. `Tools/Deploy/deploy_web.sh` puts the version for browsers at https://alightsnack.522.games, where the play button on
+522.games goes. The three are deployed separately. The Mac cannot try the Windows version: have it tried on August's Windows PC after.
 Never build on GitHub Actions: it costs too much.
 
 The page of the game on 522.games is in the repo `Augustalex/fttg`. The version from the game jam on itch.io stays as it is.
