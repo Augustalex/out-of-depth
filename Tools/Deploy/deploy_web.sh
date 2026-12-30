@@ -35,7 +35,7 @@ for file in $site/Build/*.br; do
   case $file in *.js.br) type=application/javascript;; *.wasm.br) type=application/wasm;; *) type=application/octet-stream;; esac
   print "/Build/${file:t}\n  Content-Encoding: br\n  Content-Type: $type"
 done > $site/_headers
-big=($site/**/*(.LM+25)); [[ -z $big ]] || { echo "Pages takes no file over 25 MB: $big"; exit 1 }
+big=($site/**/*(.LM+25N)); [[ -z $big ]] || { echo "Pages takes no file over 25 MB: $big"; exit 1 }
 if [[ -n $TRY ]]; then mkdir -p $TRY; cp -R $site/ $TRY; step "In $TRY"; exit; fi
 
 step "Uploading"
