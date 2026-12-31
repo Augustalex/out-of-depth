@@ -14,6 +14,15 @@ namespace LightSnack
     [DefaultExecutionOrder(-60)] // Before the controls are read.
     public sealed class TouchControls : MonoBehaviour
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        /// <summary>
+        /// Unity draws a frame inside every touch in a browser, so that a keyboard can open. Its frames may no longer run there,
+        /// and the first touch stopped the game. There is nothing to write here, so it does without the keyboard.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+        static void AllowTouch() => WebGLInput.mobileKeyboardSupport = false;
+
+#endif
         /// <summary>The side of the stick, as a part of the width.</summary>
         const float StickSide = 0.44f;
         /// <summary>A thumb that has moved this far from where it landed on a button is aiming.</summary>
