@@ -196,6 +196,7 @@ namespace LightSnack
         IEnumerator ShowTitle(int first)
         {
             isOnTitle = true;
+            PlayTime.Playing = false;
             TitleScene scene = TitleScene.Create(this, title);
             if (first > 0)
             {
@@ -205,6 +206,7 @@ namespace LightSnack
             StartCoroutine(RevealTitle());
             while (!AnyInput.WasPressedThisFrame) yield return null;
             isOnTitle = false;
+            PlayTime.Playing = true;
             yield return scene.Dive();
             Destroy(scene.gameObject);
             ReleaseCamera();

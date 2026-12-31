@@ -57,7 +57,7 @@ namespace LightSnack.Editing
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>The game talks to nobody, and so has no encryption that a store would have to ask about.</summary>
+        /// <summary>Only the play time is sent, over https, which is no encryption that a store would have to ask about.</summary>
         static void SayWhatIsSecret(string folder)
         {
 #if UNITY_IOS
