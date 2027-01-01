@@ -151,6 +151,17 @@ namespace LightSnack
             return local - safe.rect.min;
         }
 
+        // The HUD and the touch canvas have the same scale. Only the buttons inside safe
+        // measure from the safe corner. The pause button measures from the screen corner.
+        public bool CoversMark(Vector2 centre, float radius)
+        {
+            if (menuButton.Overlaps(centre, radius)) return true;
+            centre -= safe.anchorMin * ((RectTransform)transform).rect.size;
+            foreach (TouchButton button in buttons)
+                if (button.Overlaps(centre, radius)) return true;
+            return false;
+        }
+
         TouchButton ButtonAt(Vector2 place)
         {
             TouchButton best = null;

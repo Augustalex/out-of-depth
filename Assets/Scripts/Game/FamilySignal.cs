@@ -103,6 +103,22 @@ namespace LightSnack
             float beyond = Mathf.Max(Mathf.Abs(ray.x) / Mathf.Max(1f, room.x), Mathf.Abs(ray.y) / Mathf.Max(1f, room.y));
             bool edge = Mathf.Abs(ray.x) > middle.x || Mathf.Abs(ray.y) > middle.y;
             Vector2 shift = beyond > 1f ? middle + ray / beyond - point : Vector2.zero;
+            if (edge && Controls.UsesTouch && TouchControls.Current != null)
+            {
+                // Slide along the same edge, keeping the arrow on the original bearing.
+                Vector2 along = Mathf.Abs(ray.x) > room.x * beyond - 0.1f ? Vector2.up : Vector2.right;
+                Vector2 arrowOffset = ray.normalized * 58f;
+                for (int i = 0; i <= 20; i++)
+                {
+                    Vector2 slide = along * ((i + 1) / 2 * (i % 2 == 1 ? 20f : -20f));
+                    Vector2 p = point + shift + slide;
+                    if (p.x < view.x * inset.x + 96f || p.x > view.x * (1f - inset.z) - 96f ||
+                        p.y < view.y * inset.y + 96f || p.y > view.y * (1f - inset.w) - 96f) continue;
+                    if (TouchControls.Current.CoversMark(p, 42f) || TouchControls.Current.CoversMark(p + arrowOffset, 27f)) continue;
+                    shift += slide;
+                    break;
+                }
+            }
             if (!map && !edge) shift.y += ray.y > room.y - 78f ? -78f : 78f;
 
             Color light = Caller.LightColour;

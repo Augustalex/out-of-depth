@@ -39,6 +39,9 @@ namespace LightSnack
         public Vector2 Place { get => root.anchoredPosition; set => root.anchoredPosition = value; }
         bool isThere;
 
+        public bool Overlaps(Vector2 centre, float radius) =>
+            shown > 0f && Vector2.Distance(Place, centre) < Size * 0.5f + radius;
+
         public TouchButton(Transform parent, TouchLayout.Spot spot)
         {
             Spot = spot;

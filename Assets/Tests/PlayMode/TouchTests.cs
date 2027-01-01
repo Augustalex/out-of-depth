@@ -74,6 +74,29 @@ namespace LightSnack.Tests
         }
 
         [UnityTest]
+        public IEnumerator FamilyCallClearsTheDodgeButton()
+        {
+            yield return BeginWithTouch();
+            Vector2 view = ((RectTransform)Hud.Current.transform).rect.size;
+            Vector2 button = PlaceOf("dodge") / Unit;
+            Vector2 edge = new(view.x - 102f, button.y);
+            Assert.IsTrue(TouchControls.Current.CoversMark(edge, 42f));
+            Vector2 world = Camera.main.ScreenToWorldPoint(edge * Unit);
+            Vector2 centre = Camera.main.transform.position;
+            Cage.All.Single().transform.position = centre + (world - centre) * 3f;
+            Game.Signal.Tick(true, PlayerBody.position, 20f);
+            yield return Frames(3);
+            foreach (string icon in new[] { "icon_heart", "icon_arrow" })
+            {
+                var mark = Hud.Current.GetComponentsInChildren<UnityEngine.UI.Image>().Single(i =>
+                    i.enabled && i.transform.parent.name == "Marks" && i.sprite != null && i.sprite.name == icon);
+                Vector2 at = mark.rectTransform.anchoredPosition;
+                Assert.Greater(at.x, view.x - 110f);
+                Assert.IsFalse(TouchControls.Current.CoversMark(at, icon == "icon_heart" ? 42f : 27f));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BothThumbsWorkAtTheSameTime()
         {
             yield return BeginWithTouch();
