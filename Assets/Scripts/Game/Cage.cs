@@ -40,6 +40,7 @@ namespace LightSnack
         public ColonyFish Freed { get; private set; }
         public bool IsOpen => bitesLeft <= 0;
         public bool IsBitten => bitesLeft < Bites;
+        public Color LightColour => Family.Get(number).Light;
         public Vector2 LockPlace => padlock.position;
         /// <summary>Calls with its light until the player comes.</summary>
         public bool IsCalling { get; set; }
@@ -151,9 +152,14 @@ namespace LightSnack
         /// <summary>Flashes its light, for the player to see.</summary>
         public void Blink(float volume)
         {
-            blink = 1f;
-            Splash.Ring(prisoner.BulbPlace, 5f, Family.Get(number).Light, 0.9f, 0.25f);
+            Flash();
             Sounds.Play("recognise", prisoner.BulbPlace, volume, 1f + number * 0.25f);
+        }
+
+        public void Flash()
+        {
+            blink = 1f;
+            Splash.Ring(prisoner.BulbPlace, 5f, LightColour, 0.9f, 0.25f);
         }
 
         IEnumerator Recognise()

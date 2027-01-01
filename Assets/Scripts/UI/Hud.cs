@@ -417,6 +417,7 @@ namespace LightSnack
                 ShowItems();
                 if (isMap) MarkMap(colony);
                 else MarkWater(colony);
+                DeepGame.Current?.Signal?.Draw(this, area.rect.size, isMap);
             }
             else
             {

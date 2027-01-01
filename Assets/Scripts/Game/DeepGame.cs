@@ -54,6 +54,7 @@ namespace LightSnack
 
         public PlayerController Player { get; private set; }
         public PlayerCameraController View { get; private set; }
+        public FamilySignal Signal { get; private set; }
         public int Level { get; private set; }
         public Vector2 Exit { get; private set; }
         /// <summary>What shines in at the end of the way out.</summary>
@@ -258,6 +259,7 @@ namespace LightSnack
             Population.Create(plan, content);
             Family.Arrive(at, content);
             MapView.Current.Begin(stage.Map);
+            Signal = new FamilySignal();
             Player.GetComponent<PlayerHealth>().Revive();
         }
 
@@ -265,6 +267,7 @@ namespace LightSnack
         {
             if (content != null) Destroy(content.gameObject);
             if (Stage.Current != null) Destroy(Stage.Current.gameObject);
+            Signal = null;
             content = null;
         }
 
@@ -352,6 +355,7 @@ namespace LightSnack
             Cursor.visible = (isOnTitle || menu.IsOpen) && Controls.InUse == InputKind.Keyboard;
             if (LevelMap.Current == null) return;
             MapView.Current.Reveal(LevelMap.Current, colony.LeaderPosition);
+            Signal?.Tick(isPlaying && !hud.IsQuiet, colony.LeaderPosition, GameSpeed.RealDeltaTime);
             if (!isPlaying) return;
 
             float zoom = Player.GetComponent<DeepControls>().ZoomOut;
