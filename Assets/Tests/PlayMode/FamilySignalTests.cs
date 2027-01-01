@@ -57,7 +57,10 @@ namespace LightSnack.Tests
             Vector2 bearing = place - (Vector2)Camera.main.transform.position;
             Assert.Greater(Vector2.Dot(arrow.transform.right, bearing.normalized), 0.99f);
             var pulse = DeepGame.Content.Find("Family pulse").GetComponent<AudioSource>();
+            Assert.AreEqual("family_call", pulse.clip.name);
             Assert.Greater(Camera.main.transform.InverseTransformPoint(pulse.transform.position).x, 0f);
+            Game.Signal.Tick(true, place + Vector2.right * 100f, 0.1f);
+            Assert.Less(Camera.main.transform.InverseTransformPoint(pulse.transform.position).x, 0f);
             Game.Signal.Tick(true, PlayerBody.position, 10f);
             yield return Frames(2);
             Assert.IsNull(Mark("icon_arrow"));

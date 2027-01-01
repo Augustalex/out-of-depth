@@ -8,19 +8,9 @@ namespace LightSnack
         const float First = 20f, Interval = 180f, Visible = 9f;
         const float Region = 32f;
 
-        // A low sonar pulse made from the family's recognition sound, a bright bubble and two receding echoes.
-        static readonly (float time, string clip, float pitch, float gain)[] pulses =
-        {
-            (0f, "recognise", 0.68f, 0.86f),
-            (0.12f, "bubble", 0.56f, 0.24f),
-            (0.82f, "recognise", 0.96f, 0.78f),
-            (1.19f, "recognise", 0.92f, 0.32f),
-            (1.61f, "recognise", 0.86f, 0.14f),
-        };
-
-        readonly AudioSource[] voices = new AudioSource[pulses.Length];
+        AudioSource voice;
+        bool answered;
         float remaining = First;
-        int next;
         bool paused;
 
         public Cage Caller { get; private set; }
@@ -28,19 +18,18 @@ namespace LightSnack
 
         public void Tick(bool playing, Vector2 player, float delta)
         {
-            if (Caller == null || !Caller.isActiveAndEnabled || Caller.IsOpen)
-            {
-                for (int i = 0; i < next; i++) voices[i].Stop();
-                Caller = null;
-                next = 0;
-            }
+            if (Caller != null && (!Caller.isActiveAndEnabled || Caller.IsOpen)) Caller = null;
+            if (Caller == null && voice != null && voice.isPlaying) voice.Stop();
             bool waiting = !playing || GameSpeed.IsPaused;
             if (waiting != paused)
             {
                 paused = waiting;
-                for (int i = 0; i < next; i++)
-                    if (paused) voices[i].Pause();
-                    else voices[i].UnPause();
+                if (voice != null)
+                {
+                    if (Caller == null) voice.Stop();
+                    else if (paused) voice.Pause();
+                    else voice.UnPause();
+                }
             }
             if (waiting) return;
             remaining -= delta;
@@ -48,41 +37,39 @@ namespace LightSnack
             {
                 remaining += Interval;
                 Caller = Nearest(player);
-                next = 0;
-            }
-            if (Caller == null || Age > 3f) return;
-
-            // Keep the emitter within hearing range of the listener, even across a whole level.
-            Vector2 offset = (Vector2)Caller.transform.position - player;
-            Transform listener = Camera.main.transform;
-            float pan = offset.x / Mathf.Max(12f, offset.magnitude);
-            float gain = Settings.Sound * Mathf.Lerp(1f, 0.74f, Mathf.InverseLerp(15f, 200f, offset.magnitude));
-            for (int i = 0; i < next; i++) Place(i);
-            while (next < pulses.Length && Age >= pulses[next].time)
-            {
-                var pulse = pulses[next];
-                if (pulse.clip == "recognise" && pulse.gain > 0.5f) Caller.Flash();
-                if (voices[next] == null)
+                if (Caller == null) return;
+                if (voice == null)
                 {
                     var emitter = new GameObject("Family pulse");
                     emitter.transform.SetParent(DeepGame.Content, false);
-                    var voice = voices[next] = emitter.AddComponent<AudioSource>();
+                    voice = emitter.AddComponent<AudioSource>();
                     voice.playOnAwake = false;
                     voice.spatialBlend = 1f;
                     voice.dopplerLevel = 0f;
                     voice.minDistance = 3f;
-                    voice.clip = GameContent.Get<AudioClip>(pulse.clip);
-                    voice.pitch = pulse.pitch;
+                    voice.clip = GameContent.Get<AudioClip>("family_call");
                 }
-                Place(next);
-                voices[next++].Play();
+                Place(player);
+                voice.Play();
+                Caller.Flash();
+                answered = false;
             }
-
-            void Place(int i)
+            if (Caller == null || Age > voice.clip.length) return;
+            Place(player);
+            if (!answered && Age >= 0.9f)
             {
-                voices[i].volume = pulses[i].gain * gain;
-                voices[i].transform.position = listener.TransformPoint(pan * 1.65f, 0f, 1f);
+                Caller.Flash();
+                answered = true;
             }
+        }
+
+        // Mirror the bearing close to the listener so even a call across the whole level is audible.
+        void Place(Vector2 player)
+        {
+            Vector2 offset = (Vector2)Caller.transform.position - player;
+            float pan = offset.x / Mathf.Max(12f, offset.magnitude);
+            voice.volume = Settings.Sound * Mathf.Lerp(0.82f, 0.59f, Mathf.InverseLerp(15f, 200f, offset.magnitude));
+            voice.transform.position = Camera.main.transform.TransformPoint(pan * 1.65f, 0f, 1f);
         }
 
         static Cage Nearest(Vector2 player)
@@ -121,7 +108,7 @@ namespace LightSnack
             Color light = Caller.LightColour;
             float opacity = map ? 1f : Mathf.Clamp01(Visible - Age);
             light.a = opacity;
-            float wave = Mathf.Repeat(Age / (Age < 1.64f ? 0.82f : 1.64f), 1f);
+            float wave = Mathf.Repeat(Age / (Age < 1.8f ? 0.9f : 1.8f), 1f);
             float diameter = fog && !edge ? Mathf.Max(120f, 24f * view.y / Camera.main.orthographicSize) : 102f;
             Color ripple = light;
             ripple.a *= 0.48f * (1f - wave);
